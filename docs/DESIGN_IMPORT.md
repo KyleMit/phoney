@@ -4,7 +4,19 @@ The designer's entry point for the next design round. Phoney was ported from
 the v1 HTML prototypes (`*.dc.html`). After the port, **this repo is the only
 source of truth**; the prototypes are not kept.
 
-_This document is filled in as the port progresses._
+## Bringing in the next design round
+
+1. Work out what changed between the old and new prototype (keep the last
+   round's files on the design side; this repo doesn't).
+2. Find the code with the map below. Styles live in each area's CSS modules
+   with the prototype's literal values; text and content live in `data/`.
+3. Copy values as they are. The box model matches the prototypes
+   (`content-box`), and the idiom table further down covers the rest.
+4. Before changing something back to match the prototype, check that app's
+   deviations below. Most differences are deliberate fixes.
+5. A new icon name goes in that area's `icons.ts`.
+6. Run `npm run check`, then `npm run test:e2e` (it builds and checks the app
+   offline), and look at the screen at 412px wide and at 360px.
 
 ## Map: design file -> code
 
