@@ -88,5 +88,16 @@ export function materialSymbols(opts: { root?: string } = {}): Plugin {
       for (const f of files) this.addWatchFile(f);
       return buildIconModule(collectIconNames(files), [extraDir, symbolsDir]);
     },
+    // icons.ts files are only type-imported, so they aren't in the dev module graph:
+    // rebuild the virtual module ourselves when one is added, edited or removed.
+    configureServer(server) {
+      const client = server.environments.client;
+      const onChange = (file: string) => {
+        if (path.basename(file) !== 'icons.ts') return;
+        const mod = client.moduleGraph.getModuleById(RESOLVED_ID);
+        if (mod) void client.reloadModule(mod);
+      };
+      server.watcher.on('add', onChange).on('change', onChange).on('unlink', onChange);
+    },
   };
 }
