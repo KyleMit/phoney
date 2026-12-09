@@ -1,0 +1,72 @@
+/* The celebration over a finished game. Values from Puzzles.dc.html. */
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  background: rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  overflow: hidden;
+}
+
+.confetti {
+  position: absolute;
+  top: 0;
+  pointer-events: none;
+}
+
+.card {
+  position: relative;
+  background: #ffffff;
+  border-radius: 26px;
+  padding: 28px 22px 22px;
+  text-align: center;
+  width: 100%;
+  max-width: 330px;
+  box-sizing: border-box;
+}
+
+.emoji {
+  font-size: 74px;
+  line-height: 1;
+}
+
+.title {
+  font-family: var(--font-zilla);
+  font-size: 32px;
+  font-weight: 700;
+  margin-top: 12px;
+}
+
+.sub {
+  font-size: 16px;
+  color: #5a5f6b;
+  margin-top: 6px;
+}
+
+.primary {
+  margin-top: 20px;
+  height: 50px;
+  border-radius: 25px;
+  background: #121212;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.secondary {
+  margin-top: 10px;
+  height: 46px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  font-weight: 600;
+  color: #4a7fd8;
+}

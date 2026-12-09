@@ -1,0 +1,159 @@
+/* The Crossword and The Mini. Values from Puzzles.dc.html. */
+
+/* ---------- header: back, timer, tools ---------- */
+
+.head {
+  flex: none;
+  background: #ffffff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+  position: relative;
+  z-index: 2;
+}
+
+.bar {
+  height: 60px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 6px;
+}
+
+.back {
+  width: 44px;
+  height: 44px;
+  border-radius: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #4a7fd8;
+}
+
+.timer {
+  flex: 1;
+  padding-left: 14px;
+  font-size: 24px;
+  font-weight: 800;
+}
+
+.tool {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #4a7fd8;
+}
+
+.toolOn {
+  background: #e3edfc;
+}
+
+/* ---------- grid ---------- */
+
+.body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  background: #ffffff;
+  padding: 14px 8px 10px;
+}
+
+/* --num-fs / --let-fs are set per puzzle size (15/40px for 5×5, 17/50px for 4×4). */
+.grid {
+  display: grid;
+  border-top: 1px solid #8f8f8f;
+  border-left: 1px solid #8f8f8f;
+}
+
+.cell {
+  position: relative;
+  aspect-ratio: 1;
+  background: #ffffff;
+  border-right: 1px solid #8f8f8f;
+  border-bottom: 1px solid #8f8f8f;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.black {
+  background: #000000;
+}
+
+.sel {
+  background: #ffda00;
+}
+
+.word {
+  background: #a7d8ff;
+}
+
+.num {
+  position: absolute;
+  left: 4px;
+  top: 3px;
+  font-size: var(--num-fs);
+  line-height: 1;
+}
+
+.letter {
+  font-size: var(--let-fs);
+  line-height: 1;
+  margin-top: 8px;
+  color: #121212;
+}
+
+.pencil {
+  color: #8a8a8a;
+}
+
+.revealed {
+  color: #2860c9;
+}
+
+.wrong {
+  color: #e5484d;
+}
+
+.strike {
+  position: absolute;
+  left: 10%;
+  right: 10%;
+  top: 50%;
+  height: 2px;
+  background: #e5484d;
+  transform: rotate(-40deg);
+}
+
+/* ---------- clue bar ---------- */
+
+.clueBar {
+  flex: none;
+  height: 64px;
+  display: flex;
+  align-items: center;
+  background: #a7d8ff;
+}
+
+.arrow {
+  width: 48px;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.clue {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+  font-size: 18px;
+  line-height: 1.25;
+}
+
+.clueNum {
+  font-weight: 800;
+}

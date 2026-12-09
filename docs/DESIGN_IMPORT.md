@@ -366,3 +366,30 @@ Mapping prototype idioms to code:
 - **Kept as designed:** reminders only show a toast, Reports use the pretend
   week, "Naps today" is fixed at 2, Metric and Reminders change nothing, and
   the milk type isn't stored with a bottle.
+
+### Puzzles
+
+- **Crossword letters and solve time are saved per puzzle**
+  (`puzzles.crosswords`), with pencil and reveal marks, so opening the other
+  crossword no longer wipes the first.
+- **The crossword timer counts time spent on the puzzle.** It pauses while the
+  puzzle isn't on screen and is saved with the letters; the prototype counted
+  wall-clock time from the first open.
+- **Reopening a crossword puts the cursor on the first empty square**, with
+  pencil off.
+- **A wrong but full grid stays editable.** "You filled it in!" still shows,
+  and after "Check my answers" the red letters can be fixed for "You solved
+  it!". The prototype locked typing once the grid was full.
+- **A solved crossword is locked until it's cleared** (no keyboard, backspace or
+  ••• reveal), and typing over a full grid celebrates only when it becomes
+  correct.
+- **Saved:** crossword settings (Show timer, Skip filled squares) and Letter
+  Hive's found words.
+- **Every Letter Hive mistake shakes and every message floats up afresh**, and
+  Shuffle slides the letters to their new spots (the prototype's transition
+  never ran because its list was keyed by position).
+- **Match Up's refresh cancels a pair still being settled.**
+- **Letter Hive's "NEW" badge sits above the hexagons**, which covered it in
+  the prototype.
+- **Kept as designed:** the solved count, nudges and Me stats are per session,
+  and Saturday is "today" in Your week.

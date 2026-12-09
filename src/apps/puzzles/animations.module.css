@@ -1,0 +1,118 @@
+/*
+ * Puzzles' keyframes, with the names from Puzzles.dc.html, and the classes
+ * that play them (each with the prototype's timing). Components add these
+ * next to their own class. Where the prototype computed a duration or delay,
+ * the component sets it inline.
+ */
+
+@keyframes pz-pop {
+  0% {
+    transform: scale(0.8);
+    opacity: 0;
+  }
+  70% {
+    transform: scale(1.04);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes pz-fall {
+  from {
+    transform: translateY(-15cqh) rotate(0deg);
+  }
+  to {
+    transform: translateY(115cqh) rotate(320deg);
+  }
+}
+
+@keyframes pz-grow {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes pz-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-8px);
+  }
+  75% {
+    transform: translateX(8px);
+  }
+}
+
+@keyframes pz-bump {
+  0% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.12);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes pz-float {
+  0% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-40px);
+    opacity: 0;
+  }
+}
+
+/* A crossword letter just typed. */
+.popLetter {
+  animation: pz-pop 0.25s ease-out;
+}
+
+/* Bottom sheet opening. */
+.popSheet {
+  animation: pz-pop 0.2s ease-out;
+}
+
+/* Win card. */
+.popCard {
+  animation: pz-pop 0.4s ease-out;
+}
+
+/* Letter Hive's blinking caret. */
+.blink {
+  animation: pz-pop 1s infinite;
+}
+
+/* Confetti: duration and delay are set per piece. */
+.fall {
+  animation: pz-fall 3s linear both;
+}
+
+/* "Your week" bars: delay set per bar. */
+.grow {
+  animation: pz-grow 0.7s ease-out both;
+}
+
+.shake {
+  animation: pz-shake 0.3s;
+}
+
+/* Solved crossword grid, matched cards. */
+.bump {
+  animation: pz-bump 0.5s ease;
+}
+
+/* Letter Hive's message bubble. */
+.float {
+  animation: pz-float 1.2s ease-out forwards;
+}
