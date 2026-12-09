@@ -1,0 +1,108 @@
+/* Bedtime tab. Values from Clock.dc.html. */
+
+.bedtime {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 4px 14px 30px;
+}
+
+.card {
+  background: #2a2b2f;
+  border-radius: 28px;
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.ringBox {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 130px;
+  position: relative;
+}
+
+.ring {
+  width: 130px;
+  height: 130px;
+  border-radius: 50%;
+  background: conic-gradient(#a8c7fa 0 62%, #3a3b40 62% 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ringInner {
+  width: 104px;
+  height: 104px;
+  border-radius: 50%;
+  background: #2a2b2f;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.sleepLen {
+  font-size: 22px;
+}
+
+.ofSleep {
+  font-size: 12px;
+  color: #c4c7c5;
+}
+
+.times {
+  display: flex;
+  gap: 12px;
+}
+
+.time {
+  flex: 1;
+  background: #36373c;
+  border-radius: 20px;
+  padding: 14px;
+}
+
+.timeHead {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #c4c7c5;
+  font-size: 14px;
+}
+
+.timeValue {
+  font-size: 26px;
+  margin-top: 6px;
+}
+
+/* ---------- switch rows ---------- */
+
+.toggle {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  background: #2a2b2f;
+  border-radius: 24px;
+  padding: 18px 20px;
+}
+
+.emoji {
+  font-size: 28px;
+}
+
+.toggleText {
+  flex: 1;
+}
+
+.toggleLabel {
+  font-size: 18px;
+}
+
+.toggleSub {
+  font-size: 14px;
+  color: #c4c7c5;
+}

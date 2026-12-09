@@ -1,0 +1,123 @@
+/* Alarms tab. Values from Clock.dc.html. */
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 4px 14px 100px;
+}
+
+.card {
+  background: #2a2b2f;
+  border-radius: 28px;
+  padding: 18px 20px;
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.info {
+  flex: 1;
+}
+
+.label {
+  font-size: 13.5px;
+  color: #c4c7c5;
+  margin-bottom: 2px;
+}
+
+.time {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  color: #8e9196;
+}
+
+.timeOn {
+  color: #e3e3e3;
+}
+
+.clock {
+  font-size: 54px;
+  font-weight: 300;
+  letter-spacing: -1px;
+  line-height: 1.05;
+}
+
+.ampm {
+  font-size: 20px;
+}
+
+.days {
+  font-size: 14px;
+  color: #c4c7c5;
+  margin-top: 2px;
+}
+
+/* ---------- opened ---------- */
+
+.chips {
+  display: flex;
+  gap: 6px;
+  margin-top: 16px;
+}
+
+.chip {
+  flex: 1;
+  aspect-ratio: 1;
+  max-width: 40px;
+  border-radius: 50%;
+  background: transparent;
+  color: #e3e3e3;
+  border: 1.5px solid #5c5e64;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.chipOn {
+  background: #a8c7fa;
+  color: #0b1d3a;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 16px;
+}
+
+.tuneRow {
+  padding: 16px 0 6px;
+}
+
+.vibRow {
+  padding: 10px 0;
+}
+
+.delRow {
+  padding: 10px 0 0;
+}
+
+.grow {
+  flex: 1;
+}
+
+.bellRinging {
+  animation: ck-ring 0.3s ease-in-out infinite;
+}
+
+@keyframes ck-ring {
+  0%,
+  100% {
+    transform: rotate(-12deg);
+  }
+  50% {
+    transform: rotate(12deg);
+  }
+}

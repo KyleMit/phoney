@@ -214,3 +214,38 @@ Mapping prototype idioms to code:
 - **Re-import note:** `mo-pop` is defined in both `Mochi.module.css` and
   `components/Pet.module.css` (CSS Modules scope keyframes per file). Keep them
   equal.
+
+### Clock
+
+- **World clock uses real time zones** (`Intl` with IANA ids), so daylight
+  saving is right all year. The prototype's fixed offsets were an hour off for
+  half the year in London, Paris, Sydney, Toronto and Cairo. A fixed offset is
+  the fallback if the device doesn't know a zone.
+- **Timers and the stopwatch run on wall-clock timestamps.** A running timer
+  still finishes, rings and notifies while Clock is hidden; the displays only
+  tick while Clock is on screen.
+- **Displays refresh on their own schedule instead of polling.** The clock face
+  ticks on each second boundary (was every 250 ms), the timer ring 4× a second,
+  and the stopwatch paints each animation frame without re-rendering React
+  (was every 40 ms).
+- **+1:00 on a paused timer adds a minute to what was left** instead of
+  resetting it to 1:00.
+- **Each alarm ring has its own 30-second cutoff**, so an earlier timer's
+  cutoff can't silence a later one.
+- **Clock only stops tunes it started.** Ringtone previews and Sleep sounds
+  share one "now playing" state, so starting one turns the other off (the
+  prototype left the other showing "on").
+- **Back folds an open alarm only while Alarms is showing.**
+- **Grammar:** "Alarm set for 1 hour from now" (no "1 hours" or "0 minutes"),
+  and city offsets read "+1 hr".
+- **Saved:** alarms, world clock cities and the bedtime schedule. Timers, the
+  stopwatch and typed timer digits are lost on reload.
+- **The Vibrate icon is `mobile_vibrate`**; the npm icon set has no
+  `vibration`.
+- **Each tab opens scrolled to the top**, and a new alarm's or city's pop-in
+  doesn't replay when you come back to the tab.
+- **Kept as designed:** alarms never actually go off, Bedtime mode and Sunrise
+  alarm only toggle, and a one-off alarm says "Today" after its time has
+  passed.
+- **iOS limit:** when iOS freezes the PWA, a timer that ran out rings as soon
+  as the app resumes.

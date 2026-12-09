@@ -1,0 +1,104 @@
+/* Timers tab, counting down. Values from Clock.dc.html. The ring's fill is an inline conic-gradient. */
+
+.run {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 20px 18px;
+}
+
+.ring {
+  position: relative;
+  width: 290px;
+  height: 290px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.flash {
+  animation: ck-flash 0.7s ease-in-out infinite;
+}
+
+.inner {
+  width: 262px;
+  height: 262px;
+  border-radius: 50%;
+  background: #1c1c1f;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.label {
+  font-size: 16px;
+  color: #c4c7c5;
+}
+
+.remain {
+  font-size: 56px;
+  font-weight: 400;
+  letter-spacing: -1px;
+}
+
+.remainDone {
+  font-size: 38px;
+}
+
+.addMin {
+  margin-top: 6px;
+  height: 40px;
+  padding: 0 18px;
+  border-radius: 20px;
+  background: #2a2b2f;
+  display: flex;
+  align-items: center;
+  font-size: 16px;
+}
+
+/* ---------- delete / play-pause / restart ---------- */
+
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  margin-top: 36px;
+}
+
+.side {
+  width: 64px;
+  height: 64px;
+  border-radius: 32px;
+  background: #2a2b2f;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.play {
+  width: 96px;
+  height: 96px;
+  border-radius: 30px;
+  background: #a8c7fa;
+  color: #0b1d3a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.playDone {
+  background: #f2b8b5;
+}
+
+@keyframes ck-flash {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}

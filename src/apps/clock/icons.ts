@@ -1,2 +1,21 @@
 /** Material Symbols used by Clock (see src/shell/icons.ts). */
-export const icons = [] as const;
+export const icons = [
+  'add',
+  'alarm',
+  'backspace',
+  'bed',
+  'bedtime',
+  'delete',
+  'hourglass_empty',
+  'mobile_off',
+  'mobile_vibrate',
+  'more_vert',
+  'notifications_active',
+  'pause',
+  'play_arrow',
+  'public',
+  'replay',
+  'stop',
+  'timer',
+  'wb_sunny',
+] as const;

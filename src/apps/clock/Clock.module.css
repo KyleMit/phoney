@@ -1,0 +1,195 @@
+/* Values from Clock.dc.html: the app root, header, "+" button, tab bar, ⋮ menu and the switch. */
+
+.root {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: #1c1c1f;
+  color: #e3e3e3;
+  font-family: var(--font-ui);
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+/* ---------- header ---------- */
+
+.head {
+  flex: none;
+  height: 84px;
+  display: flex;
+  align-items: center;
+  padding: 0 14px 0 30px;
+}
+
+.title {
+  flex: 1;
+  font-size: 34px;
+  font-weight: 400;
+}
+
+.more {
+  width: 46px;
+  height: 46px;
+  border-radius: 23px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  position: relative;
+}
+
+/* ---------- "+" (Alarms, World Clock) ---------- */
+
+.fab {
+  position: absolute;
+  right: 18px;
+  bottom: 104px;
+  width: 66px;
+  height: 66px;
+  border-radius: 20px;
+  background: #a8c7fa;
+  color: #0b1d3a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+  z-index: 3;
+}
+
+.fab:active {
+  transform: scale(0.93);
+}
+
+/* ---------- tab bar ---------- */
+
+.tabs {
+  flex: none;
+  height: 88px;
+  display: flex;
+  align-items: center;
+  background: #26272b;
+}
+
+.tab {
+  flex: 1;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.pill {
+  width: 72px;
+  height: 38px;
+  border-radius: 19px;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #c4c7c5;
+  transition: background 0.2s;
+}
+
+.tabLabel {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #c4c7c5;
+  white-space: nowrap;
+}
+
+.tabOn .pill {
+  background: #3b4a6b;
+  color: #e3e8ff;
+}
+
+.tabOn .tabLabel {
+  color: #a8c7fa;
+}
+
+/* ---------- ⋮ menu ---------- */
+
+.scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+}
+
+.menu {
+  position: absolute;
+  right: 14px;
+  z-index: 21;
+  background: #2f3035;
+  border-radius: 16px;
+  padding: 8px 0;
+  min-width: 190px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  animation: ck-pop 0.15s ease-out;
+}
+
+.menuItem {
+  padding: 14px 20px;
+  font-size: 16.5px;
+}
+
+.menuItem:active {
+  background: #3a3b40;
+}
+
+/* ---------- switch (alarms, bedtime) ---------- */
+
+.switch {
+  width: 58px;
+  height: 34px;
+  border-radius: 17px;
+  background: #3a3b40;
+  position: relative;
+  transition: background 0.2s;
+  flex: none;
+}
+
+.knob {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #8e9196;
+  transition: all 0.2s;
+}
+
+.switchOn {
+  background: #a8c7fa;
+}
+
+.switchOn .knob {
+  top: 5px;
+  left: 29px;
+  width: 24px;
+  height: 24px;
+  background: #0b1d3a;
+}
+
+/* A card just added with "+" (an alarm or a city). */
+.pop {
+  animation: ck-pop 0.3s ease-out;
+}
+
+@keyframes ck-pop {
+  0% {
+    transform: scale(0.92);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
