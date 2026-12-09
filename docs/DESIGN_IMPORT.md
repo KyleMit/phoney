@@ -15,6 +15,37 @@ _This document is filled in as the port progresses._
 | `AppIcon.dc.html`  | `src/shell/AppIcon.tsx` |
 | `<App>.dc.html`    | `src/apps/<app>/`       |
 
+### Inside the shell
+
+| Part of the design                                       | Code                                                     |
+| -------------------------------------------------------- | -------------------------------------------------------- |
+| Wallpaper, search pill, weather/clock widget, grid, dock | `src/shell/launcher/Launcher.tsx`, `wallpapers.ts`       |
+| App drawer                                               | `src/shell/launcher/AppDrawer.tsx`                       |
+| Search screen and its pictures                           | `src/shell/launcher/SearchScreen.tsx`, `searchData.ts`   |
+| Status bar / nav bar                                     | `src/shell/chrome/StatusBar.tsx`, `NavBar.tsx`           |
+| Quick settings shade and notification list               | `src/shell/chrome/QuickSettings.tsx`                     |
+| Heads-up notification, toast, flashlight/eye filters     | `src/shell/chrome/Overlays.tsx`                          |
+| Recents, app open/close animation                        | `src/shell/layers/Recents.tsx`, `placement.ts`           |
+| Call screen                                              | `src/shell/call/CallScreen.tsx`, `callState.ts`          |
+| Sound effects, nursery tunes                             | `src/shell/phone/sound.ts`, `tunes.ts`                   |
+| What Back does, in which order                           | `src/shell/nav/navReducer.ts` (`backStep`)               |
+| App names, colours, nav bar colours, launcher order      | `src/apps/registry.ts`                                   |
+| App icon colours and glyphs                              | `src/shell/AppIcon.tsx`                                  |
+| Status bar, nav bar and keyboard heights; desktop frame  | `src/shell/layout.ts`                                    |
+| Keyboard layout, long-press digits                       | `src/shell/keyboard/keys.ts`, `Keyboard.tsx`             |
+| Emoji, GIFs, stickers, text faces                        | `src/shell/keyboard/data/emoji.ts`, `KeyboardPanel.tsx`  |
+| Keyboard themes                                          | `src/shell/keyboard/data/themes.ts`                      |
+| Swipe-typing words, mic phrases                          | `src/shell/keyboard/data/dictionary.ts`, `swipeMatch.ts` |
+| Wiring it all together, the services apps receive        | `src/shell/PhoneShell.tsx`, `src/shell/phone/types.ts`   |
+
+### Tokens
+
+Shell colours, radii, shadows, easing and font stacks are CSS custom
+properties in `src/styles/tokens.css`. Each app keeps its own small palette in
+its CSS module, as literal values copied from its prototype. Keyframes used
+across areas (the GIF animations Chatter shows) are in
+`src/styles/animations.css`.
+
 ## Icons
 
 Material Symbols Rounded, weight 400, rendered by `<Icon name size fill />`
@@ -80,6 +111,17 @@ Mapping prototype idioms to code:
   support TypeScript 7.
 - **Search picks the longest matching word.** "a big fire truck" shows the
   fire truck; the prototype matched "truck" first.
+- **Shell options are URL parameters** instead of component props:
+  `?wallpaper=Night&statusBar=0&sounds=0`.
+- **Android's system Back gesture** works as the phone's Back button when the
+  app is installed, so a swipe from the edge doesn't leave the app.
+- **Quick settings and keyboard preferences are saved** (theme, recent emoji),
+  so a reload doesn't reset them.
+- **Updates never interrupt play.** A new version downloads in the background
+  and is applied the next time the app is hidden.
+- **No parental reset screen yet.** Every saved store falls back to its
+  defaults if its data is missing, old or corrupt, and
+  `clearAllPhoneyData()` (`src/lib/storage.ts`) is ready for a reset button.
 
 ### Calculator
 
