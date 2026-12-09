@@ -19,6 +19,9 @@
   overflow: hidden;
   /* clip, unlike hidden, can't be scrolled by scrollIntoView/focus, so the screen never shifts. */
   overflow: clip;
+  /* Apps size full-screen effects with cqw/cqh: the phone's own size, which is
+     the viewport on a device but not in the desktop frame (where vw/vh would be). */
+  container-type: size;
   font-family: var(--font-ui);
   color: #ffffff;
   isolation: isolate;

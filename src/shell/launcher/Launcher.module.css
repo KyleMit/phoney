@@ -216,9 +216,9 @@
 
 @keyframes fall {
   from {
-    transform: translate3d(0, -12vh, 0) rotate(0deg);
+    transform: translate3d(0, -12cqh, 0) rotate(0deg);
   }
   to {
-    transform: translate3d(0, 110vh, 0) rotate(300deg);
+    transform: translate3d(0, 110cqh, 0) rotate(300deg);
   }
 }

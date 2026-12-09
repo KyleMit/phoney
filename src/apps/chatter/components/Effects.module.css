@@ -31,15 +31,15 @@
     transform: translateY(0);
   }
   to {
-    transform: translateY(-135vh);
+    transform: translateY(-135cqh);
   }
 }
 
 @keyframes ch-fall {
   from {
-    transform: translateY(-20vh) rotate(0deg);
+    transform: translateY(-20cqh) rotate(0deg);
   }
   to {
-    transform: translateY(125vh) rotate(280deg);
+    transform: translateY(125cqh) rotate(280deg);
   }
 }

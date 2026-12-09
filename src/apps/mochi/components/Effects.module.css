@@ -35,9 +35,9 @@
 
 @keyframes mo-fall {
   from {
-    transform: translateY(-10vh) rotate(0);
+    transform: translateY(-10cqh) rotate(0);
   }
   to {
-    transform: translateY(110vh) rotate(300deg);
+    transform: translateY(110cqh) rotate(300deg);
   }
 }

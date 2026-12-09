@@ -99,6 +99,7 @@ Mapping prototype idioms to code:
 | `componentDidMount` timers                   | `useInterval` / `useTimeouts` (`src/lib/timers.ts`), paused when hidden via `useAppVisible()` |
 | state that should survive a reload           | `createStore` + `usePersistentState` (`src/lib/`)                                             |
 | `{ x: 'kb-bounce .8s ...' }` style animation | the same string; global keyframes live in `src/styles/animations.css`                         |
+| `vw` / `vh` in effects (snow, rain, videos)  | `cqw` / `cqh`: the phone's size, so effects stay inside the desktop frame                     |
 
 ## Deviations from the prototypes
 
@@ -119,6 +120,10 @@ Mapping prototype idioms to code:
   so a reload doesn't reset them.
 - **Updates never interrupt play.** A new version downloads in the background
   and is applied the next time the app is hidden.
+- **Full-screen effects measure the phone, not the window.** The phone frame is
+  a size container and the prototypes' `vw`/`vh` became `cqw`/`cqh`. On a
+  device they're equal; in the desktop frame `vw` measured the browser window,
+  so snow, rain and video animations ran outside or off the phone.
 - **No parental reset screen yet.** Every saved store falls back to its
   defaults if its data is missing, old or corrupt, and
   `clearAllPhoneyData()` (`src/lib/storage.ts`) is ready for a reset button.
