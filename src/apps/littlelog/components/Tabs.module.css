@@ -1,0 +1,268 @@
+/* Values from LittleLog.dc.html: the Reports, Sleep Plans, Insights and Child tabs. */
+
+.title {
+  padding: 16px 18px 6px;
+  font-size: 26px;
+  font-weight: 900;
+}
+
+/* ---------- Reports ---------- */
+
+.segs {
+  display: flex;
+  gap: 8px;
+  padding: 6px 16px 14px;
+}
+
+.seg {
+  flex: 1;
+  height: 40px;
+  border-radius: 20px;
+  background: #eef1f4;
+  color: #3b4a5c;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.segOn {
+  background: #3b4a5c;
+  color: #ffffff;
+}
+
+.card {
+  margin: 0 16px;
+  padding: 16px;
+  border-radius: 22px;
+  background: #f6f8fa;
+}
+
+.repTitle {
+  font-size: 15px;
+  font-weight: 700;
+  color: #6b7a8c;
+}
+
+.repValue {
+  font-size: 30px;
+  font-weight: 900;
+  margin: 2px 0 14px;
+}
+
+.chart {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  height: 150px;
+}
+
+.col {
+  flex: 1;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 6px;
+}
+
+/* height, background and animation-delay per bar */
+.bar {
+  width: 100%;
+  border-radius: 10px 10px 4px 4px;
+  transform-origin: 50% 100%;
+  animation: ll-grow 0.6s ease-out both;
+}
+
+.barLabel {
+  font-size: 12px;
+  font-weight: 700;
+  color: #6b7a8c;
+}
+
+@keyframes ll-grow {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+/* ---------- Sleep Plans ---------- */
+
+.routine {
+  margin: 8px 16px;
+  padding: 18px;
+  border-radius: 22px;
+  background: #eef9fc;
+}
+
+.routineTitle {
+  font-size: 19px;
+  font-weight: 900;
+  margin-bottom: 10px;
+}
+
+.step {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 0;
+}
+
+.box {
+  width: 28px;
+  height: 28px;
+  border-radius: 14px;
+  border: 2.5px solid #2bc3df;
+  background: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  box-sizing: content-box;
+}
+
+.stepOn .box {
+  background: #2bc3df;
+}
+
+.stepLabel {
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.stepOn .stepLabel {
+  text-decoration: line-through;
+}
+
+.napCard {
+  margin: 8px 16px;
+  padding: 18px;
+  border-radius: 22px;
+  background: #f5f9e6;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.napEmoji {
+  font-size: 36px;
+}
+
+.napText {
+  flex: 1;
+}
+
+.napTitle {
+  font-size: 18px;
+  font-weight: 900;
+}
+
+.napSub {
+  font-size: 15px;
+  color: #6b7a8c;
+}
+
+/* ---------- Insights ---------- */
+
+/* background per tip */
+.tip {
+  margin: 8px 16px;
+  padding: 16px 18px;
+  border-radius: 20px;
+}
+
+.tipHead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.tipEmoji {
+  font-size: 30px;
+}
+
+.tipTitle {
+  flex: 1;
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.tipText {
+  font-size: 15.5px;
+  line-height: 1.45;
+  margin-top: 10px;
+  color: #4d5c6e;
+}
+
+/* ---------- Child ---------- */
+
+.profile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 26px 20px 18px;
+}
+
+.profileAv {
+  width: 104px;
+  height: 104px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 60px;
+}
+
+.profileName {
+  font-size: 28px;
+  font-weight: 900;
+}
+
+.profileAge {
+  font-size: 15px;
+  color: #6b7a8c;
+}
+
+.growth {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0 16px 16px;
+}
+
+/* background per stat */
+.stat {
+  padding: 16px;
+  border-radius: 20px;
+}
+
+.statLabel {
+  font-size: 14px;
+  font-weight: 700;
+  color: #6b7a8c;
+}
+
+.statValue {
+  font-size: 24px;
+  font-weight: 900;
+  margin-top: 4px;
+}
+
+.edit {
+  margin: 0 16px;
+  height: 50px;
+  border-radius: 25px;
+  border: 2px solid #3b4a5c;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  font-weight: 800;
+  box-sizing: content-box;
+}

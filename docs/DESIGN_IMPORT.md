@@ -343,3 +343,26 @@ Mapping prototype idioms to code:
 - **Worth a design look:** hidden posts can't be unhidden (there's no UI for
   it, and hiding is now saved), saved posts have no list, and three of the
   five trending topics ("puppy", "fire", "cupcakes") find nothing.
+
+### Little Log
+
+- **Timers use wall-clock start times**, so sleep, nursing and bath times stay
+  right while the app is hidden, the screen is off, or after a reload. Only
+  the display pauses while hidden.
+- **The sleep timer is per child.** The prototype's one shared timer saved a
+  sleep started for Baby to whoever was selected when it stopped.
+- **A nursing or bath timer left on screen reopens its page after a reload.**
+  Closing the page still ends it.
+- **Timer faces show h:mm:ss from an hour on** (the prototype's mm:ss read
+  480:00 after 8 hours).
+- **Logged items are saved with timestamps** (newest 200 per child), so tiles
+  age: "Just now", "5 min ago", "2 hours ago". The pretend history ("77 days
+  ago") shows until something is first logged for that child.
+- **Saved:** selected child, log entries, running timers, reminder bells,
+  milestones, the bedtime checklist and Settings (Sounds, Reminders, Metric).
+- **The emoji burst replays on every tap.**
+- **`expand_less` is `expand_more` turned 180°**; the npm icon set has no
+  `expand_less`.
+- **Kept as designed:** reminders only show a toast, Reports use the pretend
+  week, "Naps today" is fixed at 2, Metric and Reminders change nothing, and
+  the milk type isn't stored with a bottle.

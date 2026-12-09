@@ -1,0 +1,145 @@
+/*
+ * Values from LittleLog.dc.html: the app root, the main header and the bottom
+ * tab bar. The prototype sizes boxes as content-box; rules with a border and a
+ * fixed size say so, since the app's global reset is border-box.
+ */
+
+.root {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: #ffffff;
+  color: #3b4a5c;
+  font-family: var(--font-nunito);
+  overflow: hidden;
+}
+
+/* ---------- main header ---------- */
+
+.header {
+  flex: none;
+  background: #ffffff;
+}
+
+.headBar {
+  height: 64px;
+  display: flex;
+  align-items: center;
+  padding: 0 12px 0 16px;
+  gap: 8px;
+}
+
+.kidBtn {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.kidAv {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+}
+
+.kidName {
+  font-size: 21px;
+  font-weight: 800;
+}
+
+.logo {
+  width: 46px;
+  height: 46px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #2bc3df;
+}
+
+.headEnd {
+  flex: 1;
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+.headBtn {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.badge {
+  position: absolute;
+  top: 2px;
+  right: -6px;
+  background: #ff5a4f;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 10px;
+  border: 2px solid #fff;
+}
+
+.scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+/* ---------- tab bar ---------- */
+
+.tabs {
+  flex: none;
+  height: 70px;
+  display: flex;
+  align-items: center;
+  border-top: 1.5px solid #eceff2;
+  background: #ffffff;
+  padding-right: 6px;
+  box-sizing: content-box;
+}
+
+.tab {
+  flex: 1;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  color: #5a6a7c;
+}
+
+.tabOn {
+  color: #b3be00;
+}
+
+.tabLabel {
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.getSleep {
+  flex: none;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 18px;
+  border: 2px solid #5a6a7c;
+  color: #5a6a7c;
+  display: flex;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  box-sizing: content-box;
+}

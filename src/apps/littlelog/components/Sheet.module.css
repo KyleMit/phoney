@@ -1,0 +1,199 @@
+/* Values from LittleLog.dc.html: the bottom sheet and what goes in it. */
+
+.scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  background: rgba(30, 40, 50, 0.45);
+}
+
+.sheet {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 21;
+  max-height: 80%;
+  overflow-y: auto;
+  background: #ffffff;
+  border-radius: 26px 26px 0 0;
+  padding: 12px 18px 22px;
+  animation: ll-sheet 0.22s ease-out;
+  box-sizing: content-box;
+}
+
+.handle {
+  width: 44px;
+  height: 5px;
+  border-radius: 3px;
+  background: #d6dbe0;
+  margin: 0 auto 14px;
+}
+
+.title {
+  font-size: 23px;
+  font-weight: 900;
+  margin-bottom: 12px;
+}
+
+/* ---------- Nap Finder ---------- */
+
+.nap {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 6px 0 16px;
+}
+
+/* conic-gradient background from data/plans.ts */
+.napRing {
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.napFace {
+  width: 92px;
+  height: 92px;
+  border-radius: 50%;
+  background: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 44px;
+}
+
+.napLabel {
+  font-size: 15px;
+  font-weight: 700;
+  color: #6b7a8c;
+}
+
+.napTime {
+  font-size: 34px;
+  font-weight: 900;
+}
+
+.napSub {
+  font-size: 15px;
+  color: #6b7a8c;
+}
+
+/* ---------- time picker ---------- */
+
+.picker {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 6px 0 18px;
+}
+
+.pickCol {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.pickBtn {
+  width: 56px;
+  height: 44px;
+  border-radius: 14px;
+  background: #eef9fc;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pickVal {
+  font-size: 40px;
+  font-weight: 900;
+  min-width: 64px;
+  text-align: center;
+}
+
+/* ---------- rows ---------- */
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 13px 4px;
+  border-bottom: 1.5px solid #f0f2f4;
+}
+
+.rowEmoji {
+  font-size: 28px;
+}
+
+.rowText {
+  flex: 1;
+  min-width: 0;
+}
+
+/* font-weight per row */
+.rowLabel {
+  font-size: 17px;
+}
+
+.rowSub {
+  font-size: 14px;
+  color: #6b7a8c;
+}
+
+.track {
+  width: 48px;
+  height: 28px;
+  border-radius: 14px;
+  background: #d0d6dc;
+  position: relative;
+}
+
+.trackOn {
+  background: #2bc3df;
+}
+
+.knob {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 22px;
+  height: 22px;
+  border-radius: 11px;
+  background: #fff;
+  transition: left 0.2s;
+}
+
+.trackOn .knob {
+  left: 23px;
+}
+
+.check {
+  color: #2bc3df;
+}
+
+.btn {
+  margin-top: 16px;
+  height: 52px;
+  border-radius: 26px;
+  background: #2bc3df;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 17px;
+  font-weight: 900;
+}
+
+@keyframes ll-sheet {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}

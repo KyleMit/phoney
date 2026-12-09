@@ -1,0 +1,448 @@
+/* Values from LittleLog.dc.html: the "Add ..." log screens. */
+
+.head {
+  flex: none;
+}
+
+.headBar {
+  height: 64px;
+  display: flex;
+  align-items: center;
+  padding: 0 12px;
+  border-bottom: 1.5px solid #eceff2;
+  margin: 0 4px;
+  box-sizing: content-box;
+}
+
+.close {
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.headTitle {
+  flex: 1;
+  text-align: center;
+  font-size: 21px;
+  font-weight: 800;
+}
+
+.faq {
+  width: 52px;
+  text-align: right;
+  font-size: 20px;
+  font-weight: 900;
+  color: #4f7a12;
+}
+
+.body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+/* ---------- sleep ---------- */
+
+.timeRow {
+  height: 84px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 18px;
+  border-bottom: 1.5px solid #eceff2;
+  margin: 0 4px;
+  box-sizing: content-box;
+}
+
+.timeLabel {
+  font-size: 21px;
+  font-weight: 600;
+}
+
+.timeValue {
+  font-size: 21px;
+  font-weight: 600;
+  border-bottom: 2px solid #2bc3df;
+  padding-bottom: 2px;
+  color: #3b4a5c;
+}
+
+.sleepBody {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  padding: 20px;
+}
+
+.ringBtn {
+  position: relative;
+  width: 226px;
+  height: 226px;
+}
+
+.ringBtn:active {
+  transform: scale(0.96);
+}
+
+.ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 3px dashed #9be4ef;
+}
+
+.ringOn .ring {
+  animation: ll-spin 8s linear infinite;
+}
+
+.ringFace {
+  position: absolute;
+  inset: 14px;
+  border-radius: 50%;
+  background: #36cfe6;
+  color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+.ringOn .ringFace {
+  background: #ff7a6b;
+}
+
+.ringLabel {
+  font-size: 30px;
+  font-weight: 900;
+  letter-spacing: 1px;
+}
+
+.ringTime {
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.saveSleep {
+  height: 52px;
+  padding: 0 34px;
+  border-radius: 26px;
+  background: #2bc3df;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  font-size: 18px;
+  font-weight: 900;
+}
+
+/* ---------- nursing and bottle ---------- */
+
+.feedBody {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 26px;
+  padding: 20px;
+}
+
+.sides {
+  display: flex;
+  gap: 22px;
+}
+
+.side {
+  width: 140px;
+  height: 140px;
+  border-radius: 50%;
+  background: #ff7a45;
+  color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  box-shadow: none;
+}
+
+.side:active {
+  transform: scale(0.95);
+}
+
+.sideOn {
+  background: #e0562a;
+  box-shadow: 0 0 0 8px #ffe3d6;
+}
+
+.sideLabel {
+  font-size: 44px;
+  font-weight: 900;
+}
+
+.sideTime {
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.save {
+  height: 54px;
+  padding: 0 40px;
+  border-radius: 27px;
+  background: #ff7a45;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  font-size: 18px;
+  font-weight: 900;
+}
+
+.bottle {
+  font-size: 120px;
+  line-height: 1;
+}
+
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: 26px;
+}
+
+.ozBtn {
+  width: 70px;
+  height: 70px;
+  border-radius: 35px;
+  background: #ffe3d6;
+  color: #ff7a45;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ozPlus {
+  background: #ff7a45;
+  color: #ffffff;
+}
+
+.oz {
+  font-size: 52px;
+  font-weight: 900;
+  min-width: 110px;
+  text-align: center;
+}
+
+.milks {
+  display: flex;
+  gap: 10px;
+}
+
+.milk {
+  height: 42px;
+  padding: 0 16px;
+  border-radius: 21px;
+  background: #ffe3d6;
+  color: #c0461c;
+  display: flex;
+  align-items: center;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.milkOn {
+  background: #ff7a45;
+  color: #ffffff;
+}
+
+/* ---------- diaper ---------- */
+
+.diaperBody {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 20px;
+}
+
+.diaper {
+  width: 100%;
+  max-width: 320px;
+  height: 84px;
+  border-radius: 24px;
+  background: #fffaf0;
+  border: 3px solid #f3e6c4;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0 22px;
+  box-sizing: border-box;
+}
+
+.diaper:active {
+  transform: scale(0.97);
+}
+
+.diaperOn {
+  background: #fff3c7;
+  border-color: #e8b21a;
+}
+
+.diaperEmoji {
+  font-size: 42px;
+}
+
+.diaperLabel {
+  font-size: 24px;
+  font-weight: 900;
+}
+
+.saveDiaper {
+  height: 54px;
+  padding: 0 40px;
+  border-radius: 27px;
+  background: #e8b21a;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  font-size: 18px;
+  font-weight: 900;
+  margin-top: 8px;
+}
+
+/* ---------- milestones ---------- */
+
+.msProgress {
+  padding: 18px 20px 6px;
+  font-size: 16px;
+  font-weight: 800;
+  color: #6b7a8c;
+}
+
+.ms {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 6px 16px;
+  padding: 14px 16px;
+  border-radius: 20px;
+  background: #f6f8fa;
+}
+
+.msOn {
+  background: #eef2ff;
+}
+
+.msEmoji {
+  font-size: 32px;
+}
+
+.msLabel {
+  flex: 1;
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.msStar {
+  color: #c3cad3;
+}
+
+.msOn .msStar {
+  color: #f5b400;
+}
+
+/* ---------- bath ---------- */
+
+.bathBody {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
+  padding: 20px;
+}
+
+.tub {
+  font-size: 130px;
+  line-height: 1;
+}
+
+.bathTime {
+  font-size: 30px;
+  font-weight: 900;
+}
+
+.bathBtn {
+  height: 58px;
+  padding: 0 40px;
+  border-radius: 29px;
+  background: #2fbcc6;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  font-size: 20px;
+  font-weight: 900;
+}
+
+/* ---------- effects ---------- */
+
+/* --dx / --dy per emoji */
+.burst {
+  position: absolute;
+  left: 50%;
+  top: 45%;
+  font-size: 40px;
+  pointer-events: none;
+  animation: ll-burst 1s ease-out forwards;
+}
+
+/* left, font-size, duration and delay per bubble */
+.bubble {
+  position: absolute;
+  bottom: 0;
+  pointer-events: none;
+  animation: ll-rise 2.4s ease-out 0s infinite both;
+}
+
+@keyframes ll-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes ll-burst {
+  0% {
+    transform: translate(0, 0) scale(0.5);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(var(--dx), var(--dy)) scale(1.3);
+    opacity: 0;
+  }
+}
+
+@keyframes ll-rise {
+  0% {
+    transform: translateY(0) scale(0.6);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-420px) scale(1.2);
+    opacity: 0;
+  }
+}

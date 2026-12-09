@@ -1,0 +1,179 @@
+/* Values from LittleLog.dc.html: the Home tab (Nap Finder banner and tiles). */
+
+.hero {
+  position: relative;
+  background: #f3f2f0;
+  height: 226px;
+  overflow: hidden;
+}
+
+.napRow {
+  position: absolute;
+  left: 0;
+  top: 22px;
+  display: flex;
+  align-items: center;
+}
+
+.napPill {
+  height: 54px;
+  padding: 0 22px 0 18px;
+  border-radius: 0 27px 27px 0;
+  background: #c3cf0a;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  font-size: 26px;
+  font-weight: 900;
+}
+
+.napCal {
+  height: 54px;
+  padding: 0 18px 0 34px;
+  margin-left: -27px;
+  border-radius: 0 27px 27px 0;
+  background: #e4e6e9;
+  display: flex;
+  align-items: center;
+  font-size: 28px;
+}
+
+.heroText {
+  position: absolute;
+  left: 18px;
+  top: 104px;
+  width: 56%;
+  font-size: 18px;
+  line-height: 1.35;
+  color: #3b4a5c;
+}
+
+.heroFace {
+  position: absolute;
+  right: 14px;
+  top: 14px;
+  width: 150px;
+  height: 150px;
+  border-radius: 50%;
+  background: #ffe48a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 80px;
+}
+
+.heroSpark {
+  position: absolute;
+  right: 146px;
+  top: 20px;
+  font-size: 26px;
+}
+
+.heroMoon {
+  position: absolute;
+  right: 12px;
+  top: 128px;
+  font-size: 30px;
+}
+
+.heroBar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 56px;
+  background: #8ed13f;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 18px;
+  font-size: 19px;
+  font-weight: 800;
+}
+
+/* ---------- tiles ---------- */
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 14px 20px;
+}
+
+.row {
+  display: flex;
+  gap: 10px;
+}
+
+/* height and background per tile (data/home.ts) */
+.tile {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  border-radius: 24px;
+  overflow: hidden;
+  color: #ffffff;
+}
+
+.tile:active {
+  transform: scale(0.97);
+}
+
+/* left, top, size and colour per tile */
+.tileIcon {
+  position: absolute;
+  line-height: 1;
+}
+
+/* left per tile */
+.tileText {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 10px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+/* font-size per tile */
+.tileTitle {
+  font-weight: 900;
+  line-height: 1.1;
+}
+
+.tileSub {
+  font-size: 19px;
+  font-weight: 800;
+  margin-top: 6px;
+  line-height: 1.25;
+}
+
+.tileSub2 {
+  font-size: 19px;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.alarm {
+  position: absolute;
+  right: 10px;
+  top: 10px;
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.last {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  background: rgba(120, 40, 10, 0.55);
+  font-size: 14px;
+  font-weight: 800;
+  padding: 3px 10px;
+  border-radius: 12px;
+}
