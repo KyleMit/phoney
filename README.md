@@ -37,6 +37,24 @@ app works in airplane mode.
 - **iOS:** Safari Share -> Add to Home Screen. Then Settings -> Accessibility
   -> Guided Access, open Phoney, triple-click the side button.
 
+## How it's built
+
+- **React 19 + TypeScript + Vite**, CSS Modules, no UI library.
+- **`src/shell/`** is the phone: launcher, bars, recents, quick settings,
+  notifications, calls and the pretend keyboard. It gives every app one
+  `PhoneServices` object (`src/shell/phone/types.ts`) for sounds, toasts,
+  notifications, calls, the keyboard and Back.
+- **`src/apps/<app>/`** holds one folder per app. Apps are lazy-loaded, and up
+  to 7 stay mounted in the background like a real phone; hidden apps pause
+  their timers and animations.
+- **Offline:** the service worker precaches everything (code, fonts, icons).
+  Icons are inlined SVG and fonts are self-hosted, so nothing is fetched at
+  runtime. Updates install in the background and apply when the app is hidden.
+- **Saved state:** small versioned `localStorage` stores (`src/lib/storage.ts`)
+  that fall back to defaults if their data is missing or corrupt.
+- **Tests:** pure logic and content have unit tests next to them; each app has
+  a few component tests; Playwright covers smoke flows and offline use.
+
 ## Where things live
 
 See [`docs/DESIGN_IMPORT.md`](docs/DESIGN_IMPORT.md) for the map of the code,
