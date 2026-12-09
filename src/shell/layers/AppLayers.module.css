@@ -1,0 +1,54 @@
+.layer {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  overflow: hidden;
+  transition:
+    transform 0.34s var(--ease-phone),
+    opacity 0.26s,
+    visibility 0.34s,
+    border-radius 0.34s,
+    box-shadow 0.34s;
+}
+
+.shadow {
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+}
+
+.crash {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  font-family: var(--font-ui);
+  color: #3c4043;
+  text-align: center;
+  padding: 24px;
+}
+
+.crashEmoji {
+  font-size: 72px;
+  line-height: 1;
+}
+
+.crashTitle {
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.crashBtn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 12px 22px;
+  border-radius: 24px;
+  background: #1a73e8;
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: 600;
+}

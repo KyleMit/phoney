@@ -1,0 +1,67 @@
+/* App drawer. Ported from Phoney.dc.html. */
+.drawer {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: var(--nav-h);
+  z-index: 50;
+  background: var(--drawer-bg);
+  padding-top: var(--sb-h);
+  transform: translateY(40%);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    transform 0.32s var(--ease-phone),
+    opacity 0.25s;
+  display: flex;
+  flex-direction: column;
+}
+
+.open {
+  transform: none;
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.search {
+  margin: 18px 16px 6px;
+  height: 50px;
+  flex: none;
+  border-radius: 25px;
+  background: rgba(255, 255, 255, 0.1);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 18px;
+  color: #c3cbd0;
+  font-size: 16px;
+}
+
+.grid {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  row-gap: 26px;
+  padding: 20px 8px;
+  align-content: start;
+}
+
+.app {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.app:active {
+  transform: scale(0.92);
+}
+
+.label {
+  font-size: 13px;
+  color: #eceff1;
+  text-align: center;
+}

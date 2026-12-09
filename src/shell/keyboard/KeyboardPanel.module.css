@@ -1,0 +1,184 @@
+/* Emoji / GIF / sticker / text-face panel. Ported from Keyboard.dc.html. */
+.header {
+  height: 46px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 2px;
+}
+
+.backBtn {
+  width: 44px;
+  height: 40px;
+  flex: none;
+  border-radius: 20px;
+  background: var(--kb-special);
+  color: var(--kb-text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cats {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  gap: 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.cat {
+  flex: 0 0 42px;
+  height: 40px;
+  border-radius: 20px;
+  color: var(--kb-sub);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.catOn {
+  background: var(--kb-accent);
+  color: var(--kb-accent-text);
+}
+
+.title {
+  flex: 1;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--kb-sub);
+  padding-left: 8px;
+}
+
+.body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.catTitle {
+  font-size: 14px;
+  color: var(--kb-sub);
+  padding: 6px 8px 2px;
+}
+
+.emojiGrid {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+}
+
+.emoji {
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 29px;
+  line-height: 1;
+}
+
+.gifGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  padding: 4px 6px 8px;
+}
+
+.gif {
+  height: 74px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.gif span {
+  font-size: 40px;
+  line-height: 1;
+  display: inline-block;
+}
+
+.stickerGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  padding: 4px 6px 8px;
+}
+
+.sticker {
+  height: 66px;
+  border-radius: 14px;
+  background: var(--kb-key);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 44px;
+  line-height: 1;
+}
+
+.kaoGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  padding: 4px 6px 8px;
+}
+
+.kao {
+  height: 46px;
+  border-radius: 12px;
+  background: var(--kb-key);
+  color: var(--kb-text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.footer {
+  height: 50px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 2px 0;
+}
+
+.abc,
+.tab,
+.bksp {
+  height: 44px;
+  border-radius: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--kb-text);
+}
+
+.abc {
+  flex: 1.4;
+  background: var(--kb-special);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+}
+
+.tab {
+  flex: 1;
+  background: var(--kb-special);
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.tabOn {
+  background: var(--kb-accent);
+  color: var(--kb-accent-text);
+}
+
+.bksp {
+  flex: 1;
+}

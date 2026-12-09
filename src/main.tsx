@@ -2,15 +2,17 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import './styles/tokens.css';
 import './styles/global.css';
+import './styles/animations.css';
 import { installLockdown } from './lockdown';
 import { registerServiceWorker } from './pwa';
-import { Boot } from './Boot';
+import { PhoneShell } from './shell/PhoneShell';
+import { parseShellConfig } from './shell/config';
 
 installLockdown();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <Boot />
+    <PhoneShell config={parseShellConfig(location.search)} />
   </StrictMode>,
 );
 

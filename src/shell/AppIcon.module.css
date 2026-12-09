@@ -1,0 +1,138 @@
+/* Ported from AppIcon.dc.html. Round, CSS-drawn icons (no image assets). */
+.icon {
+  position: relative;
+  flex: none;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.puzzleGrid {
+  width: 50%;
+  height: 50%;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  background: #141414;
+  overflow: hidden;
+}
+
+.clockFace {
+  position: relative;
+  width: 64%;
+  height: 64%;
+  border-radius: 50%;
+  background: #ffffff;
+}
+
+.clockHour,
+.clockMinute,
+.clockPin {
+  position: absolute;
+  border-radius: 99px;
+}
+
+.clockHour {
+  left: 50%;
+  bottom: 50%;
+  width: 12%;
+  height: 30%;
+  margin-left: -6%;
+  background: #1d2550;
+  transform-origin: 50% 100%;
+  transform: rotate(-55deg);
+}
+
+.clockMinute {
+  left: 50%;
+  bottom: 50%;
+  width: 9%;
+  height: 40%;
+  margin-left: -4.5%;
+  background: #4a63e7;
+  transform-origin: 50% 100%;
+  transform: rotate(62deg);
+}
+
+.clockPin {
+  left: 50%;
+  top: 50%;
+  width: 16%;
+  height: 16%;
+  margin: -8% 0 0 -8%;
+  border-radius: 50%;
+  background: #1d2550;
+}
+
+.mochiFace {
+  position: relative;
+  width: 66%;
+  height: 56%;
+  margin-top: 14%;
+  border-radius: 50% 50% 44% 44% / 60% 60% 40% 40%;
+  background: #ffd6c7;
+  border-style: solid;
+  border-color: #6d2e28;
+}
+
+.mochiEyeL,
+.mochiEyeR,
+.mochiCheekL,
+.mochiCheekR {
+  position: absolute;
+  border-radius: 50%;
+}
+
+.mochiEyeL,
+.mochiEyeR {
+  top: 38%;
+  width: 11%;
+  height: 14%;
+  background: #3b1d1a;
+}
+
+.mochiEyeL {
+  left: 28%;
+}
+
+.mochiEyeR {
+  right: 28%;
+}
+
+.mochiCheekL,
+.mochiCheekR {
+  top: 55%;
+  width: 17%;
+  height: 12%;
+  background: #ff97a6;
+}
+
+.mochiCheekL {
+  left: 12%;
+}
+
+.mochiCheekR {
+  right: 12%;
+}
+
+.mochiMouth {
+  position: absolute;
+  left: 42%;
+  top: 52%;
+  width: 16%;
+  height: 12%;
+  border-bottom-style: solid;
+  border-bottom-color: #3b1d1a;
+  border-radius: 0 0 50% 50%;
+}
+
+.drawerDots {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+}
+
+.drawerDots > div {
+  border-radius: 50%;
+  background: #ffffff;
+}

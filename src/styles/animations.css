@@ -1,0 +1,43 @@
+/*
+ * Global keyframes whose names travel in data (e.g. a GIF's `anim` string
+ * goes from the keyboard to Chatter). Component-local animations live in
+ * each component's CSS module instead.
+ */
+@keyframes kb-bounce {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+  50% {
+    transform: translateY(-16%) scale(1.06);
+  }
+}
+
+@keyframes kb-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes kb-wiggle {
+  0%,
+  100% {
+    transform: rotate(-14deg);
+  }
+  50% {
+    transform: rotate(14deg);
+  }
+}
+
+@keyframes kb-pulse {
+  0%,
+  100% {
+    transform: scale(0.86);
+  }
+  50% {
+    transform: scale(1.14);
+  }
+}

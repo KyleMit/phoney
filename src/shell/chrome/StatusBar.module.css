@@ -1,0 +1,68 @@
+/* Fake Android status bar. Ported from Phoney.dc.html. */
+.bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 34px;
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 16px 0 20px;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+  touch-action: none;
+  transition: color 0.2s;
+}
+
+.left,
+.right {
+  display: flex;
+  align-items: center;
+}
+
+.left {
+  gap: 8px;
+}
+
+.right {
+  gap: 4px;
+}
+
+.callPill {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: #22a35a;
+  color: #ffffff;
+  border-radius: 12px;
+  padding: 3px 9px 3px 7px;
+  font-size: 12px;
+}
+
+.battery {
+  position: relative;
+  min-width: 27px;
+  height: 15px;
+  margin-left: 3px;
+  border-radius: 8px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.batteryFill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+}
+
+.batteryText {
+  position: relative;
+  font-size: 10.5px;
+  font-weight: 800;
+}

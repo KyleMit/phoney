@@ -1,0 +1,224 @@
+/* Home screen. Ported from Phoney.dc.html (launcher section). */
+.wallA,
+.wallB,
+.wallLine,
+.wallC {
+  position: absolute;
+  inset: 0;
+}
+
+.wallB {
+  clip-path: polygon(0 50%, 100% 20%, 100% 100%, 0 100%);
+}
+
+.wallLine {
+  clip-path: polygon(0 60.6%, 100% 43.9%, 100% 100%, 0 100%);
+}
+
+.wallC {
+  clip-path: polygon(0 61.1%, 100% 44.4%, 100% 100%, 0 100%);
+}
+
+.home {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: var(--nav-h);
+  padding-top: var(--sb-h);
+  display: flex;
+  flex-direction: column;
+  transition:
+    opacity 0.28s,
+    transform 0.34s var(--ease-phone);
+  touch-action: none;
+}
+
+.homeHidden {
+  opacity: 0;
+  transform: scale(1.06);
+}
+
+.inert {
+  pointer-events: none;
+}
+
+.searchPill {
+  margin: 0 14px;
+  height: 54px;
+  flex: none;
+  border-radius: 27px;
+  background: var(--search-pill-bg);
+  display: flex;
+  align-items: center;
+  padding: 0 6px 0 16px;
+  gap: 2px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12);
+}
+
+.searchHit {
+  flex: 1;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #9aa6ad;
+  font-size: 17px;
+}
+
+.searchHit svg {
+  color: #e8eaed;
+}
+
+.pillBtn {
+  width: 46px;
+  height: 46px;
+  border-radius: 23px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #e8eaed;
+}
+
+.widget {
+  margin: 0 14px;
+  height: 122px;
+  flex: none;
+  border-radius: var(--widget-radius);
+  background: var(--widget-bg);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 20px 0 16px;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.1);
+}
+
+.weather {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 100%;
+}
+
+.weatherText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.temp {
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.place {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 14px;
+}
+
+.clock {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+.time {
+  font-size: 52px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -1px;
+}
+
+.date {
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.grid,
+.dock {
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.grid {
+  row-gap: 22px;
+  padding: 0 4px;
+}
+
+.dock {
+  padding: 0 4px 14px;
+}
+
+.app {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  transition: transform 0.12s;
+}
+
+.app:active {
+  transform: scale(0.9);
+}
+
+.label {
+  font-size: 13.5px;
+  line-height: 1.15;
+  color: #ffffff;
+  text-shadow: var(--label-shadow);
+  text-align: center;
+  max-width: 78px;
+}
+
+/* Flexible gaps between sections (the launcher fits any phone height). */
+.gap1 {
+  flex: 0 1 30px;
+  min-height: 8px;
+}
+
+.gap2 {
+  flex: 0 1 44px;
+  min-height: 10px;
+}
+
+.gap3 {
+  flex: 0 1 34px;
+  min-height: 10px;
+}
+
+.gapFill {
+  flex: 1 1 0;
+  min-height: 8px;
+}
+
+/* ---------- snow ---------- */
+.snow {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.flake {
+  position: absolute;
+  top: 0;
+  color: #ffffff;
+  animation-name: fall;
+  animation-timing-function: linear;
+  animation-fill-mode: both;
+}
+
+@keyframes fall {
+  from {
+    transform: translate3d(0, -12vh, 0) rotate(0deg);
+  }
+  to {
+    transform: translate3d(0, 110vh, 0) rotate(300deg);
+  }
+}

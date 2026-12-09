@@ -1,0 +1,28 @@
+import { isWallpaperName, type WallpaperName } from './launcher/wallpapers';
+
+/** Shell options (the prototype's props). Set via URL, e.g. `?wallpaper=Night&statusBar=0`. */
+export interface ShellConfig {
+  /** Show the fake status bar (always hidden when running as an iOS home-screen app). */
+  statusBar: boolean;
+  /** Master switch for all sound and vibration (the shade's Sound tile also mutes). */
+  sounds: boolean;
+  wallpaper: WallpaperName;
+}
+
+export const DEFAULT_CONFIG: ShellConfig = {
+  statusBar: true,
+  sounds: true,
+  wallpaper: 'Geometric',
+};
+
+const off = (v: string | null) => v === '0' || v === 'false' || v === 'off';
+
+export function parseShellConfig(search: string): ShellConfig {
+  const q = new URLSearchParams(search);
+  const wp = q.get('wallpaper');
+  return {
+    statusBar: !off(q.get('statusBar')),
+    sounds: !off(q.get('sounds')),
+    wallpaper: isWallpaperName(wp) ? wp : DEFAULT_CONFIG.wallpaper,
+  };
+}

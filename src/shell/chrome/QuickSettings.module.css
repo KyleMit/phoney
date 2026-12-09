@@ -1,0 +1,210 @@
+/* Quick-settings shade. Ported from Phoney.dc.html. */
+.scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 69;
+  background: rgba(0, 0, 0, 0.42);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s;
+}
+
+.scrimOn {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.shade {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  z-index: 70;
+  max-height: 90%;
+  background: var(--shade-bg);
+  color: #e8eaed;
+  border-radius: 0 0 30px 30px;
+  padding: calc(var(--sb-h) + 14px) 18px 8px;
+  transform: translateY(-105%);
+  transition: transform 0.34s var(--ease-phone);
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  touch-action: none;
+}
+
+.open {
+  transform: none;
+}
+
+.head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+}
+
+.time {
+  font-size: 42px;
+  font-weight: 500;
+  line-height: 1;
+}
+
+.date {
+  font-size: 14px;
+  color: #aab2b8;
+  margin-top: 6px;
+}
+
+.gear {
+  width: 44px;
+  height: 44px;
+  border-radius: 22px;
+  background: #2c3236;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  row-gap: 14px;
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+}
+
+.tileBtn {
+  width: 58px;
+  height: 58px;
+  border-radius: 29px;
+  background: var(--shade-tile-off);
+  color: #c9d0d4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition:
+    background 0.2s,
+    color 0.2s;
+}
+
+.tileOn {
+  background: var(--shade-tile-on);
+  color: #0b1f3a;
+}
+
+.tileLabel {
+  font-size: 12px;
+  color: #c9d0d4;
+  text-align: center;
+  line-height: 1.2;
+}
+
+.brightness {
+  position: relative;
+  height: 48px;
+  flex: none;
+  border-radius: 24px;
+  background: #2c3236;
+  overflow: hidden;
+  touch-action: none;
+}
+
+.brightnessFill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  min-width: 48px;
+  background: #8ab4f8;
+  border-radius: 24px;
+}
+
+.brightnessIcon {
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  color: #1d2124;
+}
+
+.notifHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 4px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #c9d0d4;
+}
+
+.clearAll {
+  color: #8ab4f8;
+  padding: 6px 4px;
+  font-weight: 400;
+}
+
+.notifs {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow-y: auto;
+  min-height: 0;
+}
+
+.empty {
+  font-size: 14px;
+  color: #8d969c;
+  padding: 0 4px 8px;
+}
+
+.notif {
+  background: #2a3034;
+  border-radius: 20px;
+  padding: 12px 14px;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.notifBody {
+  flex: 1;
+  min-width: 0;
+}
+
+.notifMeta {
+  font-size: 12px;
+  color: #aab2b8;
+}
+
+.notifTitle,
+.notifText {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.notifTitle {
+  font-size: 15px;
+  font-weight: 600;
+  color: #eef1f3;
+}
+
+.notifText {
+  font-size: 14px;
+  color: #c3cacf;
+}
+
+.handle {
+  align-self: center;
+  width: 48px;
+  height: 5px;
+  flex: none;
+  border-radius: 3px;
+  background: #5f686e;
+  margin: 2px 0 4px;
+}
