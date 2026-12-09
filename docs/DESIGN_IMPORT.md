@@ -62,6 +62,7 @@ Mapping prototype idioms to code:
 | `style="... {{ value }}"`                    | inline `style={{ ... }}` for that property only                                               |
 | `style-active="..."`                         | a `:active` rule                                                                              |
 | `<sc-if>` / `<sc-for>`                       | `&&` / `.map()`                                                                               |
+| `applyIntent` in `componentDidMount/Update`  | `useIntent(intent, apply)`                                                                    |
 | `this.ph.registerBack(id, fn)`               | `useBackHandler(id, fn)`                                                                      |
 | `this.ph.*` (sound, toast, vibrate, ...)     | `phone.*` from props, or `usePhone()` in child components                                     |
 | `componentDidMount` timers                   | `useInterval` / `useTimeouts` (`src/lib/timers.ts`), paused when hidden via `useAppVisible()` |

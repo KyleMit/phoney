@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useRef } from 'react';
-import type { AppId, CallLogEntry, PhoneServices, StatusTone } from './types';
+import type { AppId, CallLogEntry, Intent, PhoneServices, StatusTone } from './types';
 
 export const PhoneContext = createContext<PhoneServices | null>(null);
 
@@ -63,4 +63,24 @@ export function useStatusTone(appId: AppId, tone: StatusTone): void {
   useEffect(() => {
     phone.setTone(appId, tone);
   }, [phone, appId, tone]);
+}
+
+/**
+ * Runs `apply` once for each new intent: the one the app was opened with, and
+ * each later `phone.open(app, intent)` (every open gets a fresh `seq`).
+ * Prototype equivalent: `applyIntent` in componentDidMount/componentDidUpdate.
+ */
+export function useIntent<I extends object>(
+  intent: Intent<I> | undefined,
+  apply: (intent: Intent<I>) => void,
+): void {
+  const latest = useRef({ intent, apply });
+  useEffect(() => {
+    latest.current = { intent, apply };
+  });
+  const seq = intent?.seq;
+  useEffect(() => {
+    const { intent: current, apply: run } = latest.current;
+    if (seq !== undefined && current) run(current);
+  }, [seq]);
 }
