@@ -4,11 +4,12 @@ import './styles/tokens.css';
 import './styles/global.css';
 import './styles/animations.css';
 import { installLockdown } from './lockdown';
-import { registerServiceWorker } from './pwa';
+import { recoverInstalledFullscreen, registerServiceWorker } from './pwa';
 import { PhoneShell } from './shell/PhoneShell';
 import { parseShellConfig } from './shell/config';
 
 installLockdown();
+recoverInstalledFullscreen();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

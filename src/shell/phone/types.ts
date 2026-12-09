@@ -128,7 +128,7 @@ export interface NotificationRequest {
 /* ---------- services ---------- */
 
 export interface PhoneServices {
-  /** Status-bar height in px: 34, or 0 when the real OS status bar shows (iOS home-screen app). */
+  /** Top space reserved for the simulated status bar or display cutout, in phone layout px. */
   readonly sbH: number;
   open(appId: AppId | 'drawer', intent?: object): void;
   home(): void;
@@ -154,7 +154,7 @@ export interface PhoneServices {
 /** Props every app root receives. */
 export interface AppProps<I extends object = Record<string, unknown>> {
   phone: PhoneServices;
-  /** Status-bar height (34 or 0): pad the top of full-bleed screens by this much. */
+  /** Top space to reserve on full-bleed screens, in phone layout px. */
   sb: number;
   intent?: Intent<I>;
 }

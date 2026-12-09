@@ -1,5 +1,39 @@
 import { registerSW } from 'virtual:pwa-register';
 
+/** Chrome on Android can reserve space for the hidden status bar of an installed app. */
+export function recoverInstalledFullscreen(): void {
+  if (
+    !navigator.userAgent.includes('Android') ||
+    !window.matchMedia('(display-mode: fullscreen)').matches ||
+    !document.fullscreenEnabled
+  ) {
+    return;
+  }
+
+  let attempted = false;
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) attempted = false;
+  });
+  document.addEventListener(
+    'click',
+    (event) => {
+      // Manifest fullscreen and document fullscreen are separate. A real tap
+      // lets Chrome expand the document if its viewport is still too short.
+      if (
+        attempted ||
+        !event.isTrusted ||
+        document.fullscreenElement ||
+        window.innerHeight >= screen.height - 1
+      ) {
+        return;
+      }
+      attempted = true;
+      void document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
+    },
+    { capture: true },
+  );
+}
+
 /**
  * Registers the Workbox service worker that precaches the whole app.
  *

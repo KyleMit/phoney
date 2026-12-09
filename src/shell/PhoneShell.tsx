@@ -82,9 +82,11 @@ function isIosStandalone(): boolean {
  */
 export function PhoneShell({ config }: { config: ShellConfig }) {
   const phoneRef = useRef<HTMLDivElement>(null);
-  const frame = useFrame(phoneRef);
+  const topInsetRef = useRef<HTMLDivElement>(null);
+  const frame = useFrame(phoneRef, topInsetRef);
   const [showStatusBar] = useState(() => config.statusBar && !isIosStandalone());
-  const sbH = showStatusBar ? STATUS_BAR_H : 0;
+  const drawIntoTopInset = !frame.framed && navigator.userAgent.includes('Android');
+  const sbH = Math.max(showStatusBar ? STATUS_BAR_H : 0, Math.ceil(frame.topInset / frame.scale));
 
   const { quick, toggle: toggleQuick, setBrightness } = useQuickSettings();
   const soundOn = config.sounds && quick.sound;
@@ -306,7 +308,7 @@ export function PhoneShell({ config }: { config: ShellConfig }) {
     navRef.current = nav;
   });
 
-  /** The services contract every app receives. Created once; never changes identity. */
+  /** Share one services object across apps, refreshing it when the top inset changes. */
   const services = useMemo<PhoneServices>(
     () => ({
       sbH,
@@ -379,7 +381,8 @@ export function PhoneShell({ config }: { config: ShellConfig }) {
 
   return (
     <PhoneContext.Provider value={services}>
-      <div className={styles.page}>
+      <div className={drawIntoTopInset ? `${styles.page} ${styles.drawIntoTopInset}` : styles.page}>
+        <div ref={topInsetRef} className={styles.topInset} aria-hidden="true" />
         <div
           ref={phoneRef}
           className={frame.framed ? `${styles.phone} ${styles.framed}` : styles.phone}

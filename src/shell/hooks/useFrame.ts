@@ -8,6 +8,8 @@ export interface FrameInfo {
   /** Phone screen size in CSS px (before scaling). */
   width: number;
   height: number;
+  /** Top safe area drawn by the phone, in viewport px. */
+  topInset: number;
 }
 
 function framedInfo(): FrameInfo {
@@ -16,7 +18,7 @@ function framedInfo(): FrameInfo {
     (window.innerHeight - FRAME.margin) / FRAME.h,
     (window.innerWidth - FRAME.margin) / FRAME.w,
   );
-  return { framed: true, scale, width: FRAME.w, height: FRAME.h };
+  return { framed: true, scale, width: FRAME.w, height: FRAME.h, topInset: 0 };
 }
 
 function isWide() {
@@ -24,20 +26,25 @@ function isWide() {
 }
 
 /** Full-bleed on phones (scaled down below 412px wide); a scaled 412x892 device frame on wide (desktop) viewports. */
-export function useFrame(phoneRef: RefObject<HTMLElement | null>): FrameInfo {
+export function useFrame(
+  phoneRef: RefObject<HTMLElement | null>,
+  topInsetRef: RefObject<HTMLElement | null>,
+): FrameInfo {
   const [info, setInfo] = useState<FrameInfo>(() =>
-    isWide() ? framedInfo() : { framed: false, ...fitPhone(window.innerWidth, window.innerHeight) },
+    isWide()
+      ? framedInfo()
+      : { framed: false, ...fitPhone(window.innerWidth, window.innerHeight), topInset: 0 },
   );
 
   useLayoutEffect(() => {
-    const el = phoneRef.current;
+    const page = phoneRef.current?.parentElement;
+    const topInset = topInsetRef.current;
     const measure = () => {
       if (isWide()) {
         setInfo(framedInfo());
         return;
       }
       // The page's content box (inside the safe-area padding) is the room the phone has.
-      const page = el?.parentElement;
       let w = window.innerWidth;
       let h = window.innerHeight;
       if (page) {
@@ -45,22 +52,31 @@ export function useFrame(phoneRef: RefObject<HTMLElement | null>): FrameInfo {
         w = page.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
         h = page.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
       }
-      const next = { framed: false, ...fitPhone(Math.round(w), Math.round(h)) };
+      const next = {
+        framed: false,
+        ...fitPhone(Math.round(w), Math.round(h)),
+        topInset: topInset?.getBoundingClientRect().height ?? 0,
+      };
       setInfo((p) =>
-        !p.framed && p.width === next.width && p.height === next.height && p.scale === next.scale
+        !p.framed &&
+        p.width === next.width &&
+        p.height === next.height &&
+        p.scale === next.scale &&
+        p.topInset === next.topInset
           ? p
           : next,
       );
     };
     measure();
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
-    if (el?.parentElement) ro?.observe(el.parentElement);
+    if (page) ro?.observe(page);
+    if (topInset) ro?.observe(topInset);
     window.addEventListener('resize', measure);
     return () => {
       ro?.disconnect();
       window.removeEventListener('resize', measure);
     };
-  }, [phoneRef, info.framed]);
+  }, [phoneRef, topInsetRef, info.framed]);
 
   return info;
 }

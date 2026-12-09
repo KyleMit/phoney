@@ -4,7 +4,7 @@
   left: 0;
   right: 0;
   top: 0;
-  height: 34px;
+  height: var(--sb-h);
   z-index: 90;
   display: flex;
   align-items: center;

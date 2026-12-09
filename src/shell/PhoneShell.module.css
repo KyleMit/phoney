@@ -10,6 +10,22 @@
     env(safe-area-inset-left);
 }
 
+/* Let ResizeObserver track the cutout even when it no longer pads the page. */
+.topInset {
+  position: absolute;
+  width: 0;
+}
+
+@media (display-mode: fullscreen) {
+  .drawIntoTopInset {
+    padding-top: 0;
+  }
+
+  .drawIntoTopInset .topInset {
+    height: env(safe-area-inset-top, 0px);
+  }
+}
+
 .phone {
   position: relative;
   flex: none;

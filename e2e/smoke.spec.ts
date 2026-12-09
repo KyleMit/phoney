@@ -83,3 +83,49 @@ test('the page cannot be zoomed or text-selected', async ({ page }) => {
   const userSelect = await page.evaluate(() => getComputedStyle(document.body).userSelect);
   expect(userSelect).toBe('none');
 });
+
+test('an installed Android app recovers a short fullscreen viewport on tap', async ({
+  page,
+  browserName,
+}) => {
+  test.skip(browserName !== 'chromium', 'Android Chrome fullscreen recovery');
+  await page.setViewportSize({ width: 384, height: 832 });
+  await page.addInitScript(() => {
+    const matchMedia = window.matchMedia.bind(window);
+    window.matchMedia = (query) =>
+      matchMedia(query === '(display-mode: fullscreen)' ? 'all' : query);
+    Object.defineProperty(screen, 'height', {
+      get: () => innerHeight + Number(document.documentElement.dataset.testViewportGap ?? 0),
+    });
+  });
+  await page.goto('/');
+  await expect(page.getByTestId('status-bar')).toBeVisible();
+
+  await openApp(page, 'Calculator');
+  expect(await page.evaluate(() => !!document.fullscreenElement)).toBe(false);
+  await pressNav(page, 'Home');
+
+  await page.evaluate(() => {
+    document.documentElement.dataset.testViewportGap = '36';
+  });
+  await openApp(page, 'Calculator');
+  await expect
+    .poll(() => page.evaluate(() => document.fullscreenElement === document.documentElement))
+    .toBe(true);
+
+  const cutout = 35;
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: cutout } });
+
+  const statusBar = page.getByTestId('status-bar');
+  await expect
+    .poll(async () => {
+      const box = await statusBar.boundingBox();
+      return box && [Math.round(Math.abs(box.y)), Math.round(box.y + box.height)];
+    })
+    .toEqual([0, cutout]);
+
+  await pressNav(page, 'Home');
+  const barHeight = await statusBar.evaluate((el) => getComputedStyle(el).height);
+  await expect(page.getByTestId('launcher')).toHaveCSS('padding-top', barHeight);
+});
