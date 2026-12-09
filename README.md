@@ -1,12 +1,13 @@
 # Phoney
 
-A full-screen, offline pretend phone for toddlers. It looks and behaves like a
+A pretend phone for toddlers that works offline. It looks and behaves like a
 real Android phone (launcher, status bar, nav buttons, quick settings, recents,
 notifications, calls, on-screen keyboard and ten apps), but nothing connects
 to the internet and nothing is sent anywhere.
 
-Installable PWA for Android and iOS. Lock it in with **Screen Pinning**
-(Android) or **Guided Access** (iOS).
+Installable PWA for Android and iOS. On Android, Phoney opens without Chrome's
+address bar and keeps system navigation available. Lock it in with **Screen
+Pinning** (Android) or **Guided Access** (iOS).
 
 ## Develop
 

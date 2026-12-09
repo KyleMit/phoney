@@ -84,6 +84,32 @@ test('the page cannot be zoomed or text-selected', async ({ page }) => {
   expect(userSelect).toBe('none');
 });
 
+test('the installed Android app stays in standalone mode on tap', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Android Chrome installed display mode');
+  await page.addInitScript(() => {
+    const matchMedia = window.matchMedia.bind(window);
+    window.matchMedia = (query) =>
+      matchMedia(query.includes('(display-mode: standalone)') ? 'all' : query);
+    Object.defineProperty(screen, 'height', { get: () => innerHeight + 36 });
+  });
+  await page.goto('/');
+
+  const manifestUrl = await page
+    .locator('link[rel=manifest]')
+    .evaluate((link: HTMLLinkElement) => link.href);
+  const response = await page.request.get(manifestUrl);
+  await expect(response).toBeOK();
+  const manifest = await response.json();
+  expect(manifest.display).toBe('standalone');
+  expect(manifest.display_override ?? []).not.toContain('fullscreen');
+
+  await openApp(page, 'Calculator');
+  expect(await page.evaluate(() => !!document.fullscreenElement)).toBe(false);
+  await expect(page.getByTestId('nav')).toBeVisible();
+  await page.evaluate(() => history.back());
+  await expect(page.getByTestId('launcher')).toHaveAttribute('aria-hidden', 'false');
+});
+
 test('an installed Android app recovers a short fullscreen viewport on tap', async ({
   page,
   browserName,
