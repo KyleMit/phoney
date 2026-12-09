@@ -1,0 +1,135 @@
+/* Bottom sheets. Values from Crew.dc.html. */
+
+.scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.sheet {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 21;
+  max-height: 78%;
+  overflow-y: auto;
+  background: #ffffff;
+  border-radius: 22px 22px 0 0;
+  padding: 12px 0 20px;
+  animation: cr-sheet 0.22s ease-out;
+}
+
+.handle {
+  width: 40px;
+  height: 4px;
+  border-radius: 2px;
+  background: #d6d6d6;
+  margin: 0 auto 12px;
+}
+
+.title {
+  font-size: 21px;
+  font-weight: 900;
+  padding: 0 20px 10px;
+}
+
+/* ---------- "Create a channel" name field ---------- */
+
+.input {
+  margin: 4px 20px 12px;
+  height: 50px;
+  border-radius: 12px;
+  border: 2px solid #1264a3;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 14px;
+  font-size: 18px;
+}
+
+.inputHash {
+  color: #616061;
+}
+
+.inputText {
+  white-space: pre;
+}
+
+.caret {
+  width: 2px;
+  height: 24px;
+  background: #1264a3;
+  animation: cr-blink 1s step-end infinite;
+}
+
+/* ---------- rows ---------- */
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 13px 20px;
+}
+
+.row:active {
+  background: #f4f4f4;
+}
+
+.rowE {
+  font-size: 24px;
+  width: 28px;
+  text-align: center;
+}
+
+.rowText {
+  flex: 1;
+  min-width: 0;
+}
+
+.rowLabel {
+  font-size: 17px;
+}
+
+.rowSub {
+  font-size: 14px;
+  color: #616061;
+}
+
+.check {
+  color: #1264a3;
+}
+
+.btn {
+  margin: 12px 20px 0;
+  height: 50px;
+  border-radius: 12px;
+  background: #1f3d64;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 17px;
+  font-weight: 900;
+}
+
+@keyframes cr-sheet {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes cr-blink {
+  0%,
+  49% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0;
+  }
+}

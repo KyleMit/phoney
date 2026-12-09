@@ -1,0 +1,115 @@
+/* Values from Crew.dc.html: the app root, tab title header, body, compose button and tab bar. */
+
+.root {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: #ffffff;
+  color: #1d1c1d;
+  font-family: var(--font-lato);
+  overflow: hidden;
+}
+
+/* ---------- header on the DMs / Activity / Search / More tabs ---------- */
+
+.head {
+  flex: none;
+  background: #ffffff;
+  border-bottom: 1px solid #e8e8e8;
+}
+
+.headTitle {
+  height: 62px;
+  display: flex;
+  align-items: center;
+  padding: 0 18px;
+  font-size: 24px;
+  font-weight: 900;
+}
+
+/* ---------- body ---------- */
+
+.body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  background: #ffffff;
+  position: relative;
+}
+
+/* Home: the navy shows behind the white card's rounded top. */
+.bodyHome {
+  background: #1f3d64;
+}
+
+/* ---------- compose button (Home) ---------- */
+
+.fab {
+  position: absolute;
+  right: 16px;
+  bottom: 96px;
+  width: 62px;
+  height: 62px;
+  border-radius: 18px;
+  background: #1f3d64;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25);
+  z-index: 3;
+}
+
+.fab:active {
+  transform: scale(0.93);
+}
+
+/* ---------- tab bar ---------- */
+
+.tabs {
+  flex: none;
+  height: 74px;
+  display: flex;
+  align-items: center;
+  background: #f8f8f8;
+  border-top: 1px solid #e8e8e8;
+}
+
+.tab {
+  flex: 1;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  color: #616061;
+}
+
+.tabPill {
+  width: 62px;
+  height: 34px;
+  border-radius: 17px;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tabLabel {
+  font-size: 13.5px;
+  font-weight: 400;
+}
+
+.tabOn {
+  color: #1d1c1d;
+}
+
+.tabOn .tabPill {
+  background: #e4e8f0;
+}
+
+.tabOn .tabLabel {
+  font-weight: 900;
+}

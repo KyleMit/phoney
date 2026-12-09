@@ -1,0 +1,310 @@
+/** Crew's channel and message logic (no React): directory, sidebar, sent log, reactions, unread. */
+import { fmtClock } from '@/lib/time';
+import { CREATED_TEXT } from './data/channels';
+import { MEMBERS } from './data/members';
+import type {
+  AddedChannel,
+  Channel,
+  Divider,
+  Entry,
+  Member,
+  MemberId,
+  Message,
+  MineMap,
+  Reactions,
+  SectionKey,
+  SectionsOpen,
+  SentMap,
+  UnreadMap,
+} from './types';
+
+/** Messages kept per channel (oldest dropped first). */
+export const MAX_SENT = 100;
+
+export function isDivider(e: Entry): e is Divider {
+  return 'div' in e;
+}
+
+/** "9:05 AM" (prototype `nowT`). */
+export function fmtTime(d: Date): string {
+  return `${fmtClock(d)} ${d.getHours() < 12 ? 'AM' : 'PM'}`;
+}
+
+let seq = 0;
+
+/** A new message stamped with the current time; its id is unique across reloads. */
+export function newMessage(who: MemberId, text: string, now = new Date()): Message {
+  const id = `m${now.getTime().toString(36)}${(seq++).toString(36)}`;
+  return { id, who, text, time: fmtTime(now) };
+}
+
+/* ---------- channels ---------- */
+
+/** All channels by id, plus the sidebar order of #channels and DMs. */
+export interface Directory {
+  byId: Readonly<Record<string, Channel>>;
+  /** #channels: the seed's, then the user's. */
+  channels: readonly string[];
+  dms: readonly string[];
+}
+
+/** The first messages of a channel the user created. */
+export function createdChannel(a: AddedChannel): Channel {
+  return {
+    id: a.id,
+    members: 1,
+    msgs: [
+      { id: `${a.id}:0`, div: 'Today' },
+      { id: `${a.id}:1`, who: 'me', text: CREATED_TEXT, time: a.created },
+    ],
+  };
+}
+
+export function buildDirectory(
+  seed: readonly Channel[],
+  added: readonly AddedChannel[],
+): Directory {
+  const byId: Record<string, Channel> = {};
+  const channels: string[] = [];
+  const dms: string[] = [];
+  for (const c of [...seed, ...added.map(createdChannel)]) {
+    if (byId[c.id]) continue;
+    byId[c.id] = c;
+    (c.dm ? dms : channels).push(c.id);
+  }
+  return { byId, channels, dms };
+}
+
+/** Every channel id in search order: #channels, then DMs. */
+export function allIds(dir: Directory): string[] {
+  return [...dir.channels, ...dir.dms];
+}
+
+/** The DM's member, for avatar and name. */
+export function dmMember(ch: Channel): Member | undefined {
+  return ch.dm ? MEMBERS[ch.dm] : undefined;
+}
+
+/** "general", or the member's name for a DM. */
+export function channelName(ch: Channel): string {
+  return dmMember(ch)?.name ?? ch.id;
+}
+
+/** "#general", or the member's name for a DM. */
+export function channelTitle(ch: Channel): string {
+  return ch.dm ? channelName(ch) : `#${ch.id}`;
+}
+
+export function memberCount(ch: Channel): number {
+  return ch.members ?? 2;
+}
+
+/** The line under the channel name in its header. */
+export function channelMeta(ch: Channel): string {
+  return ch.dm ? 'Active now' : `${memberCount(ch).toLocaleString()} members • 3 tabs`;
+}
+
+/** What the user typed as a channel name, as shown while typing: lower case, dashes for spaces. */
+export function typedChannelName(v: string): string {
+  return v.toLowerCase().replace(/\s+/g, '-');
+}
+
+/** The channel id a typed name makes ('' if nothing usable is left). */
+export function channelSlug(v: string): string {
+  return typedChannelName(v)
+    .replace(/[^a-z0-9-]/g, '')
+    .replace(/^-+|-+$/g, '');
+}
+
+/* ---------- sidebar ---------- */
+
+export interface SidebarItem {
+  id: string;
+  name: string;
+  /** Set for a DM (drawn with the member's avatar instead of #). */
+  member?: Member;
+  unread: number;
+}
+
+export interface Section {
+  key: SectionKey;
+  title: string;
+  /** Shows the + button and the "Add channel" row. */
+  canAdd: boolean;
+  open: boolean;
+  items: SidebarItem[];
+}
+
+/** Starred (in starring order), then Channels and DMs without the starred ones. */
+export function homeSections(
+  dir: Directory,
+  starred: readonly string[],
+  open: SectionsOpen,
+  unread: UnreadMap,
+): Section[] {
+  const isStarred = new Set(starred);
+  const item = (id: string): SidebarItem => {
+    const ch = dir.byId[id]!;
+    return { id, name: channelName(ch), member: dmMember(ch), unread: unread[id] ?? 0 };
+  };
+  const section = (key: SectionKey, title: string, ids: readonly string[], canAdd = false) => ({
+    key,
+    title,
+    canAdd,
+    open: open[key],
+    items: ids.map(item),
+  });
+  return [
+    section(
+      'starred',
+      'Starred',
+      starred.filter((id) => dir.byId[id]),
+    ),
+    section(
+      'channels',
+      'Channels',
+      dir.channels.filter((id) => !isStarred.has(id)),
+      true,
+    ),
+    section(
+      'dms',
+      'Direct messages',
+      dir.dms.filter((id) => !isStarred.has(id)),
+    ),
+  ];
+}
+
+/** "New message to…": every channel the user can post in, in sidebar order. */
+export function composeTargets(dir: Directory, starred: readonly string[]): string[] {
+  const known = starred.filter((id) => dir.byId[id]);
+  const rest = allIds(dir).filter((id) => !known.includes(id));
+  return [...known, ...rest].filter((id) => !dir.byId[id]!.readOnly);
+}
+
+export function toggleId(list: readonly string[], id: string): string[] {
+  return list.includes(id) ? list.filter((x) => x !== id) : [...list, id];
+}
+
+/* ---------- messages ---------- */
+
+/** A channel's seed messages followed by the ones sent in it. */
+export function channelEntries(
+  ch: Channel,
+  sent: readonly Message[] | undefined,
+): readonly Entry[] {
+  return sent?.length ? [...ch.msgs, ...sent] : ch.msgs;
+}
+
+export function lastMessage(
+  ch: Channel,
+  sent: readonly Message[] | undefined,
+): Message | undefined {
+  const all = channelEntries(ch, sent);
+  for (let i = all.length - 1; i >= 0; i--) {
+    const e = all[i]!;
+    if (!isDivider(e)) return e;
+  }
+  return undefined;
+}
+
+/** Adds a message to a channel's sent log, keeping the newest MAX_SENT. */
+export function appendSent(map: SentMap, cid: string, m: Message, cap = MAX_SENT): SentMap {
+  const list = [...(map[cid] ?? []), m];
+  return { ...map, [cid]: list.length > cap ? list.slice(-cap) : list };
+}
+
+/** Someone else's reaction on a sent message (prototype: the reaction lands with a count of 1). */
+export function addReaction(map: SentMap, cid: string, mid: string, e: string): SentMap {
+  const list = map[cid];
+  if (!list?.some((m) => m.id === mid)) return map;
+  return {
+    ...map,
+    [cid]: list.map((m) => (m.id === mid ? { ...m, reacts: { ...m.reacts, [e]: 1 } } : m)),
+  };
+}
+
+/* ---------- reactions ---------- */
+
+export interface Chip {
+  e: string;
+  n: number;
+  /** The user's own reaction (highlighted; tapping removes it). */
+  mine: boolean;
+}
+
+/** A message's reaction chips: its own counts plus the user's, in the order they were added. */
+export function reactionChips(
+  reacts: Reactions | undefined,
+  mine: readonly string[] | undefined,
+): Chip[] {
+  const chips: Chip[] = [];
+  const own = new Set(mine);
+  for (const [e, n] of Object.entries(reacts ?? {})) {
+    const m = own.has(e);
+    if (n > 0 || m) chips.push({ e, n: Math.max(0, n) + (m ? 1 : 0), mine: m });
+  }
+  for (const e of mine ?? []) {
+    if (!chips.some((c) => c.e === e)) chips.push({ e, n: 1, mine: true });
+  }
+  return chips;
+}
+
+export function hasMine(map: MineMap, mid: string, e: string): boolean {
+  return map[mid]?.includes(e) ?? false;
+}
+
+/** Adds or removes the user's reaction `e` on message `mid`. */
+export function toggleMine(map: MineMap, mid: string, e: string): MineMap {
+  const list = map[mid] ?? [];
+  if (!list.includes(e)) return { ...map, [mid]: [...list, e] };
+  const rest = list.filter((x) => x !== e);
+  const next = { ...map };
+  if (rest.length) next[mid] = rest;
+  else delete next[mid];
+  return next;
+}
+
+/* ---------- unread ---------- */
+
+export function seedUnread(seed: readonly Channel[]): UnreadMap {
+  const u: Record<string, number> = {};
+  for (const c of seed) if (c.unread) u[c.id] = c.unread;
+  return u;
+}
+
+/** Opening a channel reads it (same object back if it was already read). */
+export function markRead(u: UnreadMap, id: string): UnreadMap {
+  if (!u[id]) return u;
+  const next = { ...u };
+  delete next[id];
+  return next;
+}
+
+export function bumpUnread(u: UnreadMap, id: string): UnreadMap {
+  return { ...u, [id]: (u[id] ?? 0) + 1 };
+}
+
+/* ---------- DMs tab ---------- */
+
+export interface DmRow {
+  id: string;
+  member: Member;
+  /** Last message, "You: " first if the user sent it. */
+  sub: string;
+  time: string;
+  unread: boolean;
+}
+
+export function dmRows(dir: Directory, sent: SentMap, unread: UnreadMap): DmRow[] {
+  return dir.dms.map((id) => {
+    const ch = dir.byId[id]!;
+    const last = lastMessage(ch, sent[id]);
+    return {
+      id,
+      member: dmMember(ch)!,
+      sub: last ? (last.who === 'me' ? 'You: ' : '') + last.text : '',
+      time: last?.time ?? '',
+      unread: !!unread[id],
+    };
+  });
+}

@@ -286,3 +286,31 @@ Mapping prototype idioms to code:
 - **The `smartphone` icon is `mobile`**, its current Material Symbols name.
 - **Kept as designed:** the search pill's mic only opens search, and song
   lengths are labels (a video's tune can end before its 12 s).
+
+### Crew
+
+- **Star channel really stars.** The channel moves into Starred and is saved,
+  and the row then reads "Unstar channel". The prototype only showed a toast.
+- **Search finds DMs by name.** The prototype compared a lowercase query
+  against "Bear", so DM names never matched. Search lists at most 50 matching
+  messages.
+- **A reply that lands while you're elsewhere marks its channel unread**, and
+  tapping its notification opens the channel (`intent: { chan }`).
+- **More → Notifications Off stops Crew's notifications** (it did nothing in
+  the prototype). It resets on reload.
+- **The reaction sound only plays while that channel is open.**
+- **Messages pop in only when they arrive while the channel is open**, instead
+  of every sent message replaying its pop on each visit.
+- **The composer keeps its last line and caret in view** past its 110px
+  limit.
+- **"New message to…" includes channels you created** and skips read-only
+  channels.
+- **An attachment sends right away and keeps your typed draft.**
+- **Saved:** sent messages (100 per channel), reactions, created channels,
+  starred, muted and collapsed sections. Unread counts, status emoji, drafts
+  and search stay in memory.
+- **The collapse arrow is `expand_more` turned over**; the npm icon set has no
+  `expand_less`.
+- **Kept as designed:** a new send cancels the previous message's pending
+  reaction and reply, quick-card counts are fixed text, and day dividers are
+  fixed.

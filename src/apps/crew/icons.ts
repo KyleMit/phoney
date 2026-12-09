@@ -1,2 +1,21 @@
 /** Material Symbols used by Crew (see src/shell/icons.ts). */
-export const icons = [] as const;
+export const icons = [
+  'add',
+  'add_circle',
+  'add_reaction',
+  'arrow_back',
+  'bookmark',
+  'check',
+  'chevron_right',
+  'expand_more',
+  'forum',
+  'help',
+  'history',
+  'home',
+  'more_horiz',
+  'notifications',
+  'search',
+  'send',
+  'stacks',
+  'task_alt',
+] as const;

@@ -1,0 +1,240 @@
+/* Home tab. Values from Crew.dc.html. */
+
+/* ---------- workspace header ---------- */
+
+.head {
+  flex: none;
+  background: #1f3d64;
+  color: #ffffff;
+}
+
+.bar {
+  height: 70px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 14px 18px 16px;
+}
+
+.ws {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+  min-width: 0;
+}
+
+.wsIcon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: #ffffff;
+  color: #1f3d64;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 17px;
+  font-weight: 900;
+}
+
+.wsName {
+  font-size: 26px;
+  font-weight: 900;
+}
+
+.headBtn {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.14);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.me {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: #cfe2ff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 26px;
+}
+
+.statusBadge {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  width: 20px;
+  height: 20px;
+  border-radius: 10px;
+  background: #1f3d64;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+}
+
+/* ---------- white card ---------- */
+
+.card {
+  background: #ffffff;
+  border-radius: 24px 24px 0 0;
+  margin-top: -16px;
+  min-height: 100%;
+  padding-top: 16px;
+}
+
+.quick {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding: 2px 14px 16px;
+  scrollbar-width: none;
+}
+
+.q {
+  flex: 0 0 132px;
+  height: 112px;
+  border-radius: 18px;
+  border: 1.5px solid #e2e2e2;
+  padding: 16px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.q:active {
+  background: #f6f6f6;
+}
+
+.qLabel {
+  font-size: 16px;
+}
+
+.qSub {
+  font-size: 15px;
+  color: #616061;
+}
+
+.rule {
+  height: 1px;
+  background: #e8e8e8;
+}
+
+/* ---------- Starred / Channels / Direct messages ---------- */
+
+.section {
+  padding: 8px 0;
+  border-bottom: 1px solid #e8e8e8;
+}
+
+.secHead {
+  height: 50px;
+  display: flex;
+  align-items: center;
+  padding: 0 10px 0 18px;
+  gap: 6px;
+}
+
+.secTitle {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 17px;
+  font-weight: 900;
+}
+
+.secBtn {
+  width: 42px;
+  height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.chevron {
+  transition: transform 0.2s;
+}
+
+.item {
+  height: 52px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0 18px;
+}
+
+.item:active {
+  background: #f3f3f3;
+}
+
+.hash {
+  font-size: 26px;
+  width: 26px;
+  text-align: center;
+  color: #454245;
+}
+
+.dmAv {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 17px;
+}
+
+.name {
+  flex: 1;
+  font-size: 18px;
+  font-weight: 400;
+  color: #454245;
+}
+
+.unread .hash,
+.unread .name {
+  color: #1d1c1d;
+}
+
+.unread .name {
+  font-weight: 900;
+}
+
+.badge {
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 11px;
+  background: #e01e5a;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+}
+
+.addRow {
+  height: 52px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0 18px;
+  color: #616061;
+}
+
+.addLabel {
+  font-size: 18px;
+}
+
+.spacer {
+  height: 90px;
+}

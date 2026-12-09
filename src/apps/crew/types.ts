@@ -1,0 +1,89 @@
+/** Crew's data model. Content lives in data/*.ts; logic in model.ts, replies.ts, search.ts. */
+
+export type MemberId = 'bear' | 'bunny' | 'owl' | 'fox' | 'frog' | 'panda' | 'me';
+
+export interface Member {
+  name: string;
+  /** Avatar emoji, drawn on `bg`. */
+  e: string;
+  bg: string;
+}
+
+/** Emoji -> count. */
+export type Reactions = Readonly<Record<string, number>>;
+
+/** The preview card under a message (an event, an uploaded picture). Tapping it toasts the title. */
+export interface LinkCard {
+  title: string;
+  src: string;
+  /** Big emoji on the `bg` gradient. */
+  e: string;
+  bg: string;
+}
+
+export interface Message {
+  /** Unique across all channels: user reactions are saved by message id. */
+  id: string;
+  who: MemberId;
+  text: string;
+  /** Already formatted ("9:30 AM"). */
+  time: string;
+  card?: LinkCard;
+  reacts?: Reactions;
+}
+
+/** A day pill between messages ("Today"). */
+export interface Divider {
+  id: string;
+  div: string;
+}
+
+export type Entry = Message | Divider;
+
+export interface Channel {
+  /** Also the #name for channels. */
+  id: string;
+  /** Member count (channels; a DM counts as 2). */
+  members?: number;
+  /** Shows "Only some people can post." instead of the composer. */
+  readOnly?: boolean;
+  /** Unread count the phone starts with. */
+  unread?: number;
+  /** A direct message with this member, instead of a #channel. */
+  dm?: MemberId;
+  msgs: readonly Entry[];
+}
+
+/** A channel the user created (persisted). */
+export interface AddedChannel {
+  id: string;
+  /** When it was created ("1:51 PM"), for its first message. */
+  created: string;
+}
+
+/** Messages sent in each channel (the user's and the replies they got), by channel id. */
+export type SentMap = Readonly<Record<string, readonly Message[]>>;
+
+/** Reactions the user added, by message id. */
+export type MineMap = Readonly<Record<string, readonly string[]>>;
+
+/** Unread counts by channel id. */
+export type UnreadMap = Readonly<Record<string, number>>;
+
+export type SectionKey = 'starred' | 'channels' | 'dms';
+export type SectionsOpen = Record<SectionKey, boolean>;
+
+export const TABS = ['home', 'dms', 'activity', 'search', 'more'] as const;
+export type Tab = (typeof TABS)[number];
+
+export type QuickLabel = 'Catch up' | 'Threads' | 'To-dos' | 'Saved';
+
+/** Which bottom sheet is open (prototype `sheet`). */
+export type SheetId =
+  'ws' | 'recent' | 'status' | 'compose' | 'attach' | 'info' | 'add' | `q-${QuickLabel}`;
+
+/** What notifications (or other apps) can open Crew with. */
+export interface CrewIntent {
+  /** A channel id: opens that channel. */
+  chan?: string;
+}

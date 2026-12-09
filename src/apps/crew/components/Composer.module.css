@@ -1,0 +1,81 @@
+/* The message composer. Values from Crew.dc.html. */
+
+.composer {
+  flex: none;
+  padding: 10px 12px 12px;
+  border-top: 1px solid #e8e8e8;
+}
+
+.row {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+.attach {
+  width: 42px;
+  height: 44px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #616061;
+}
+
+.field {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  max-height: 110px;
+  overflow-y: auto;
+  border-radius: 12px;
+  background: #f4f4f4;
+  padding: 10px 14px;
+  box-sizing: border-box;
+  font-size: 17px;
+  color: #8a898a;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.fieldOn {
+  color: #1d1c1d;
+}
+
+.caret {
+  display: inline-block;
+  width: 2px;
+  height: 20px;
+  vertical-align: -4px;
+  background: #1264a3;
+  margin-left: 1px;
+  animation: cr-blink 1s step-end infinite;
+}
+
+.send {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 10px;
+  background: #f4f4f4;
+  color: #b5b5b5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sendOn {
+  background: #1f7a4d;
+  color: #ffffff;
+}
+
+@keyframes cr-blink {
+  0%,
+  49% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0;
+  }
+}
