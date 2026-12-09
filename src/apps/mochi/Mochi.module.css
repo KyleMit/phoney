@@ -1,0 +1,297 @@
+/*
+ * Values from Mochi.dc.html, in the prototype's order: the screen, top bar
+ * and room. Mochi, the bottom buttons, effects and the sheet have their own
+ * modules in components/. Keyframes keep the prototype's names (mo-*).
+ * Values the prototype computed in JS are inline in the components: room
+ * colours (data/themes.ts), Mochi's colour, item spots.
+ */
+
+.root {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  color: #3b2a20;
+  font-family: var(--font-fredoka);
+  overflow: hidden;
+  box-sizing: border-box;
+  user-select: none;
+}
+
+/* ---------- clouds ---------- */
+
+.clouds {
+  position: absolute;
+  left: -60px;
+  right: -60px;
+  bottom: -60px;
+  height: 280px;
+  pointer-events: none;
+}
+
+.cloud {
+  position: absolute;
+  border-radius: 50%;
+  background: #ffffff;
+}
+
+.cloud1 {
+  left: 40px;
+  bottom: 0;
+  width: 300px;
+  height: 300px;
+}
+
+.cloud2 {
+  left: 250px;
+  bottom: 40px;
+  width: 260px;
+  height: 260px;
+}
+
+.cloud3 {
+  right: 20px;
+  bottom: -20px;
+  width: 240px;
+  height: 240px;
+}
+
+/* ---------- top bar: wallet + speaker ---------- */
+
+.top {
+  position: relative;
+  flex: none;
+  height: 62px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0 14px 0 30px;
+}
+
+.wallet {
+  position: relative;
+  flex: 1;
+  max-width: 150px;
+  height: 38px;
+  border-radius: 20px;
+  background: #ffffff;
+  border: 3px solid #5b2a26;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-right: 42px;
+  box-sizing: border-box;
+  font-size: 21px;
+  font-weight: 600;
+}
+
+/* `rotate` rather than the prototype's transform: rotate(), so the pop keeps the tilt. */
+.walletIcon {
+  position: absolute;
+  left: -22px;
+  top: -12px;
+  font-size: 40px;
+  rotate: -18deg;
+}
+
+.kick {
+  animation: mo-pop 0.35s ease-out;
+}
+
+.plus {
+  position: absolute;
+  right: 2px;
+  top: 2px;
+  width: 28px;
+  height: 28px;
+  border-radius: 14px;
+  background: #c8e66d;
+  border: 2.5px solid #5b2a26;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.plus:active {
+  transform: scale(0.85);
+}
+
+.spacer {
+  flex: 1;
+}
+
+.speaker {
+  width: 48px;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 34px;
+}
+
+/* ---------- the room (360×430, scaled to fit the area) ---------- */
+
+.area {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.room {
+  position: relative;
+  width: 360px;
+  height: 430px;
+  flex: none;
+  transform-origin: 50% 50%;
+}
+
+.ceiling,
+.wallL,
+.wallR,
+.corner,
+.floor,
+.floorLines,
+.floorEdge,
+.window,
+.glass,
+.shine {
+  position: absolute;
+  inset: 0;
+}
+
+.ceiling {
+  background: #9be3ea;
+  clip-path: polygon(0 104px, 180px 0, 360px 104px, 360px 114px, 180px 10px, 0 114px);
+}
+
+.wallL {
+  clip-path: polygon(0 114px, 180px 10px, 180px 210px, 0 314px);
+}
+
+.wallR {
+  clip-path: polygon(180px 10px, 360px 114px, 360px 314px, 180px 210px);
+}
+
+.corner {
+  background: #5b2a26;
+  clip-path: polygon(179px 10px, 181px 10px, 181px 210px, 179px 210px);
+}
+
+.floor,
+.floorLines {
+  clip-path: polygon(180px 210px, 360px 314px, 180px 418px, 0 314px);
+}
+
+.floorEdge {
+  background: #4f86c0;
+  clip-path: polygon(0 314px, 180px 418px, 360px 314px, 360px 326px, 180px 430px, 0 326px);
+}
+
+.window {
+  background: #f4a9b8;
+  clip-path: polygon(246px 118px, 330px 166px, 330px 262px, 246px 214px);
+}
+
+.glass {
+  clip-path: polygon(255px 132px, 321px 170px, 321px 250px, 255px 212px);
+}
+
+.shine {
+  background: rgba(255, 255, 255, 0.55);
+  clip-path: polygon(262px 150px, 270px 154px, 270px 226px, 262px 222px);
+}
+
+.star {
+  position: absolute;
+  font-size: 16px;
+  color: #e9cf7d;
+  opacity: 0.7;
+}
+
+.rug {
+  position: absolute;
+  left: 110px;
+  top: 300px;
+  width: 140px;
+  height: 70px;
+  border-radius: 50%;
+  background: repeating-radial-gradient(circle, #ff9aa8 0 10px, #ffd38a 10px 20px);
+  opacity: 0.9;
+}
+
+.rugFresh {
+  animation: mo-pop 0.4s ease-out;
+}
+
+.item {
+  position: absolute;
+  line-height: 1;
+}
+
+.itemFresh {
+  animation: mo-pop 0.45s ease-out;
+}
+
+.float {
+  animation: mo-float 2s ease-in-out infinite;
+}
+
+/* A balloon just bought pops in, then starts floating. */
+.itemFresh.float {
+  animation:
+    mo-pop 0.45s ease-out,
+    mo-float 2s ease-in-out 0.45s infinite;
+}
+
+.banner {
+  position: absolute;
+  left: 55px;
+  top: 46px;
+  width: 250px;
+  padding: 12px 10px;
+  border-radius: 30px;
+  background: rgba(255, 255, 255, 0.72);
+  text-align: center;
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  line-height: 1.25;
+}
+
+.bannerPop {
+  animation: mo-pop 0.35s ease-out;
+}
+
+/* ---------- keyframes ---------- */
+
+/* Also in components/Pet.module.css (CSS Modules scope keyframes per file): keep them equal. */
+@keyframes mo-pop {
+  0% {
+    transform: scale(0.3);
+    opacity: 0;
+  }
+  70% {
+    transform: scale(1.15);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes mo-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}

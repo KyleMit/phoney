@@ -1,0 +1,165 @@
+/* Values from Mochi.dc.html: the bottom row of buttons and the FOCUS! sign. */
+
+.controls {
+  position: relative;
+  flex: none;
+  height: 206px;
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr) 84px;
+  padding: 0 10px 10px;
+  box-sizing: border-box;
+}
+
+.buttons {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 0 4px;
+}
+
+.btn {
+  position: relative;
+  width: 62px;
+  height: 58px;
+  border-radius: 16px;
+  border: 3px solid #5b2a26;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 32px;
+}
+
+.btn:active {
+  transform: scale(0.9);
+}
+
+.door {
+  background: #9fd4e6;
+}
+
+.doorOpen {
+  background: #c8e66d;
+}
+
+.statsBtn {
+  background: #fff3dc;
+}
+
+.shopBtn {
+  background: #ffd6c7;
+}
+
+.cleanBtn {
+  background: #e9d8ff;
+}
+
+.styleBtn {
+  background: #ffe0ec;
+}
+
+.settingsBtn {
+  background: #e4e7ea;
+}
+
+.badge {
+  position: absolute;
+  right: -10px;
+  top: -12px;
+  font-size: 22px;
+}
+
+.shake {
+  animation: mo-shake 0.35s;
+}
+
+.shake2 {
+  animation: mo-shake2 0.35s;
+}
+
+.signArea {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sign {
+  position: relative;
+  width: 100%;
+  max-width: 230px;
+  height: 104px;
+  border-radius: 18px;
+  background: #b98552;
+  border: 4px solid #5b2a26;
+  box-sizing: border-box;
+  padding: 10px;
+  margin-top: 20px;
+}
+
+.sign:active {
+  transform: scale(0.95);
+}
+
+.signFocusing {
+  background: #d9826b;
+}
+
+.leaf {
+  position: absolute;
+  top: -30px;
+  font-size: 40px;
+}
+
+.leafL {
+  left: -6px;
+  transform: rotate(-20deg);
+}
+
+.leafR {
+  right: -6px;
+  transform: scaleX(-1) rotate(-20deg);
+}
+
+.signText {
+  width: 100%;
+  height: 100%;
+  border-radius: 10px;
+  background: #fbefd5;
+  border: 3px solid #5b2a26;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 34px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+}
+
+/* ---------- keyframes ---------- */
+
+@keyframes mo-shake {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  25% {
+    transform: rotate(-10deg);
+  }
+  75% {
+    transform: rotate(10deg);
+  }
+}
+
+@keyframes mo-shake2 {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  25% {
+    transform: rotate(-10deg);
+  }
+  75% {
+    transform: rotate(10deg);
+  }
+}

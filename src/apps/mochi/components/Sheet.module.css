@@ -1,0 +1,242 @@
+/* Values from Mochi.dc.html (the bottom sheet). */
+
+.scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  background: rgba(40, 30, 25, 0.35);
+}
+
+.sheet {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 21;
+  max-height: 80%;
+  overflow-y: auto;
+  background: #fff8ec;
+  border-top: 4px solid #5b2a26;
+  border-radius: 28px 28px 0 0;
+  padding: 14px 18px 24px;
+  animation: mo-sheet 0.22s ease-out;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.title {
+  flex: 1;
+  font-size: 26px;
+  font-weight: 700;
+}
+
+.close {
+  width: 40px;
+  height: 40px;
+  border-radius: 20px;
+  background: #f1dfc4;
+  border: 3px solid #5b2a26;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+/* ---------- shop ---------- */
+
+.shop {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.card {
+  border-radius: 18px;
+  background: #ffffff;
+  border: 3px solid #5b2a26;
+  padding: 10px 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.card:active {
+  transform: scale(0.94);
+}
+
+.cardOwned {
+  background: #e8f6c9;
+}
+
+.cardShort {
+  background: #f3ece2;
+}
+
+.cardEmoji {
+  font-size: 38px;
+  line-height: 1.1;
+}
+
+.cardName {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.cardPrice {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+/* ---------- stats ---------- */
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.stat {
+  border-radius: 18px;
+  background: #ffffff;
+  border: 3px solid #5b2a26;
+  padding: 12px 4px;
+  text-align: center;
+}
+
+.statValue {
+  font-size: 28px;
+  font-weight: 700;
+}
+
+.statLabel {
+  font-size: 13px;
+}
+
+.week {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  height: 120px;
+  padding: 0 4px;
+}
+
+.day {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  height: 100%;
+  justify-content: flex-end;
+}
+
+/* Height (%) is inline. */
+.bar {
+  width: 100%;
+  border-radius: 8px 8px 4px 4px;
+  background: #c8e66d;
+  border: 2.5px solid #5b2a26;
+  box-sizing: border-box;
+}
+
+.dayLabel {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* ---------- dress up ---------- */
+
+.label {
+  font-size: 17px;
+  font-weight: 600;
+  margin: 4px 0 8px;
+}
+
+.colors {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+/* Background is inline. */
+.color {
+  width: 48px;
+  height: 48px;
+  border-radius: 24px;
+  border: 2px solid #b99b86;
+  box-sizing: border-box;
+}
+
+.colorOn {
+  border: 4px solid #5b2a26;
+}
+
+.hats {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.hat {
+  aspect-ratio: 1;
+  border-radius: 14px;
+  background: #ffffff;
+  border: 3px solid #5b2a26;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 26px;
+}
+
+.hatOn {
+  background: #e8f6c9;
+}
+
+/* ---------- rows (settings, give up) ---------- */
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: #ffffff;
+  border: 3px solid #5b2a26;
+}
+
+.rowOn {
+  background: #e8f6c9;
+}
+
+.rowEmoji {
+  font-size: 26px;
+}
+
+.rowLabel {
+  flex: 1;
+  font-size: 19px;
+  font-weight: 600;
+}
+
+.check {
+  font-size: 22px;
+}
+
+@keyframes mo-sheet {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}

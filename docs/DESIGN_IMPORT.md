@@ -180,3 +180,37 @@ Mapping prototype idioms to code:
 - **Kept as designed but worth a look:** the Alerts "new" highlight never
   shows (the prototype's condition is kept), and the Menu toggles are
   cosmetic apart from Vanish mode's placeholder text.
+
+### Mochi
+
+- **A running FOCUS! session is saved** and ends at a fixed clock time, so it
+  survives a reload. One that ran out while Mochi was closed pays out when
+  Mochi next opens. A saved session can't end more than its own length from
+  now (guards against a clock turned back or corrupt data).
+- **The reward is for the length the session started with.** The prototype read
+  the setting at the end, so switching to 5 minutes mid-session paid 15 socks
+  for 30 seconds.
+- **Saved:** socks and scarves, bought items, the garden view, colour and hat,
+  focus count and socks earned, and Settings (focus length, sounds). The door's
+  unlock is worked out from the focus count instead of saved separately.
+- **The countdown ticks once per shown second and only while Mochi is on
+  screen.** The finish is one timeout that re-checks the clock when the screen
+  comes back. The prototype re-rendered every 500 ms.
+- **Every pop plays.** The prototype alternated `mo-pop` with an invisible
+  animation, so every second change didn't pop. Tapping + on scarves pops the
+  scarf, not the sock.
+- **Pops keep the element's tilt and centring** (`translate`/`rotate`
+  properties instead of `transform`, which `mo-pop` overrode).
+- **While focusing, the speech bubble sits above the countdown** instead of
+  behind it.
+- **A newly bought balloon floats** after popping in; in the prototype it
+  waited for the next purchase.
+- **Finishing a session closes an open "Give up?" sheet.**
+- **The room's fit is measured from its layout size** (ResizeObserver), so the
+  shell's zoom and the desktop frame's scale can't skew it.
+- **Tapping 🧹 again restarts the sparkles; a new reward restarts the rain.**
+- **Kept as designed:** the stats week chart is pretend, scarves have no use
+  beyond the counter, and the speaker mutes only Mochi's own sounds.
+- **Re-import note:** `mo-pop` is defined in both `Mochi.module.css` and
+  `components/Pet.module.css` (CSS Modules scope keyframes per file). Keep them
+  equal.
