@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
-import { FRAME } from '../layout';
+import { FRAME, fitPhone } from '../layout';
 
 export interface FrameInfo {
   /** Desktop preview: fixed-size phone with a bezel, scaled to fit. */
@@ -23,12 +23,10 @@ function isWide() {
   return window.innerWidth > FRAME.breakpoint;
 }
 
-/** Full-bleed on phones; a scaled 412x892 device frame on wide (desktop) viewports. */
+/** Full-bleed on phones (scaled down below 412px wide); a scaled 412x892 device frame on wide (desktop) viewports. */
 export function useFrame(phoneRef: RefObject<HTMLElement | null>): FrameInfo {
   const [info, setInfo] = useState<FrameInfo>(() =>
-    isWide()
-      ? framedInfo()
-      : { framed: false, scale: 1, width: window.innerWidth, height: window.innerHeight },
+    isWide() ? framedInfo() : { framed: false, ...fitPhone(window.innerWidth, window.innerHeight) },
   );
 
   useLayoutEffect(() => {
@@ -38,18 +36,25 @@ export function useFrame(phoneRef: RefObject<HTMLElement | null>): FrameInfo {
         setInfo(framedInfo());
         return;
       }
-      const r = el?.getBoundingClientRect();
-      const width = Math.round(r?.width || window.innerWidth);
-      const height = Math.round(r?.height || window.innerHeight);
+      // The page's content box (inside the safe-area padding) is the room the phone has.
+      const page = el?.parentElement;
+      let w = window.innerWidth;
+      let h = window.innerHeight;
+      if (page) {
+        const cs = getComputedStyle(page);
+        w = page.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+        h = page.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+      }
+      const next = { framed: false, ...fitPhone(Math.round(w), Math.round(h)) };
       setInfo((p) =>
-        !p.framed && p.width === width && p.height === height
+        !p.framed && p.width === next.width && p.height === next.height && p.scale === next.scale
           ? p
-          : { framed: false, scale: 1, width, height },
+          : next,
       );
     };
     measure();
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
-    if (el) ro?.observe(el);
+    if (el?.parentElement) ro?.observe(el.parentElement);
     window.addEventListener('resize', measure);
     return () => {
       ro?.disconnect();

@@ -120,6 +120,13 @@ Mapping prototype idioms to code:
   so a reload doesn't reset them.
 - **Updates never interrupt play.** A new version downloads in the background
   and is applied the next time the app is hidden.
+- **Phones narrower than 412px show the design scaled down** instead of
+  re-flowed. The prototypes are laid out for a 412px-wide phone; on 360-393px
+  phones (most iPhones, many Androids) labels wrapped and ran into icons, e.g.
+  Files' "Downloads" and Little Log's tiles. The screen still fills the phone
+  ("full-bleed"), laid out at 412px and scaled with the same transform as the
+  desktop frame (`fitPhone` in `src/shell/layout.ts`). Wider phones use their
+  real width.
 - **Full-screen effects measure the phone, not the window.** The phone frame is
   a size container and the prototypes' `vw`/`vh` became `cqw`/`cqh`. On a
   device they're equal; in the desktop frame `vw` measured the browser window,
@@ -257,10 +264,6 @@ Mapping prototype idioms to code:
 
 ### Files
 
-- **The category grid scales down on phones narrower than 412px.** At the
-  prototype's sizes "Downloads" ran into the Docs icon on 360-390px phones.
-  The icon, gap and label now shrink with the grid (container units) and match
-  the prototype at 412px and wider.
 - **Favorites and deleted pictures are saved** (`files.favorites`,
   `files.trash`). Delete only hides a picture: the ⋮ menu's Trash restores
   them, and says "Trash is empty 🗑️" only when it is.

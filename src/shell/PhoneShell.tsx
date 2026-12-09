@@ -370,7 +370,9 @@ export function PhoneShell({ config }: { config: ShellConfig }) {
   const wp = WALLPAPERS[config.wallpaper];
   const rootStyle = {
     background: wp.a,
-    transform: frame.framed ? `scale(${frame.scale.toFixed(4)})` : undefined,
+    transform: frame.scale !== 1 ? `scale(${frame.scale.toFixed(4)})` : undefined,
+    // A phone narrower than the design lays out at the design width (see fitPhone).
+    ...(!frame.framed && frame.scale !== 1 && { width: frame.width, height: frame.height }),
     '--sb-h': `${sbH}px`,
     '--nav-h': `${NAV_H}px`,
   } as CSSProperties;

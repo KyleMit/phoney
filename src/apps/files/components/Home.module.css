@@ -30,15 +30,12 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   row-gap: 14px;
-  /* The prototype's sizes fit "Downloads" only at its 412px design width (361px
-     of grid here). Narrower phones scale the icon, gap and label down to match. */
-  container-type: inline-size;
 }
 
 .cat {
   display: flex;
   align-items: center;
-  gap: min(14px, 3.88cqi);
+  gap: 14px;
   padding: 4px;
 }
 
@@ -47,8 +44,8 @@
 }
 
 .catIcon {
-  width: min(62px, 17.17cqi);
-  height: min(62px, 17.17cqi);
+  width: 62px;
+  height: 62px;
   flex: none;
   border-radius: 50%;
   background: #dfe3e6;
@@ -57,18 +54,13 @@
   justify-content: center;
 }
 
-.catIcon svg {
-  width: min(32px, 8.86cqi);
-  height: min(32px, 8.86cqi);
-}
-
 .catText {
-  font-size: min(18px, 4.99cqi);
+  font-size: 18px;
   font-weight: 800;
 }
 
 .catLabel {
-  font-size: min(18px, 4.99cqi);
+  font-size: 18px;
   font-weight: 600;
 }
 
