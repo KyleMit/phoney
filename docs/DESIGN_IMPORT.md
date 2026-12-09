@@ -100,6 +100,7 @@ Mapping prototype idioms to code:
 | state that should survive a reload           | `createStore` + `usePersistentState` (`src/lib/`)                                             |
 | `{ x: 'kb-bounce .8s ...' }` style animation | the same string; global keyframes live in `src/styles/animations.css`                         |
 | `vw` / `vh` in effects (snow, rain, videos)  | `cqw` / `cqh`: the phone's size, so effects stay inside the desktop frame                     |
+| `box-sizing:border-box`                      | the same declaration. The default is `content-box`, as in the prototypes, so sizes copy as-is |
 
 ## Deviations from the prototypes
 

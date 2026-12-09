@@ -74,6 +74,7 @@
   background: #ffd6c7;
   border-style: solid;
   border-color: #6d2e28;
+  box-sizing: border-box;
 }
 
 .mochiEyeL,

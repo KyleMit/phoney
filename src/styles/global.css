@@ -23,10 +23,12 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
+/* The prototypes' box model (the browser default), so their sizes can be copied
+   as-is. Rules set border-box where the prototype does. */
 *,
 *::before,
 *::after {
-  box-sizing: border-box;
+  box-sizing: content-box;
 }
 
 ::-webkit-scrollbar {
