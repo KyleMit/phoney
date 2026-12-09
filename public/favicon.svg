@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#37474f"/>
+  <polygon points="0,256 512,102 512,512 0,512" fill="#a1887f"/>
+  <polygon points="0,310 512,225 512,512 0,512" fill="#b2ebf2"/>
+  <polygon points="0,313 512,228 512,512 0,512" fill="#26c6da"/>
+  <g id="phone">
+    <rect x="156" y="80" width="200" height="352" rx="44" fill="#ffffff"/>
+    <rect x="176" y="118" width="160" height="262" rx="16" fill="#2f74f5"/>
+    <circle cx="226" cy="222" r="15" fill="#ffffff"/>
+    <circle cx="286" cy="222" r="15" fill="#ffffff"/>
+    <path d="M210 266 Q256 314 302 266" fill="none" stroke="#ffffff" stroke-width="15" stroke-linecap="round"/>
+    <circle cx="256" cy="406" r="11" fill="#b0bec5"/>
+  </g>
+</svg>

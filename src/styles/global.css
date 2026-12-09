@@ -1,0 +1,48 @@
+/* Lockdown: no zoom, selection, callouts, pull-to-refresh or scrollbars. */
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: var(--page-bg);
+  overflow: hidden;
+  overscroll-behavior: none;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: manipulation;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+#root {
+  position: fixed;
+  inset: 0;
+}
+
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+::-webkit-scrollbar {
+  display: none;
+}
+
+* {
+  scrollbar-width: none;
+}
+
+img,
+svg {
+  -webkit-user-drag: none;
+}
+
+/* Hidden background apps: stop CSS animations so they cost nothing. */
+[data-app-hidden] * {
+  animation-play-state: paused !important;
+}

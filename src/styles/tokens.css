@@ -1,0 +1,41 @@
+/*
+ * Design tokens shared across the shell and apps.
+ * Per-app palettes live next to each app (src/apps/<app>/*.module.css).
+ * Layout metrics that JS also needs (status bar, nav, keyboard heights)
+ * live in src/shell/layout.ts and are exposed here as CSS variables on the
+ * phone root (--sb-h, --nav-h, --kb-h).
+ */
+:root {
+  /* Fonts (self-hosted via @fontsource, imported by the app that uses them) */
+  --font-ui: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-zilla: 'Zilla Slab', Georgia, serif;
+  --font-franklin: 'Libre Franklin Variable', var(--font-ui);
+  --font-nunito: 'Nunito Variable', var(--font-ui);
+  --font-lato: 'Lato', var(--font-ui);
+  --font-fredoka: 'Fredoka Variable', var(--font-ui);
+
+  /* Page + device frame */
+  --page-bg: #0d0f11;
+  --frame-radius: 38px;
+  --frame-shadow: 0 0 0 10px #1a1c1f, 0 0 0 11px #34383c, 0 30px 80px rgba(0, 0, 0, 0.6);
+
+  /* Motion */
+  --ease-phone: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  /* Launcher */
+  --search-pill-bg: rgba(43, 50, 54, 0.92);
+  --widget-bg: rgba(152, 197, 217, 0.84);
+  --widget-radius: 26px;
+  --launcher-icon: 58px;
+  --label-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+  --drawer-bg: rgba(22, 26, 29, 0.95);
+
+  /* Shade */
+  --shade-bg: #1d2124;
+  --shade-tile-on: #8ab4f8;
+  --shade-tile-off: #2f3539;
+
+  /* Toast */
+  --toast-bg: rgba(40, 42, 46, 0.94);
+  --toast-radius: 22px;
+}
