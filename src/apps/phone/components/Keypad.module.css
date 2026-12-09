@@ -1,0 +1,137 @@
+/* Keypad tab. Values from Phone.dc.html. */
+
+.keypad {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.top {
+  height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0 10px;
+}
+
+.display {
+  flex: 1;
+  min-height: 110px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 0 20px;
+}
+
+.num {
+  font-weight: 400;
+  letter-spacing: 1px;
+  white-space: nowrap;
+  min-height: 44px;
+}
+
+.match {
+  font-size: 16px;
+  color: #3a7bd5;
+  font-weight: 600;
+}
+
+.add {
+  font-size: 15px;
+  color: #3a7bd5;
+  padding: 6px 12px;
+}
+
+/* ---------- dial pad ---------- */
+
+.keys {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  row-gap: 6px;
+  padding: 0 34px;
+}
+
+.key {
+  height: 70px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: 35px;
+}
+
+.key:active {
+  background: #e8ebf0;
+}
+
+.digit {
+  font-size: 34px;
+  line-height: 1;
+}
+
+.letters {
+  font-size: 11px;
+  letter-spacing: 1.5px;
+  color: #6b7280;
+  margin-top: 3px;
+  min-height: 13px;
+}
+
+/* ---------- video · call · backspace ---------- */
+
+.bottom {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: center;
+  padding: 14px 34px 18px;
+}
+
+.cell {
+  display: flex;
+  justify-content: center;
+}
+
+.video,
+.bksp {
+  width: 56px;
+  height: 56px;
+  border-radius: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.video {
+  color: #2fb36a;
+}
+
+.video:active {
+  background: #e8f6ee;
+}
+
+.bksp {
+  color: #3c4043;
+}
+
+.bksp:active {
+  background: #e8ebf0;
+}
+
+.call {
+  width: 72px;
+  height: 72px;
+  border-radius: 36px;
+  background: #2fb36a;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 14px rgba(47, 179, 106, 0.35);
+}
+
+.call:active {
+  transform: scale(0.92);
+}

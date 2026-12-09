@@ -136,3 +136,21 @@ Mapping prototype idioms to code:
 - **Small input fixes:** a lone leading `−` can't become another operator,
   `%` can follow a result, a digit after `²` inserts `×`, and the live
   preview uses the display minus (`−3`, not `-3`).
+
+### Phone
+
+- **The call log comes from `useCallLog()`**, not a `log` prop; Recents
+  shows it on top of the pretend history.
+- **Added contacts and favorites are saved.** Seed contacts stay in
+  `data/contacts.ts`; favorites are saved as overrides on top of them.
+- **Message opens Chatter for any contact with a `chat` id** in the data,
+  instead of a hard-coded list of names.
+- **Calling back from Recents keeps the caller's look and call type** (the
+  prototype redialed unknown callers as a grey "#" voice call).
+- **Recents times refresh every minute** ("Just now" becomes "1 min ago").
+- **Back only clears the contact search while Contacts is showing**, and
+  leaving Contacts closes its search keyboard.
+- **Phone only stops a ringtone it started**, so leaving a contact doesn't cut
+  off music another app is playing.
+- **Small fixes:** the Favorites heading hides when empty; a name starting
+  with an emoji gets the whole emoji as its section letter.

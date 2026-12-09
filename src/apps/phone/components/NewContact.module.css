@@ -1,0 +1,131 @@
+/* New contact screen. Values from Phone.dc.html. */
+
+.head {
+  flex: none;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  padding: 0 6px;
+  gap: 6px;
+}
+
+.title {
+  flex: 1;
+  font-size: 19px;
+  font-weight: 600;
+}
+
+.save {
+  height: 40px;
+  padding: 0 18px;
+  border-radius: 20px;
+  background: #a9b8cc;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.saveOn {
+  background: #3a7bd5;
+}
+
+.scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 10px 18px 20px;
+}
+
+.preview {
+  display: flex;
+  justify-content: center;
+  padding: 8px 0 18px;
+}
+
+.bigAv {
+  width: 104px;
+  height: 104px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 58px;
+}
+
+/* ---------- name field ---------- */
+
+.field {
+  height: 54px;
+  border-radius: 16px;
+  background: #ffffff;
+  border: 2px solid #e3e6eb;
+  display: flex;
+  align-items: center;
+  padding: 0 16px;
+  font-size: 18px;
+  margin-bottom: 18px;
+}
+
+.fieldOn {
+  border-color: #3a7bd5;
+}
+
+.text {
+  white-space: pre;
+  color: #9aa0a6;
+}
+
+.textOn {
+  color: #111418;
+}
+
+.caret {
+  width: 2px;
+  height: 24px;
+  background: #3a7bd5;
+  margin-left: 1px;
+  animation: pd-blink 1s step-end infinite;
+}
+
+/* ---------- avatar picker ---------- */
+
+.section {
+  font-size: 14px;
+  font-weight: 600;
+  color: #6b7280;
+  margin: 0 4px 10px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.pick {
+  aspect-ratio: 1;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 26px;
+  outline: 0px solid transparent;
+  outline-offset: 2px;
+}
+
+.picked {
+  outline: 3px solid #3a7bd5;
+}
+
+@keyframes pd-blink {
+  0%,
+  49% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0;
+  }
+}

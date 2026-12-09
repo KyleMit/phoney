@@ -1,0 +1,117 @@
+import type { Contact } from '../types';
+
+/** The address book every phone starts with (prototype `C0`). User-added contacts come after. */
+export const SEED_CONTACTS: readonly Contact[] = [
+  {
+    id: 'mom',
+    name: 'Mommy',
+    initial: 'M',
+    bg: '#ff7aa2',
+    num: '5552014477',
+    fav: true,
+    tune: 'twinkle',
+    bday: 'May 12',
+    chat: 'mom',
+  },
+  {
+    id: 'dad',
+    name: 'Daddy',
+    initial: 'D',
+    bg: '#4f8ef7',
+    num: '5552018810',
+    fav: true,
+    tune: 'macdonald',
+    bday: 'August 3',
+    chat: 'dad',
+  },
+  {
+    id: 'grandma',
+    name: 'Grandma',
+    initial: 'G',
+    bg: '#a78bfa',
+    num: '5553182290',
+    fav: true,
+    tune: 'lullaby',
+    bday: 'March 22',
+    chat: 'grandma',
+  },
+  {
+    id: 'grandpa',
+    name: 'Grandpa',
+    initial: 'G',
+    bg: '#34b27b',
+    num: '5553182291',
+    fav: true,
+    tune: 'row',
+    bday: 'October 9',
+    chat: 'grandpa',
+  },
+  {
+    id: 'auntie',
+    name: 'Auntie',
+    initial: 'A',
+    bg: '#ffa53d',
+    num: '5556421150',
+    tune: 'birthday',
+    bday: 'June 30',
+    chat: 'auntie',
+  },
+  {
+    id: 'bear',
+    name: 'Bear',
+    emoji: '🐻',
+    bg: '#ffe2b8',
+    num: '5552272327',
+    tune: 'bus',
+    chat: 'bear',
+  },
+  {
+    id: 'bunny',
+    name: 'Bunny',
+    emoji: '🐰',
+    bg: '#ffe0ec',
+    num: '5552866900',
+    tune: 'lamb',
+    chat: 'bunny',
+  },
+  {
+    id: 'puppy',
+    name: 'Puppy',
+    emoji: '🐶',
+    bg: '#fff1c2',
+    num: '5557877900',
+    tune: 'macdonald',
+    chat: 'puppy',
+  },
+  {
+    id: 'kitty',
+    name: 'Kitty',
+    emoji: '🐱',
+    bg: '#dff0ff',
+    num: '5555488900',
+    tune: 'spider',
+    chat: 'kitty',
+  },
+  {
+    id: 'dentist',
+    name: 'Dr. Smile (Dentist)',
+    emoji: '🦷',
+    bg: '#dff7f9',
+    num: '5553368410',
+    tune: 'twinkle',
+  },
+  {
+    id: 'pizza',
+    name: 'Pizza Place',
+    emoji: '🍕',
+    bg: '#ffe0d1',
+    num: '5557499200',
+    tune: 'bus',
+  },
+];
+
+/** Avatar colour for a number that isn't in Contacts. */
+export const UNKNOWN_BG = '#8a94a6';
+
+/** What "Paste number" in the menu pastes (Grandma's number). */
+export const PASTED_NUMBER = '5553182290';

@@ -1,0 +1,152 @@
+/* Contact detail screen. Values from Phone.dc.html. */
+
+.head {
+  flex: none;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  padding: 0 6px;
+}
+
+.spacer {
+  flex: 1;
+}
+
+.edit {
+  height: 44px;
+  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  font-size: 16px;
+  color: #3a7bd5;
+}
+
+.scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 16px 20px;
+}
+
+.hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 0 22px;
+  animation: pd-pop 0.25s ease-out;
+}
+
+.av {
+  width: 112px;
+  height: 112px;
+  border-radius: 50%;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+}
+
+.name {
+  font-size: 28px;
+  font-weight: 600;
+  text-align: center;
+}
+
+/* ---------- call · message · video ---------- */
+
+.actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.action {
+  height: 74px;
+  border-radius: 20px;
+  background: #ffffff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+
+.action:active {
+  transform: scale(0.95);
+}
+
+.actionLabel {
+  font-size: 13px;
+  color: #3c4043;
+}
+
+/* ---------- info rows ---------- */
+
+.card {
+  background: #ffffff;
+  border-radius: 22px;
+  overflow: hidden;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border-bottom: 1px solid #f0f1f4;
+}
+
+.row:active {
+  background: #f6f7f9;
+}
+
+.rowIcon {
+  color: #6b7280;
+}
+
+.wiggle {
+  animation: pd-note 1s ease-in-out infinite;
+}
+
+.rowText {
+  flex: 1;
+  min-width: 0;
+}
+
+.value {
+  font-size: 16.5px;
+}
+
+.label {
+  font-size: 13px;
+  color: #6b7280;
+  margin-top: 2px;
+}
+
+.rowCall {
+  color: #2fb36a;
+}
+
+@keyframes pd-pop {
+  0% {
+    transform: scale(0.94);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes pd-note {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-8deg);
+  }
+  50% {
+    transform: translateY(-6px) rotate(8deg);
+  }
+}
