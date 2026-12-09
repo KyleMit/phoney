@@ -87,6 +87,7 @@ export const Launcher = memo(function Launcher(p: LauncherProps) {
       onPointerDown={onPointerDown}
       onPointerUp={onPointerUp}
       data-testid="launcher"
+      aria-hidden={!p.shown}
     >
       <div className={styles.gap1} />
       <div className={styles.searchPill}>
