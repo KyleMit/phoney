@@ -1,0 +1,126 @@
+/* A post's action row (feed card and post screen). Values from Hubbub.dc.html. */
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+/* ---------- vote pill: white, orange when upvoted, purple when downvoted ---------- */
+
+.vote {
+  display: flex;
+  align-items: center;
+  height: 38px;
+  border-radius: 19px;
+  border: 1.5px solid #dfe3e5;
+  background: #ffffff;
+  color: #0f1a1c;
+}
+
+.voteUp {
+  border-color: #ff4b1f;
+  background: #ff4b1f;
+  color: #ffffff;
+}
+
+.voteDown {
+  border-color: #6a5cff;
+  background: #6a5cff;
+  color: #ffffff;
+}
+
+.arrow {
+  width: 40px;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.down {
+  transform: rotate(180deg);
+}
+
+.count {
+  font-size: 14.5px;
+  font-weight: 700;
+  min-width: 22px;
+  text-align: center;
+}
+
+.divider {
+  width: 1px;
+  height: 18px;
+  background: #dfe3e5;
+  margin: 0 4px 0 10px;
+}
+
+.voteUp .divider {
+  background: #ff4b1f;
+}
+
+.voteDown .divider {
+  background: #6a5cff;
+}
+
+.kick1 {
+  animation: hb-up 0.35s ease;
+}
+
+.kick2 {
+  animation: hb-up2 0.35s ease;
+}
+
+/* ---------- comments, award, share ---------- */
+
+.pill {
+  height: 38px;
+  padding: 0 14px;
+  border-radius: 19px;
+  border: 1.5px solid #dfe3e5;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14.5px;
+  font-weight: 700;
+}
+
+.spacer {
+  flex: 1;
+}
+
+.round {
+  width: 44px;
+  height: 38px;
+  border-radius: 19px;
+  border: 1.5px solid #dfe3e5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+@keyframes hb-up {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.35);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes hb-up2 {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.35);
+  }
+  100% {
+    transform: scale(1);
+  }
+}

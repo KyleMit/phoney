@@ -1,0 +1,155 @@
+/* Home feed header, community header, and the post list. Values from Hubbub.dc.html. */
+
+/* ---------- home header ---------- */
+
+.feedHead {
+  flex: none;
+  background: #eef1f3;
+}
+
+.feedBar {
+  height: 62px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 14px 0 8px;
+}
+
+.searchPill {
+  flex: 1;
+  height: 48px;
+  border-radius: 24px;
+  background: #ffffff;
+  border: 1.5px solid #d4dadd;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 6px;
+  box-sizing: border-box;
+}
+
+.logo {
+  width: 36px;
+  height: 36px;
+  border-radius: 18px;
+  background: #ff5a1f;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+}
+
+.searchText {
+  flex: 1;
+  text-align: center;
+  font-size: 17px;
+  color: #576f76;
+  margin-right: 42px;
+}
+
+.feedTabs {
+  display: flex;
+  gap: 28px;
+  padding: 0 22px;
+}
+
+.feedTab {
+  padding: 8px 0 10px;
+  font-size: 16.5px;
+  font-weight: 700;
+  color: #576f76;
+  border-bottom: 3px solid transparent;
+}
+
+.feedTabOn {
+  color: #0f1a1c;
+  border-bottom-color: #0f1a1c;
+}
+
+/* ---------- community header (background is the community's colour) ---------- */
+
+.commHead {
+  flex: none;
+  color: #ffffff;
+}
+
+.commBar {
+  height: 56px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px;
+}
+
+.commTitle {
+  flex: 1;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+/* ---------- list ---------- */
+
+.list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  background: #ffffff;
+  position: relative;
+}
+
+.listHome {
+  border-radius: 20px 20px 0 0;
+}
+
+.banner {
+  padding: 16px 16px 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 8px solid #eef1f3;
+}
+
+.bannerIcon {
+  width: 64px;
+  height: 64px;
+  flex: none;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 36px;
+}
+
+.bannerInfo {
+  flex: 1;
+  min-width: 0;
+}
+
+.bannerName {
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.bannerMeta {
+  font-size: 13.5px;
+  color: #576f76;
+}
+
+/* Join (filled) / Joined (outlined) in the community's colour. */
+.join {
+  height: 38px;
+  padding: 0 18px;
+  border-radius: 19px;
+  border: 1.5px solid;
+  display: flex;
+  align-items: center;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.empty {
+  padding: 60px 30px;
+  text-align: center;
+  color: #576f76;
+  font-size: 15px;
+}

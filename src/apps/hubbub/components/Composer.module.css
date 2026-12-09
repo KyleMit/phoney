@@ -1,0 +1,48 @@
+/* The comment box under a post. Values from Hubbub.dc.html. */
+
+.composer {
+  flex: none;
+  padding: 10px 14px 12px;
+  background: #ffffff;
+  border-top: 1px solid #eef1f3;
+}
+
+.field {
+  min-height: 52px;
+  border-radius: 26px;
+  border: 1.5px solid #c8d0d3;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px 6px 20px;
+  box-sizing: border-box;
+}
+
+.plus {
+  color: #576f76;
+}
+
+.draft {
+  flex: 1;
+  min-width: 0;
+  font-size: 16.5px;
+  color: #576f76;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.draftOn {
+  color: #0f1a1c;
+}
+
+.post {
+  height: 38px;
+  padding: 0 16px;
+  border-radius: 19px;
+  background: #ff5a1f;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  font-size: 15px;
+  font-weight: 700;
+}

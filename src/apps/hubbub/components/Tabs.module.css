@@ -1,0 +1,189 @@
+/* The Inbox and You tabs. Values from Hubbub.dc.html. */
+
+.scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+/* ---------- Inbox ---------- */
+
+.inboxHead {
+  flex: none;
+  border-bottom: 1px solid #e5ebee;
+}
+
+.inboxTitle {
+  height: 58px;
+  display: flex;
+  align-items: center;
+  padding: 0 18px;
+  font-size: 22px;
+  font-weight: 800;
+}
+
+.item {
+  display: flex;
+  gap: 14px;
+  padding: 14px 16px;
+  background: #fff6f2;
+  border-bottom: 1px solid #eef1f3;
+}
+
+.read {
+  background: #ffffff;
+}
+
+.itemIcon {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 50%;
+  background: #fff2ec;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+}
+
+.itemInfo {
+  flex: 1;
+  min-width: 0;
+}
+
+.itemTitle {
+  font-size: 15.5px;
+  font-weight: 700;
+}
+
+.read .itemTitle {
+  font-weight: 500;
+}
+
+.itemText {
+  font-size: 14px;
+  color: #576f76;
+  margin-top: 3px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.itemTime {
+  font-size: 13px;
+  color: #576f76;
+  flex: none;
+}
+
+/* ---------- You ---------- */
+
+.banner {
+  background: linear-gradient(160deg, #ff8a50, #ff5a1f);
+}
+
+.profile {
+  padding: 0 18px;
+  margin-top: -44px;
+}
+
+.avatar {
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+  border: 4px solid #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 48px;
+}
+
+.name {
+  font-size: 22px;
+  font-weight: 800;
+  margin-top: 8px;
+}
+
+.cake {
+  font-size: 14px;
+  color: #576f76;
+  margin-top: 2px;
+}
+
+.stats {
+  display: flex;
+  gap: 24px;
+  margin: 16px 0;
+}
+
+.statV {
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.statL {
+  font-size: 13px;
+  color: #576f76;
+}
+
+.edit {
+  height: 42px;
+  border-radius: 21px;
+  border: 1.5px solid #c8d0d3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  font-weight: 700;
+  margin-bottom: 16px;
+}
+
+.section {
+  font-size: 15px;
+  font-weight: 700;
+  padding: 6px 18px 8px;
+  border-bottom: 1px solid #e5ebee;
+}
+
+.mine {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 18px;
+  border-bottom: 1px solid #eef1f3;
+}
+
+.minePic {
+  width: 52px;
+  height: 52px;
+  flex: none;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 30px;
+}
+
+.mineInfo {
+  flex: 1;
+  min-width: 0;
+}
+
+.mineTitle {
+  font-size: 15.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mineMeta {
+  font-size: 13px;
+  color: #576f76;
+}
+
+.empty {
+  padding: 30px 20px;
+  text-align: center;
+  color: #576f76;
+  font-size: 15px;
+}

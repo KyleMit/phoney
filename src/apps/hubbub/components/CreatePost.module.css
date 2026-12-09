@@ -1,0 +1,153 @@
+/* Create post. Values from Hubbub.dc.html. */
+
+.head {
+  flex: none;
+}
+
+.bar {
+  height: 58px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 8px;
+}
+
+.spacer {
+  flex: 1;
+}
+
+.postBtn {
+  height: 40px;
+  padding: 0 22px;
+  border-radius: 20px;
+  background: #e5ebee;
+  color: #8ba2ad;
+  display: flex;
+  align-items: center;
+  font-size: 15.5px;
+  font-weight: 700;
+}
+
+.ready {
+  background: #ff5a1f;
+  color: #ffffff;
+}
+
+.scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 6px 18px 20px;
+}
+
+/* ---------- community picker (taps cycle through the communities) ---------- */
+
+.commPick {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 14px 0 6px;
+  border-radius: 20px;
+  background: #eef1f3;
+  font-size: 15px;
+  font-weight: 700;
+  margin-bottom: 16px;
+}
+
+.commIcon {
+  width: 30px;
+  height: 30px;
+  border-radius: 15px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 17px;
+}
+
+/* ---------- title and body (placeholder grey until typed in) ---------- */
+
+.title {
+  min-height: 40px;
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1.3;
+  color: #9fb0b7;
+  white-space: pre-wrap;
+  word-break: break-word;
+  padding: 4px 0 10px;
+}
+
+.body {
+  min-height: 80px;
+  font-size: 17px;
+  line-height: 1.4;
+  color: #9fb0b7;
+  white-space: pre-wrap;
+  word-break: break-word;
+  padding: 4px 0;
+}
+
+.filled {
+  color: #0f1a1c;
+}
+
+/* ---------- picture ---------- */
+
+.scene {
+  position: relative;
+  height: 200px;
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 10px;
+  animation: hb-pop 0.25s ease-out;
+}
+
+.sceneE {
+  font-size: 96px;
+}
+
+.sceneX {
+  position: absolute;
+  right: 10px;
+  top: 10px;
+  width: 34px;
+  height: 34px;
+  border-radius: 17px;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tools {
+  display: flex;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.tool {
+  height: 44px;
+  padding: 0 16px;
+  border-radius: 22px;
+  background: #eef1f3;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+@keyframes hb-pop {
+  0% {
+    transform: scale(0.94);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}

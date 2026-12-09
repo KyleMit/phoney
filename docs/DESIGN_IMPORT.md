@@ -314,3 +314,29 @@ Mapping prototype idioms to code:
 - **Kept as designed:** a new send cancels the previous message's pending
   reaction and reply, quick-card counts are fixed text, and day dividers are
   fixed.
+
+### Hubbub
+
+- **Saved:** votes, awards, saved and hidden posts, joined communities and read
+  inbox items (`hubbub.activity`); my posts (last 50) and my comments with
+  their replies (last 200).
+- **My posts and comments show a live age** ("now", "5m", "2h") instead of a
+  permanent "now", since they're saved.
+- **Back from a post opened in search returns to the results**, with the query
+  kept. Each feed keeps its scroll position when you come back to it.
+- **The reply notification opens the post** (`intent: { post }`), and the
+  `recv` sound plays only if that post is open.
+- **Status-bar icons turn light** over the coloured community and post headers.
+- **Seed comment scores on my posts stay small.** The prototype's
+  `27 + id*3` with a timestamp id showed billions.
+- **Tapping Post doesn't reopen the keyboard** (the click bubbled to the box in
+  the prototype).
+- **Only newly posted comments pop in, and the upvote bounce plays only on the
+  tap**, instead of replaying whenever the screen re-mounted.
+- **Contributions = my posts + my comments** (the prototype counted posts I had
+  commented on).
+- **Create preselects a community only when started from its page.**
+- **A new post's upvotes stop growing while Hubbub is hidden.**
+- **Worth a design look:** hidden posts can't be unhidden (there's no UI for
+  it, and hiding is now saved), saved posts have no list, and three of the
+  five trending topics ("puppy", "fire", "cupcakes") find nothing.

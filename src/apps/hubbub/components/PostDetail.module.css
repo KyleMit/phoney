@@ -1,0 +1,114 @@
+/* The post screen: coloured header, the post, comments list and the ⌄ button. Values from Hubbub.dc.html. */
+
+.head {
+  flex: none;
+  color: #ffffff;
+}
+
+.bar {
+  height: 58px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 6px;
+}
+
+.source {
+  flex: 1;
+  min-width: 0;
+  font-size: 18px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.headBtn {
+  width: 42px;
+  height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  position: relative;
+}
+
+/* ---------- the post ---------- */
+
+.post {
+  padding: 14px 16px 12px;
+  border-bottom: 8px solid #eef1f3;
+}
+
+.byline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+
+.user {
+  font-weight: 700;
+}
+
+.time {
+  color: #576f76;
+}
+
+.title {
+  font-size: 21px;
+  font-weight: 800;
+  line-height: 1.3;
+  margin: 8px 0 12px;
+}
+
+.pic {
+  position: relative;
+  height: 250px;
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.picE {
+  font-size: 124px;
+  line-height: 1;
+}
+
+.picE2 {
+  position: absolute;
+  right: 16%;
+  bottom: 13%;
+  font-size: 50px;
+}
+
+.actions {
+  margin-top: 12px;
+}
+
+/* Room to scroll the last comment above the ⌄ button. */
+.end {
+  height: 90px;
+}
+
+.fab {
+  position: absolute;
+  right: 18px;
+  bottom: 92px;
+  width: 52px;
+  height: 52px;
+  border-radius: 26px;
+  background: #ffffff;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 4;
+}

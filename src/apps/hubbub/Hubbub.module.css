@@ -1,0 +1,58 @@
+/* Values from Hubbub.dc.html: the app root and the bits every screen shares. */
+
+.root {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: #ffffff;
+  color: #0f1a1c;
+  font-family: var(--font-ui);
+  overflow: hidden;
+}
+
+/* The round 44px icon button in the headers (☰, ←, ✕, 🔍). */
+.btn {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Text-field caret: comment draft and post body. */
+.caret {
+  display: inline-block;
+  width: 2px;
+  height: 20px;
+  vertical-align: -4px;
+  background: #ff5a1f;
+  margin-left: 1px;
+  animation: hb-blink 1s step-end infinite;
+}
+
+/* The create screen's big title. */
+.caretTitle {
+  height: 28px;
+  vertical-align: -5px;
+}
+
+/* The search pill (a flex item, pulled back over the gap). */
+.caretSearch {
+  display: block;
+  height: 22px;
+  margin-left: -8px;
+}
+
+@keyframes hb-blink {
+  0%,
+  49% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0;
+  }
+}

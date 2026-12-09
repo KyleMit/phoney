@@ -1,0 +1,47 @@
+/* The bottom tab bar. Values from Hubbub.dc.html. */
+
+.nav {
+  flex: none;
+  height: 64px;
+  display: flex;
+  align-items: center;
+  border-top: 1px solid #e5ebee;
+  background: #ffffff;
+}
+
+.tab {
+  position: relative;
+  flex: 1;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  color: #576f76;
+}
+
+.on {
+  color: #0f1a1c;
+}
+
+.label {
+  font-size: 12.5px;
+}
+
+.badge {
+  position: absolute;
+  top: 5px;
+  left: calc(50% + 4px);
+  min-width: 20px;
+  height: 20px;
+  border-radius: 10px;
+  background: #e5371a;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid #fff;
+}
