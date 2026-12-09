@@ -1,0 +1,291 @@
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { KeyboardOptions } from '@/shell/phone/types';
+import { AppVisibleContext, PhoneContext } from '@/shell/phone/context';
+import { fakePhone, renderApp } from '@/test/renderApp';
+import Chatter from './index';
+
+type Phone = ReturnType<typeof fakePhone>['phone'];
+
+const kb = (phone: Phone): KeyboardOptions => phone.openKeyboard.mock.lastCall![0];
+const tick = (ms: number) => act(() => vi.advanceTimersByTime(ms));
+const click = (el: Element) => fireEvent.click(el);
+const thread = () => screen.getByTestId('thread');
+/** jsdom has no AnimationEvent, so React listens for the prefixed name there; fire both. */
+const animationEnd = (el: Element) => {
+  fireEvent.animationEnd(el);
+  fireEvent(el, new Event('webkitAnimationEnd', { bubbles: true }));
+};
+
+/** Opens a chat from the list. */
+function openChat(id: string) {
+  click(screen.getByTestId(`chat-row-${id}`));
+}
+
+/** Types `text` into the open composer and presses send on the keyboard. */
+function typeAndSend(phone: Phone, text: string) {
+  click(screen.getByTestId('composer-field'));
+  const o = kb(phone);
+  act(() => o.onChange?.(text));
+  act(() => void o.onSubmit?.(text));
+}
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  // Deterministic auto-replies: no reaction, shortest delays, a text answer.
+  vi.spyOn(Math, 'random').mockReturnValue(0.99);
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+describe('Chatter', () => {
+  it('lists chats (pinned first) and opens one, marking it read', () => {
+    const { phone } = renderApp(Chatter);
+    const rows = screen.getAllByTestId(/^chat-row-/).map((r) => r.dataset.testid);
+    expect(rows.slice(0, 3)).toEqual(['chat-row-mom', 'chat-row-dad', 'chat-row-grandma']);
+    openChat('mom');
+    expect(phone.sound).toHaveBeenLastCalledWith('tap');
+    expect(within(thread()).getByText('Good morning sunshine ☀️')).toBeInTheDocument();
+    expect(screen.getByText('Mommy')).toBeInTheDocument();
+    fireEvent.click(screen.getByLabelText('Back'));
+    expect(screen.getByTestId('chat-row-mom')).not.toHaveClass('unread');
+  });
+
+  it('sends a typed message and gets an auto-reply with typing dots', () => {
+    const { phone } = renderApp(Chatter);
+    openChat('dad');
+    typeAndSend(phone, 'Hi Daddy');
+    expect(within(thread()).getByText('Hi Daddy')).toBeInTheDocument();
+    expect(phone.sound).toHaveBeenLastCalledWith('pop');
+    expect(screen.queryByTestId('typing')).toBeNull();
+
+    tick(1400); // typing starts after 0.7–1.4 s
+    expect(screen.getByTestId('typing')).toBeInTheDocument();
+    tick(2600); // ...and the answer lands 1.3–2.6 s later
+    expect(screen.queryByTestId('typing')).toBeNull();
+    expect(phone.sound).toHaveBeenLastCalledWith('recv');
+    expect(phone.notify).not.toHaveBeenCalled();
+    expect(screen.getAllByTestId('msg').at(-1)).toHaveTextContent('Good job!! 👏');
+
+    const saved = JSON.parse(localStorage.getItem('phoney:chatter.threads')!).d;
+    expect(saved.dad.msgs.at(-2)).toMatchObject({ from: 'me', text: 'Hi Daddy' });
+  });
+
+  it('notifies (with an intent back to the chat) when the reply lands in the background', () => {
+    const fake = fakePhone();
+    const { phone } = renderApp(Chatter, { phone: fake });
+    openChat('grandma');
+    typeAndSend(phone, 'Cookies!');
+    phone.isActive.mockReturnValue(false);
+    tick(4000);
+    expect(phone.notify).toHaveBeenCalledWith({
+      app: 'chatter',
+      title: 'Grandma',
+      text: 'Good job!! 👏',
+      intent: { chat: 'grandma' },
+    });
+    phone.isActive.mockReturnValue(true);
+    fireEvent.click(screen.getByLabelText('Back'));
+    expect(screen.getByTestId('chat-row-grandma')).toHaveClass('unread');
+  });
+
+  it('sends the quick reaction when the field is empty, and nothing replies when muted', () => {
+    const { phone } = renderApp(Chatter);
+    openChat('bunny');
+    click(screen.getByLabelText('Info'));
+    click(screen.getByText('Mute'));
+    expect(screen.getByText('Unmute')).toBeInTheDocument();
+    click(screen.getByLabelText('Close'));
+    click(screen.getByLabelText('Quick reaction'));
+    expect(screen.getAllByTestId('msg').at(-1)).toHaveTextContent('🥕');
+    expect(phone.vibrate).toHaveBeenLastCalledWith(20);
+    tick(5000);
+    expect(screen.queryByTestId('typing')).toBeNull();
+    expect(screen.getAllByTestId('msg').at(-1)).toHaveTextContent('🥕');
+    expect(JSON.parse(localStorage.getItem('phoney:chatter.muted')!).d).toEqual({ bunny: true });
+  });
+
+  it('cycles the chat theme from the info sheet and remembers it', () => {
+    renderApp(Chatter);
+    openChat('dad');
+    click(screen.getByLabelText('Info'));
+    click(screen.getByText('Theme'));
+    expect(screen.getByText('Lavender')).toBeInTheDocument();
+    expect(JSON.parse(localStorage.getItem('phoney:chatter.threads')!).d.dad.theme).toBe(
+      'lavender',
+    );
+  });
+
+  it('tapping a bubble opens reactions; picking one reacts', () => {
+    const { phone } = renderApp(Chatter);
+    openChat('dad');
+    click(within(thread()).getByText('Bubbles!!'));
+    click(screen.getByText('😮'));
+    expect(phone.vibrate).toHaveBeenLastCalledWith(15);
+    const row = screen.getAllByTestId('msg').at(-1)!;
+    expect(row).toHaveClass('reacted');
+    expect(row).toHaveTextContent('😮');
+  });
+
+  it('Back closes the picker, then the tray, then the chat, then other tabs', () => {
+    const { pressBack } = renderApp(Chatter);
+    openChat('dad');
+    click(screen.getByLabelText('Effects'));
+    expect(screen.getByText('Balloons')).toBeInTheDocument();
+    click(within(thread()).getByText('Bubbles!!'));
+    expect(screen.getByText('😢')).toBeInTheDocument();
+
+    expect(pressBack('chatter')).toBe(true);
+    expect(screen.queryByText('😢')).toBeNull();
+    expect(pressBack('chatter')).toBe(true);
+    expect(screen.queryByText('Balloons')).toBeNull();
+    expect(pressBack('chatter')).toBe(true);
+    expect(screen.getByTestId('chat-search')).toBeInTheDocument();
+
+    click(screen.getByLabelText('people'));
+    expect(screen.getByText('Active now')).toBeInTheDocument();
+    expect(pressBack('chatter')).toBe(true);
+    expect(screen.getByTestId('chat-search')).toBeInTheDocument();
+    expect(pressBack('chatter')).toBe(false);
+  });
+
+  it('plays balloons from the effects tray', () => {
+    const { phone } = renderApp(Chatter);
+    openChat('mom');
+    click(screen.getByLabelText('Effects'));
+    click(screen.getByText('Balloons'));
+    expect(phone.sound).toHaveBeenLastCalledWith('success');
+    expect(screen.getByTestId('effect').children).toHaveLength(16);
+    expect(screen.getAllByTestId('msg').at(-1)).toHaveTextContent('🎈🎈🎈');
+    tick(4800);
+    expect(screen.queryByTestId('effect')).toBeNull();
+  });
+
+  it('records and sends a voice note', () => {
+    const { phone } = renderApp(Chatter);
+    openChat('puppy');
+    click(screen.getByLabelText('Record'));
+    expect(screen.getByText('Recording')).toBeInTheDocument();
+    tick(3200);
+    expect(screen.getByText('0:03')).toBeInTheDocument();
+    click(screen.getByLabelText('Send recording'));
+    expect(screen.queryByText('Recording')).toBeNull();
+    expect(phone.sound).toHaveBeenLastCalledWith('pop');
+    const last = screen.getAllByTestId('msg').at(-1)!;
+    expect(last).toHaveTextContent('0:03');
+    click(within(last).getByLabelText('Play'));
+    expect(phone.sound).toHaveBeenLastCalledWith('babble');
+    expect(within(last).getByLabelText('Pause')).toBeInTheDocument();
+    tick(3200);
+    expect(within(last).getByLabelText('Play')).toBeInTheDocument();
+  });
+
+  it('takes a photo with the camera and sends it', () => {
+    const { phone } = renderApp(Chatter);
+    openChat('auntie');
+    click(screen.getByLabelText('Camera'));
+    expect(phone.setTone).toHaveBeenLastCalledWith('chatter', 'light');
+    click(screen.getByLabelText('Take photo'));
+    expect(phone.sound).toHaveBeenLastCalledWith('shutter');
+    tick(450);
+    expect(screen.queryByTestId('camera')).toBeNull();
+    expect(phone.setTone).toHaveBeenLastCalledWith('chatter', 'dark');
+    expect(screen.getAllByTestId('msg').at(-1)).toHaveTextContent('🐶⚽');
+  });
+
+  it('filters the chat list live and Back ends the search', () => {
+    const { phone, pressBack } = renderApp(Chatter);
+    click(screen.getByTestId('chat-search'));
+    act(() => kb(phone).onChange?.('grand'));
+    const rows = screen.getAllByTestId(/^chat-row-/).map((r) => r.dataset.testid);
+    expect(rows).toEqual(['chat-row-grandma', 'chat-row-grandpa']);
+    act(() => kb(phone).onChange?.('zzz'));
+    expect(screen.getByText('No chats found')).toBeInTheDocument();
+    expect(pressBack('chatter')).toBe(true);
+    expect(screen.getAllByTestId(/^chat-row-/)).toHaveLength(11);
+  });
+
+  it('starts a new message from "To:"', () => {
+    const { phone } = renderApp(Chatter);
+    click(screen.getByLabelText('New message'));
+    tick(50);
+    act(() => kb(phone).onChange?.('kit'));
+    expect(screen.getByText('Kitty')).toBeInTheDocument();
+    act(() => void kb(phone).onSubmit?.('kit'));
+    expect(within(thread()).getByText('Purrrr 😺 time for a nap')).toBeInTheDocument();
+  });
+
+  it('waves from the People tab', () => {
+    const { phone } = renderApp(Chatter);
+    click(screen.getByLabelText('people'));
+    click(screen.getAllByText('👋 Wave')[0]!);
+    expect(phone.toast).toHaveBeenCalledWith('You waved at Mommy 👋');
+    expect(screen.getByText('Waved ✓')).toBeInTheDocument();
+  });
+
+  it('opens a chat from an intent, adding their message', () => {
+    const { sendIntent } = renderApp(Chatter);
+    sendIntent({ chat: 'bear', msg: 'Honey?', seq: 1 });
+    expect(screen.getByText('Bear')).toBeInTheDocument();
+    expect(screen.getAllByTestId('msg').at(-1)).toHaveTextContent('Honey?');
+    sendIntent({ chat: 'nobody', seq: 2 });
+    expect(screen.getByText('Bear')).toBeInTheDocument();
+  });
+
+  it('shows stories: the progress bar moves on, Back closes, the ring turns seen', () => {
+    const { phone, pressBack } = renderApp(Chatter);
+    click(screen.getByTestId('story-dad'));
+    expect(phone.sound).toHaveBeenLastCalledWith('open');
+    expect(screen.getByText('Big hike today')).toBeInTheDocument();
+    animationEnd(screen.getByTestId('story-progress'));
+    expect(screen.getByText('Handstand!')).toBeInTheDocument();
+    animationEnd(screen.getByTestId('story-progress'));
+    expect(screen.getByText('My garden')).toBeInTheDocument();
+    expect(pressBack('chatter')).toBe(true);
+    expect(screen.queryByTestId('story')).toBeNull();
+    const ring = (id: string) => screen.getByTestId(`story-${id}`).firstElementChild;
+    expect(ring('dad')).toHaveClass('ringSeen');
+    expect(ring('grandma')).toHaveClass('ringSeen');
+    expect(ring('auntie')).toHaveClass('ringNew');
+  });
+
+  it('replies to a story with a message to that person', () => {
+    const { phone } = renderApp(Chatter);
+    click(screen.getByTestId('story-auntie'));
+    click(screen.getByText('Send message…'));
+    act(() => kb(phone).onChange?.('Pretty bird'));
+    act(() => void kb(phone).onSubmit?.('Pretty bird'));
+    expect(phone.toast).toHaveBeenCalledWith('Sent to Auntie');
+    expect(screen.queryByTestId('story')).toBeNull();
+    const saved = JSON.parse(localStorage.getItem('phoney:chatter.threads')!).d;
+    expect(saved.auntie.msgs.at(-1)).toMatchObject({ from: 'me', text: 'Pretty bird' });
+  });
+
+  it('in the background: the recording clock pauses, but replies still arrive and notify', () => {
+    const { phone } = fakePhone();
+    const ui = (visible: boolean) => (
+      <PhoneContext.Provider value={phone}>
+        <AppVisibleContext.Provider value={visible}>
+          <Chatter phone={phone} sb={0} />
+        </AppVisibleContext.Provider>
+      </PhoneContext.Provider>
+    );
+    const { rerender } = render(ui(true));
+    openChat('kitty');
+    typeAndSend(phone, 'Nap?');
+    click(screen.getByLabelText('Record'));
+
+    phone.isActive.mockReturnValue(false);
+    rerender(ui(false));
+    tick(5000);
+    expect(screen.getByText('0:00')).toBeInTheDocument();
+    expect(phone.notify).toHaveBeenCalledWith(expect.objectContaining({ title: 'Kitty' }));
+
+    phone.isActive.mockReturnValue(true);
+    rerender(ui(true));
+    tick(400);
+    expect(screen.getByText('0:05')).toBeInTheDocument();
+  });
+});

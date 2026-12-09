@@ -1,0 +1,45 @@
+/*
+ * Values from Chatter.dc.html: the balloons / confetti overlay.
+ * Each particle's duration and delay are random (effects.ts), set inline.
+ */
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 30;
+}
+
+.particle {
+  position: absolute;
+  line-height: 1;
+}
+
+.rise {
+  top: 100%;
+  animation: ch-rise 3s ease-in 0s both;
+}
+
+.fall {
+  top: 0%;
+  animation: ch-fall 3s linear 0s both;
+}
+
+@keyframes ch-rise {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-135vh);
+  }
+}
+
+@keyframes ch-fall {
+  from {
+    transform: translateY(-20vh) rotate(0deg);
+  }
+  to {
+    transform: translateY(125vh) rotate(280deg);
+  }
+}

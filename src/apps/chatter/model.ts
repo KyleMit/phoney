@@ -1,0 +1,208 @@
+/**
+ * Chatter's message model: types, builders and the small pure helpers the
+ * screens share (previews, avatars, status lines). No React in here.
+ */
+import { fmtClock } from '@/lib/time';
+import { PEOPLE, type ChatId, type PersonId } from './data/people';
+import type { ThemeId } from './data/themes';
+import type { Scene } from './data/media';
+
+export type From = 'me' | 'them';
+
+interface MsgBase {
+  /** Unique and increasing within its chat. */
+  id: number;
+  from: From;
+  /** Sender inside a group chat. */
+  who: PersonId | null;
+  /** Reaction emoji on the bubble ('' = none). */
+  react: string;
+}
+
+/** A centred date line ("TUE AT 6:49 PM"). */
+export interface DateMsg {
+  id: number;
+  type: 'date';
+  text: string;
+}
+export interface TextMsg extends MsgBase {
+  type: 'text';
+  text: string;
+  /** Quick-reaction sends are always shown big. */
+  big?: boolean;
+}
+export interface StickerMsg extends MsgBase {
+  type: 'sticker';
+  emoji: string;
+}
+export interface GifMsg extends MsgBase {
+  type: 'gif';
+  emoji: string;
+  anim: string;
+  bg: string;
+}
+export interface PhotoMsg extends MsgBase {
+  type: 'photo';
+  bg: string;
+  emoji: string;
+  emoji2: string;
+}
+export interface VoiceMsg extends MsgBase {
+  type: 'voice';
+  /** Seconds. */
+  dur: number;
+}
+
+export type ChatMsg = TextMsg | StickerMsg | GifMsg | PhotoMsg | VoiceMsg;
+export type Message = DateMsg | ChatMsg;
+
+type WithoutId<T> = T extends unknown ? Omit<T, 'id'> : never;
+/** A message before the thread reducer gives it an id. */
+export type NewChatMsg = WithoutId<ChatMsg>;
+export type NewMessage = WithoutId<Message>;
+
+export interface Thread {
+  theme: ThemeId;
+  /** Quick-reaction emoji for the send button. */
+  quick: string;
+  /** Time label on the chat row ("8:02 AM", "Tue"). */
+  time: string;
+  /** Sort key: newer first. */
+  ts: number;
+  unread: boolean;
+  pinned: boolean;
+  msgs: readonly Message[];
+}
+
+export type Threads = Record<ChatId, Thread>;
+
+/** What I just sent, as far as the auto-reply cares. */
+export interface Sent {
+  type: ChatMsg['type'];
+  text?: string;
+}
+
+/* ---------- builders ---------- */
+
+export const dateLine = (text: string): NewMessage => ({ type: 'date', text });
+
+export const textMsg = (from: From, text: string, who: PersonId | null = null, react = '') =>
+  ({ from, who, react, type: 'text', text }) satisfies NewChatMsg;
+
+export const bigMsg = (from: From, text: string) =>
+  ({ ...textMsg(from, text), big: true }) satisfies NewChatMsg;
+
+export const stickerMsg = (from: From, emoji: string, who: PersonId | null = null) =>
+  ({ from, who, react: '', type: 'sticker', emoji }) satisfies NewChatMsg;
+
+export const gifMsg = (
+  from: From,
+  g: { emoji: string; anim: string; bg: string },
+  who: PersonId | null = null,
+) =>
+  ({
+    from,
+    who,
+    react: '',
+    type: 'gif',
+    emoji: g.emoji,
+    anim: g.anim,
+    bg: g.bg,
+  }) satisfies NewChatMsg;
+
+export const photoMsg = (from: From, s: Scene, who: PersonId | null = null) =>
+  ({
+    from,
+    who,
+    react: '',
+    type: 'photo',
+    bg: s.bg,
+    emoji: s.e,
+    emoji2: s.e2,
+  }) satisfies NewChatMsg;
+
+export const voiceMsg = (from: From, dur: number, who: PersonId | null = null) =>
+  ({ from, who, react: '', type: 'voice', dur }) satisfies NewChatMsg;
+
+/* ---------- helpers ---------- */
+
+/** "8:02 AM" */
+export function fmtTime(d: Date): string {
+  return `${fmtClock(d)} ${d.getHours() < 12 ? 'AM' : 'PM'}`;
+}
+
+// Emoji_Component already covers ZWJ (U+200D), VS16 (U+FE0F), keycaps and skin tones.
+const EMOJI_ONLY = /^[\p{Extended_Pictographic}\p{Emoji_Component}\s]+$/u;
+
+/** Short all-emoji text ("😂", "👍👍") is shown big, without a bubble. */
+export function emojiOnly(text: string | undefined): boolean {
+  const s = (text ?? '').trim();
+  if (!s || s.length > 16) return false;
+  return EMOJI_ONLY.test(s) && !/[0-9#*]/.test(s);
+}
+
+export const isBig = (m: ChatMsg): boolean => m.type === 'text' && (!!m.big || emojiOnly(m.text));
+
+/** Same sender as the neighbouring message (for grouping bubbles). */
+export function sameSender(a: Message | undefined, b: Message | undefined): boolean {
+  return (
+    !!a && !!b && a.type !== 'date' && b.type !== 'date' && a.from === b.from && a.who === b.who
+  );
+}
+
+/** One-line description of a message (chat rows, notifications). */
+export function preview(m: NewChatMsg | undefined): string {
+  if (!m) return '';
+  const pre = m.from === 'me' ? 'You: ' : '';
+  switch (m.type) {
+    case 'photo':
+      return pre + '📷 Photo';
+    case 'voice':
+      return pre + '🎤 Voice message';
+    case 'sticker':
+      return pre + 'Sent a sticker ' + m.emoji;
+    case 'gif':
+      return pre + 'Sent a GIF';
+    case 'text':
+      return pre + m.text;
+  }
+}
+
+export function lastChatMsg(t: Thread): ChatMsg | undefined {
+  for (let i = t.msgs.length - 1; i >= 0; i--) {
+    const m = t.msgs[i]!;
+    if (m.type !== 'date') return m;
+  }
+  return undefined;
+}
+
+/** The chat row's preview line: "Bunny: Hop hop!" in groups, "You: hi" for mine. */
+export function rowPreview(t: Thread): string {
+  const last = lastChatMsg(t);
+  const name = last?.who && last.from === 'them' ? PEOPLE[last.who].name + ': ' : '';
+  return name + preview(last);
+}
+
+export interface AvatarLook {
+  bg: string;
+  label: string;
+  fs: number;
+}
+
+/** Avatar colour, emoji/initial and font size for a `size` px circle. */
+export function avatar(id: PersonId, size: number): AvatarLook {
+  const p = PEOPLE[id] ?? PEOPLE.me;
+  const e = !!p.emoji;
+  return {
+    bg: p.bg,
+    label: (e ? p.emoji : p.initial) ?? '',
+    fs: Math.round(size * (e ? 0.55 : 0.42)),
+  };
+}
+
+/** "Active now", "Active 1h ago", "6 members". */
+export function chatStatus(id: ChatId): string {
+  const p = PEOPLE[id];
+  if (p.group) return `${p.group.length + 1} members`;
+  return p.online ? 'Active now' : `Active ${p.ago || '2h'} ago`;
+}

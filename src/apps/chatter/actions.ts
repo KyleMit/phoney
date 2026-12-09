@@ -1,0 +1,350 @@
+/**
+ * Chatter's actions: the prototype logic class's methods, as plain functions
+ * over React state setters. Created once per app (see useChatter), so the
+ * screens get stable handlers. Async work (auto-replies) reads the
+ * synchronous mirrors kept here, never stale render values.
+ */
+import type { Dispatch, SetStateAction } from 'react';
+import type { PhoneServices, RichAction } from '@/shell/phone/types';
+import type { useTimeouts } from '@/lib/timers';
+import { PEOPLE, isChatId, type ChatId, type PersonId } from './data/people';
+import { QUICKS, THEME_ORDER, type ThemeId } from './data/themes';
+import { SCENES } from './data/media';
+import { EFFECT_MS, EFFECT_TEXT, type EffectKind, type TrayKind } from './data/effects';
+import { STORY_DEFAULT_REPLY, type StoryOwner } from './data/stories';
+import type { MenuToggles, Tab } from './data/list';
+import {
+  bigMsg,
+  gifMsg,
+  photoMsg,
+  preview,
+  stickerMsg,
+  textMsg,
+  voiceMsg,
+  type NewChatMsg,
+  type Sent,
+  type Threads,
+} from './model';
+import { threadsReducer, type ThreadAction } from './threads';
+import { makeReply, pickAutoReact, planReply, replyTitle } from './replies';
+import { makeParticles, rollDie, type Particle } from './effects';
+import type { Muted } from './store';
+
+export type Route = { screen: 'list' } | { screen: 'compose' } | { screen: 'thread'; chat: ChatId };
+
+export interface ListState {
+  tab: Tab;
+  searching: boolean;
+  q: string;
+  /** The search keyboard is open (caret shows). */
+  qFocus: boolean;
+}
+
+export interface CamState {
+  /** Scene in the viewfinder. */
+  i: number;
+  /** Last photo sent (gallery thumbnail), if any. */
+  last: number | null;
+  flash: boolean;
+}
+
+export interface EffectState {
+  kind: EffectKind;
+  items: Particle[];
+  key: number;
+}
+
+/** `key` remounts the viewer each time a story is opened. */
+export interface StoryState {
+  owner: StoryOwner;
+  key: number;
+}
+
+/** Chat -> whose avatar shows the typing dots. */
+export type Typing = Partial<Record<ChatId, PersonId>>;
+
+export interface ChatterIntent {
+  chat?: string;
+  /** A message from them to add on arrival. */
+  msg?: string;
+}
+
+export type Seen = Partial<Record<StoryOwner, true>>;
+export type Waved = Partial<Record<ChatId, true>>;
+
+const LIST: Route = { screen: 'list' };
+const COMPOSE: Route = { screen: 'compose' };
+export const LIST_START: ListState = { tab: 'chats', searching: false, q: '', qFocus: false };
+export const CAM_START: CamState = { i: 0, last: null, flash: false };
+
+const after = <T>(list: readonly T[], x: T) => list[(list.indexOf(x) + 1) % list.length]!;
+
+export interface Setters {
+  setThreads: Dispatch<SetStateAction<Threads>>;
+  setMuted: Dispatch<SetStateAction<Muted>>;
+  setMenu: Dispatch<SetStateAction<MenuToggles>>;
+  setRoute: Dispatch<SetStateAction<Route>>;
+  setList: Dispatch<SetStateAction<ListState>>;
+  setTyping: Dispatch<SetStateAction<Typing>>;
+  setStory: Dispatch<SetStateAction<StoryState | null>>;
+  setSeen: Dispatch<SetStateAction<Seen>>;
+  setWaved: Dispatch<SetStateAction<Waved>>;
+  setAlertsRead: Dispatch<SetStateAction<boolean>>;
+  setEffect: Dispatch<SetStateAction<EffectState | null>>;
+  setCam: Dispatch<SetStateAction<CamState>>;
+}
+
+export function createActions(
+  phone: PhoneServices,
+  timers: ReturnType<typeof useTimeouts>,
+  initialMuted: Muted,
+  s: Setters,
+) {
+  // Synchronous mirrors of state that async callbacks (auto-replies) must see.
+  let route: Route = LIST;
+  let muted = initialMuted;
+  const pending = new Map<ChatId, ReturnType<typeof setTimeout>[]>();
+  let effectTimer: ReturnType<typeof setTimeout> | undefined;
+  let effectKey = 0;
+  let storyKey = 0;
+
+  const go = (r: Route) => {
+    route = r;
+    s.setRoute(r);
+  };
+  const viewing = (chat: ChatId) =>
+    route.screen === 'thread' && route.chat === chat && phone.isActive('chatter');
+  const dispatch = (a: ThreadAction) => s.setThreads((t) => threadsReducer(t, a));
+  const addMsg = (chat: ChatId, msg: NewChatMsg, isViewing = viewing(chat)) =>
+    dispatch({ type: 'add', chat, msg, at: new Date(), viewing: isViewing });
+  const setTyping = (chat: ChatId, who: PersonId | null) =>
+    s.setTyping((t) => {
+      if ((t[chat] ?? null) === who) return t;
+      const next = { ...t };
+      if (who) next[chat] = who;
+      else delete next[chat];
+      return next;
+    });
+
+  /** Schedules their reaction, typing dots and answer (replacing any pending one). */
+  const reply = (chat: ChatId, sent: Sent | null) => {
+    if (muted[chat]) return;
+    pending.get(chat)?.forEach(timers.clear);
+    const plan = planReply(chat);
+    const ids: ReturnType<typeof setTimeout>[] = [];
+    pending.set(chat, ids);
+    if (plan.reactAfter !== null) {
+      const react = () => {
+        dispatch({ type: 'reactLast', chat, emoji: pickAutoReact() });
+        phone.sound('tap');
+      };
+      ids.push(timers.set(react, plan.reactAfter));
+    }
+    const answer = () => {
+      const m = makeReply(chat, plan.who, sent);
+      const here = viewing(chat);
+      setTyping(chat, null);
+      addMsg(chat, m, here);
+      if (here) phone.sound('recv');
+      else {
+        const title = replyTitle(chat, plan.who);
+        phone.notify({ app: 'chatter', title, text: preview(m), intent: { chat } });
+      }
+    };
+    const typing = () => {
+      setTyping(chat, plan.who ?? chat);
+      ids.push(timers.set(answer, plan.replyAfter));
+    };
+    ids.push(timers.set(typing, plan.typingAfter));
+  };
+
+  /** Adds my message and (unless `sent` is null) sets up their answer. */
+  const send = (chat: ChatId, msg: NewChatMsg, sent: Sent | null) => {
+    addMsg(chat, msg);
+    if (sent) reply(chat, sent);
+  };
+
+  const showEffect = (kind: EffectKind) => {
+    timers.clear(effectTimer);
+    s.setEffect({ kind, items: makeParticles(kind), key: ++effectKey });
+    effectTimer = timers.set(() => s.setEffect(null), EFFECT_MS);
+  };
+
+  const openChat = (chat: ChatId) => {
+    phone.closeKeyboard();
+    dispatch({ type: 'read', chat });
+    go({ screen: 'thread', chat });
+    s.setList((l) => ({ ...l, searching: false, q: '' }));
+  };
+  const toList = () => {
+    phone.closeKeyboard();
+    go(LIST);
+  };
+  const setTab = (tab: Tab) => {
+    phone.sound('tap');
+    phone.closeKeyboard();
+    s.setList((l) => ({ ...l, tab, searching: false, q: '' }));
+    if (tab === 'alerts') s.setAlertsRead(true);
+  };
+  const closeStory = () => {
+    phone.closeKeyboard();
+    s.setStory(null);
+  };
+
+  return {
+    openChat,
+    toList,
+    goBack() {
+      phone.sound('nav');
+      toList();
+    },
+    openCompose() {
+      phone.sound('tap');
+      go(COMPOSE);
+    },
+
+    /* ---------- list ---------- */
+    setTab,
+    /** Back from another tab: no sound, like the prototype. */
+    resetTab: () => s.setList((l) => ({ ...l, tab: 'chats' })),
+    startSearch(q: string) {
+      phone.sound('tap');
+      phone.openKeyboard({
+        value: q,
+        enter: 'search',
+        max: 30,
+        onChange: (v) => s.setList((l) => ({ ...l, q: v })),
+        onSubmit: (v) => {
+          phone.closeKeyboard();
+          return v;
+        },
+        onClose: () => s.setList((l) => ({ ...l, qFocus: false })),
+      });
+      s.setList((l) => ({ ...l, searching: true, qFocus: true }));
+    },
+    stopSearch() {
+      phone.closeKeyboard();
+      s.setList((l) => ({ ...l, searching: false, q: '', qFocus: false }));
+    },
+    wave(id: ChatId) {
+      phone.sound('pop');
+      phone.vibrate(15);
+      s.setWaved((w) => ({ ...w, [id]: true }));
+      send(id, textMsg('me', '👋'), { type: 'text', text: '👋' });
+      phone.toast(`You waved at ${PEOPLE[id].name} 👋`);
+    },
+    toggleMenu(key: keyof MenuToggles) {
+      phone.sound('toggle');
+      s.setMenu((m) => ({ ...m, [key]: !m[key] }));
+    },
+    tapToast(text: string) {
+      phone.sound('tap');
+      phone.toast(text);
+    },
+
+    /* ---------- thread ---------- */
+    sendText(chat: ChatId, text: string) {
+      const t = text.trim();
+      if (!t) return;
+      send(chat, textMsg('me', t), { type: 'text', text: t });
+      phone.sound('pop');
+      phone.vibrate(15);
+    },
+    sendRich(chat: ChatId, a: RichAction) {
+      const msg =
+        a.type === 'gif'
+          ? gifMsg('me', { emoji: a.emoji, anim: a.anim ?? 'none', bg: a.bg ?? '' })
+          : stickerMsg('me', a.emoji);
+      send(chat, msg, { type: a.type, text: a.emoji });
+      phone.sound('pop');
+    },
+    sendQuick(chat: ChatId, quick: string) {
+      send(chat, bigMsg('me', quick), { type: 'text', text: quick });
+      phone.sound('pop');
+      phone.vibrate(20);
+    },
+    sendPhoto(chat: ChatId, i: number) {
+      s.setCam((c) => ({ ...c, last: i }));
+      send(chat, photoMsg('me', SCENES[i]!), { type: 'photo' });
+      phone.sound('pop');
+    },
+    sendVoice(chat: ChatId, secs: number) {
+      send(chat, voiceMsg('me', secs), { type: 'voice' });
+      phone.sound('pop');
+    },
+    trayEffect(chat: ChatId, kind: TrayKind) {
+      if (kind === 'dice') {
+        send(chat, textMsg('me', `🎲 I rolled a ${rollDie()}!`), { type: 'text', text: 'dice' });
+        phone.sound('coin');
+      } else if (kind === 'hug') {
+        send(chat, stickerMsg('me', '🤗'), { type: 'sticker', text: '🤗' });
+        phone.sound('pop');
+      } else {
+        addMsg(chat, textMsg('me', EFFECT_TEXT[kind]));
+        phone.sound('success');
+        showEffect(kind);
+        reply(chat, { type: 'text', text: '🎉' });
+      }
+    },
+    react(chat: ChatId, id: number, emoji: string) {
+      dispatch({ type: 'react', chat, id, emoji });
+      phone.sound('pop');
+      phone.vibrate(15);
+    },
+    call(chat: ChatId, video: boolean) {
+      const p = PEOPLE[chat];
+      const c = { id: chat, name: p.name, bg: p.bg, emoji: p.emoji, initial: p.initial };
+      phone.call(video ? { ...c, video: true } : c);
+    },
+    cycleTheme(chat: ChatId, theme: ThemeId) {
+      phone.sound('pop');
+      dispatch({ type: 'set', chat, patch: { theme: after(THEME_ORDER, theme) } });
+    },
+    cycleQuick(chat: ChatId, quick: string) {
+      phone.sound('pop');
+      dispatch({ type: 'set', chat, patch: { quick: after(QUICKS, quick) } });
+    },
+    toggleMute(chat: ChatId) {
+      phone.sound('toggle');
+      muted = { ...muted, [chat]: !muted[chat] };
+      s.setMuted(muted);
+    },
+    flipCam() {
+      phone.sound('whoosh');
+      s.setCam((c) => ({ ...c, i: (c.i + 1) % SCENES.length }));
+    },
+    toggleFlash() {
+      phone.sound('toggle');
+      s.setCam((c) => ({ ...c, flash: !c.flash }));
+    },
+
+    /* ---------- stories ---------- */
+    openStory(owner: StoryOwner) {
+      phone.closeKeyboard();
+      phone.sound('open');
+      s.setSeen((v) => ({ ...v, [owner]: true }));
+      s.setStory({ owner, key: ++storyKey });
+    },
+    markSeen: (owner: StoryOwner) => s.setSeen((v) => (v[owner] ? v : { ...v, [owner]: true })),
+    closeStory,
+    sendStoryReply(owner: StoryOwner, draft: string) {
+      const chat = owner === 'me' ? null : owner;
+      const t = draft.trim() || STORY_DEFAULT_REPLY;
+      if (chat) send(chat, textMsg('me', t), { type: 'text', text: t });
+      phone.sound('pop');
+      phone.toast(chat ? `Sent to ${PEOPLE[chat].name}` : 'Added to your story ✨');
+      phone.setKbValue('');
+      closeStory();
+    },
+
+    /** Opened from another app or a notification: `{ chat, msg? }`. */
+    applyIntent(it: ChatterIntent) {
+      if (!isChatId(it.chat)) return;
+      s.setStory(null);
+      openChat(it.chat);
+      if (typeof it.msg === 'string' && it.msg) addMsg(it.chat, textMsg('them', it.msg), true);
+    },
+  };
+}
+
+export type ChatterActions = ReturnType<typeof createActions>;

@@ -1,8 +1,71 @@
-import { memo } from 'react';
-import { ComingSoon } from '../ComingSoon';
+import { memo, useRef } from 'react';
+import type { AppProps } from '@/shell/phone/types';
+import { useBackHandler, useIntent } from '@/shell/phone/context';
+import { useChatter } from './useChatter';
+import type { ChatterIntent } from './actions';
+import { ChatterContext } from './context';
+import { ListScreen } from './components/ListScreen';
+import { ComposeScreen } from './components/ComposeScreen';
+import { ThreadScreen, type ThreadHandle } from './components/ThreadScreen';
+import { EffectOverlay } from './components/EffectOverlay';
+import { StoryViewer } from './components/StoryViewer';
+import styles from './Chatter.module.css';
 
-function Chatter() {
-  return <ComingSoon id="chatter" />;
+/**
+ * Messenger-style chat. Ported from Chatter.dc.html.
+ * Opened by other apps / notifications with `{ chat: ChatId, msg?: string }`.
+ */
+function Chatter({ phone, sb, intent }: AppProps<ChatterIntent>) {
+  const c = useChatter(phone);
+  const { actions: act, route, list, story } = c;
+  const thread = useRef<ThreadHandle>(null);
+
+  useIntent(intent, act.applyIntent);
+
+  useBackHandler('chatter', () => {
+    if (story) act.closeStory();
+    else if (route.screen === 'thread' && thread.current?.back()) return true;
+    else if (route.screen !== 'list') act.toList();
+    else if (list.searching) act.stopSearch();
+    else if (list.tab !== 'chats') act.resetTab();
+    else return false;
+    return true;
+  });
+
+  return (
+    <ChatterContext.Provider value={act}>
+      <div className={styles.root}>
+        {route.screen === 'list' && (
+          <ListScreen
+            sb={sb}
+            list={list}
+            threads={c.threads}
+            seen={c.seen}
+            waved={c.waved}
+            alertsRead={c.alertsRead}
+            menu={c.menu}
+          />
+        )}
+        {route.screen === 'compose' && <ComposeScreen sb={sb} />}
+        {route.screen === 'thread' && (
+          <ThreadScreen
+            key={route.chat}
+            ref={thread}
+            chat={route.chat}
+            thread={c.threads[route.chat]}
+            sb={sb}
+            typing={c.typing[route.chat]}
+            freshAfter={c.freshAfter[route.chat]}
+            muted={!!c.muted[route.chat]}
+            vanish={c.menu.vanish}
+            cam={c.cam}
+          />
+        )}
+        {c.effect && <EffectOverlay key={c.effect.key} effect={c.effect} />}
+        {story && <StoryViewer key={story.key} owner={story.owner} sb={sb} />}
+      </div>
+    </ChatterContext.Provider>
+  );
 }
 
 export default memo(Chatter);

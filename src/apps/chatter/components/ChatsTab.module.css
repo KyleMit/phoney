@@ -1,0 +1,247 @@
+/* Values from Chatter.dc.html: Chats tab (search, stories row, chat rows). */
+
+.grow {
+  flex: 1;
+}
+
+/* ---------- search ---------- */
+
+.search {
+  margin: 6px 16px 12px;
+  height: 44px;
+  border-radius: 22px;
+  background: #f0f2f5;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px;
+  color: #65676b;
+  font-size: 17px;
+}
+
+.q {
+  color: #65676b;
+  white-space: pre;
+}
+
+.qOn {
+  color: #050505;
+}
+
+.caret {
+  width: 2px;
+  height: 22px;
+  background: #2f6fed;
+  margin-left: -8px;
+  animation: ch-pulse 1s step-end infinite;
+}
+
+.searchClose {
+  display: flex;
+  color: #050505;
+}
+
+/* ---------- stories row ---------- */
+
+.stories {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 2px 12px 10px;
+  scrollbar-width: none;
+}
+
+.story {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 76px;
+  flex: none;
+}
+
+.ring {
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  padding: 3px;
+  box-sizing: border-box;
+}
+
+.ringMe {
+  background: #e4e6eb;
+}
+
+.ringSeen {
+  background: #ccd0d5;
+}
+
+.ringNew {
+  background: linear-gradient(135deg, #2f6fed, #a33cff);
+}
+
+.storyAv {
+  border: 3px solid #ffffff;
+  box-sizing: border-box;
+}
+
+.storyAdd {
+  position: absolute;
+  right: -7px;
+  bottom: -7px;
+  width: 22px;
+  height: 22px;
+  border-radius: 11px;
+  background: #2f6fed;
+  border: 2px solid #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+}
+
+.storyOnline {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #31a24c;
+  border: 3px solid #fff;
+}
+
+.storyName {
+  font-size: 13px;
+  color: #050505;
+  max-width: 74px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ---------- chat rows ---------- */
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 9px 16px;
+}
+
+.row:active {
+  background: #f2f3f5;
+}
+
+.rowOnline {
+  position: absolute;
+  right: 1px;
+  bottom: 1px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #31a24c;
+  border: 3px solid #fff;
+}
+
+.ago {
+  position: absolute;
+  right: -6px;
+  bottom: -3px;
+  background: #e6f4e8;
+  color: #1f7a34;
+  border: 2px solid #fff;
+  border-radius: 10px;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 1px 5px;
+}
+
+.rowMain {
+  flex: 1;
+  min-width: 0;
+}
+
+.rowTop {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.rowName {
+  font-size: 17px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pin {
+  color: #65676b;
+}
+
+.rowTime {
+  font-size: 13px;
+  color: #65676b;
+  flex: none;
+}
+
+.rowBottom {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 3px;
+}
+
+.rowPreview {
+  flex: 1;
+  min-width: 0;
+  font-size: 15px;
+  color: #65676b;
+  font-weight: 400;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.unread .rowName {
+  font-weight: 700;
+}
+
+.unread .rowTime {
+  color: #2f6fed;
+}
+
+.unread .rowPreview {
+  color: #050505;
+  font-weight: 700;
+}
+
+.unreadDot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #2f6fed;
+  flex: none;
+}
+
+.empty {
+  padding: 40px 20px;
+  text-align: center;
+  color: #65676b;
+  font-size: 15px;
+}
+
+.endSpace {
+  height: 90px;
+}
+
+@keyframes ch-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.25;
+  }
+}

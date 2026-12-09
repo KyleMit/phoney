@@ -1,0 +1,103 @@
+/* Values from Chatter.dc.html: the New message screen. */
+
+.screen {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ---------- header ---------- */
+
+.composeHead {
+  flex: none;
+  border-bottom: 1px solid #e4e6eb;
+}
+
+.composeBar {
+  height: 58px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 8px;
+}
+
+.composeBack {
+  width: 44px;
+  height: 44px;
+  border-radius: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #2f6fed;
+}
+
+.composeTitle {
+  font-size: 19px;
+  font-weight: 700;
+}
+
+.to {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 18px 12px;
+  font-size: 17px;
+}
+
+.toLabel {
+  color: #65676b;
+}
+
+.toText {
+  white-space: pre;
+}
+
+.caret {
+  width: 2px;
+  height: 22px;
+  background: #2f6fed;
+  margin-left: -8px;
+  animation: ch-pulse 1s step-end infinite;
+}
+
+/* ---------- suggestions ---------- */
+
+.body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  position: relative;
+}
+
+.suggestTitle {
+  padding: 12px 20px 4px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #65676b;
+}
+
+.suggest {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 9px 16px;
+}
+
+.suggest:active {
+  background: #f2f3f5;
+}
+
+.suggestName {
+  font-size: 17px;
+}
+
+@keyframes ch-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.25;
+  }
+}

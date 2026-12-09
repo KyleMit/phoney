@@ -1,2 +1,48 @@
-/** Material Symbols used by Chatter (see src/shell/icons.ts). */
-export const icons = [] as const;
+/**
+ * Material Symbols used by Chatter (see src/shell/icons.ts).
+ * The prototype's `push_pin` is `keep` in the Material Symbols SVG set (same glyph).
+ */
+export const icons = [
+  // list screen
+  'edit_square',
+  'notifications',
+  'search',
+  'close',
+  'add',
+  'keep',
+  'edit',
+  'chat_bubble',
+  'group',
+  'menu',
+  'expand_more',
+  'chevron_right',
+  'circle',
+  'chat',
+  'inventory_2',
+  'palette',
+  // thread
+  'arrow_back',
+  'call',
+  'videocam',
+  'info',
+  'play_arrow',
+  'pause',
+  'delete',
+  'send',
+  'add_circle',
+  'photo_camera',
+  'image',
+  'mic',
+  'mood',
+  // info sheet
+  'person',
+  'notifications_off',
+  'add_reaction',
+  'timer',
+  // camera
+  'flash_on',
+  'flash_off',
+  'cameraswitch',
+  // stories
+  'favorite',
+] as const;

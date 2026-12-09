@@ -1,0 +1,12 @@
+/* Values from Chatter.dc.html: the app root. Screens live in components/. */
+
+.root {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: #ffffff;
+  color: #050505;
+  font-family: var(--font-ui);
+  overflow: hidden;
+}

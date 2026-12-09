@@ -1,0 +1,88 @@
+/*
+ * Values from Chatter.dc.html: the thread frame and header.
+ * Theme colours (the prototype's {{ T.* }}) are --ch-* custom properties set
+ * on .thread from data/themes.ts.
+ */
+
+.thread {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ---------- header ---------- */
+
+.head {
+  flex: none;
+  background: var(--ch-head);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.08);
+  position: relative;
+  z-index: 2;
+}
+
+.headBar {
+  height: 64px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 6px;
+}
+
+.headBtn {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ch-accent);
+}
+
+.who {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.headOnline {
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: #31a24c;
+  border: 2px solid #fff;
+}
+
+.whoText {
+  min-width: 0;
+}
+
+.name {
+  font-size: 18px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.status {
+  font-size: 13.5px;
+  color: var(--ch-sub);
+}
+
+/* ---------- messages ---------- */
+
+.scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  background: var(--ch-bg);
+  padding: 8px 0 14px;
+  position: relative;
+}

@@ -1,0 +1,12 @@
+/* Values from Chatter.dc.html: every round avatar (size and colour are inline). */
+
+.av {
+  position: relative;
+  flex: none;
+  border-radius: 50%;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+}

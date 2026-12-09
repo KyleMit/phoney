@@ -154,3 +154,29 @@ Mapping prototype idioms to code:
   off music another app is playing.
 - **Small fixes:** the Favorites heading hides when empty; a name starting
   with an emoji gets the whole emoji as its section letter.
+
+### Chatter
+
+- **Short bubbles no longer wrap mid-word.** In the prototype the bubble's
+  78% max-width was measured against its own shrink-to-fit row, so
+  "Bubbles!!" broke as "Bubbl / es!!". Rows now span the thread.
+- **Saved:** threads (capped at 100 messages per chat, including per-chat theme
+  and quick reaction), muted chats and the Menu toggles. Waves, story
+  seen-state, drafts and open sheets stay in memory.
+- **Story progress is a CSS animation** (`ch-bar`) that advances on
+  `animationend`; voice notes light their bars with CSS delays (`ch-lit`).
+  Both pause with the app.
+- **Typing dots are per chat**, so a reply pending in one chat never shows
+  dots in another.
+- **Opening a chat from a notification closes an open story first.**
+- **The status bar turns light** while the camera or a story is open.
+- **The camera ignores the shutter during its 450 ms flash**, and a pending
+  shot is cancelled when the camera closes.
+- **Recording auto-sends at 30 seconds** (the prototype's limit) and pauses
+  while the app is hidden.
+- **The thread resets its sheets, tray, picker and draft when switching
+  chats.**
+- **The pin icon is `keep`**, Material Symbols' current name for `push_pin`.
+- **Kept as designed but worth a look:** the Alerts "new" highlight never
+  shows (the prototype's condition is kept), and the Menu toggles are
+  cosmetic apart from Vanish mode's placeholder text.
