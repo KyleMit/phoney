@@ -1,0 +1,48 @@
+/* Values from Files.dc.html: the app root, the round icon button and the full-screen viewers' frame. */
+
+.root {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: #f4f2f2;
+  color: #1c1b1f;
+  font-family: var(--font-ui);
+  overflow: hidden;
+}
+
+/* The 46px icon button (⋮, ←, share). */
+.btn {
+  width: 46px;
+  height: 46px;
+  flex: none;
+  border-radius: 23px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ---------- image viewer / video player / doc viewer frame (each sets its own colours) ---------- */
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+}
+
+.overlayHead {
+  height: 60px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px;
+}
+
+.overlayTitle {
+  flex: 1;
+  font-size: 17px;
+  font-weight: 600;
+}

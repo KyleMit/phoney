@@ -1,0 +1,45 @@
+/* The search field on the Search screen. Values from Files.dc.html. */
+
+.field {
+  margin: 0 16px 10px;
+  height: 52px;
+  border-radius: 26px;
+  background: #ffffff;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 18px;
+  font-size: 18px;
+}
+
+.icon {
+  color: #8b6d5c;
+}
+
+.query {
+  white-space: pre;
+  color: #8a888e;
+}
+
+.filled {
+  color: #1c1b1f;
+}
+
+.caret {
+  width: 2px;
+  height: 24px;
+  background: #8b6d5c;
+  margin-left: -8px;
+  animation: fl-blink 1s step-end infinite;
+}
+
+@keyframes fl-blink {
+  0%,
+  49% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0;
+  }
+}

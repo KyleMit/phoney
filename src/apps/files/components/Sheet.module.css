@@ -1,0 +1,105 @@
+/* Bottom sheet: the ⋮ menu and Storage Share. Values from Files.dc.html. */
+
+.scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  background: rgba(0, 0, 0, 0.4);
+}
+
+.sheet {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 31;
+  background: #fbfbfb;
+  border-radius: 26px 26px 0 0;
+  padding: 14px 22px 26px;
+  animation: fl-sheet 0.22s ease-out;
+}
+
+.grabber {
+  width: 40px;
+  height: 4px;
+  border-radius: 2px;
+  background: #d4d2d2;
+  margin: 0 auto 16px;
+}
+
+.searching {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 0;
+}
+
+.spinner {
+  box-sizing: content-box;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 4px solid #e2b090;
+  border-top-color: transparent;
+  animation: fl-spin 0.9s linear infinite;
+}
+
+.searchingText {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.notFound {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+}
+
+.notFoundIcon {
+  font-size: 48px;
+}
+
+.notFoundText {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.ok {
+  margin-top: 8px;
+  height: 46px;
+  padding: 0 28px;
+  border-radius: 23px;
+  background: #8b6d5c;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.item {
+  padding: 15px 4px;
+  font-size: 17px;
+  border-bottom: 1px solid #efeded;
+}
+
+@keyframes fl-sheet {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes fl-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}

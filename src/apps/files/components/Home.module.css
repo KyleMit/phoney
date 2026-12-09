@@ -1,0 +1,234 @@
+/* Home ("My Files"). Values from Files.dc.html. */
+
+.head {
+  flex: none;
+  height: 88px;
+  display: flex;
+  align-items: center;
+  padding: 0 12px 0 32px;
+}
+
+.title {
+  flex: 1;
+  font-size: 32px;
+  font-weight: 700;
+}
+
+.scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 12px 100px;
+}
+
+/* ---------- categories ---------- */
+
+.cats {
+  background: #fbfbfb;
+  border-radius: 30px;
+  padding: 18px 14px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  row-gap: 14px;
+  /* The prototype's sizes fit "Downloads" only at its 412px design width (361px
+     of grid here). Narrower phones scale the icon, gap and label down to match. */
+  container-type: inline-size;
+}
+
+.cat {
+  display: flex;
+  align-items: center;
+  gap: min(14px, 3.88cqi);
+  padding: 4px;
+}
+
+.cat:active {
+  opacity: 0.7;
+}
+
+.catIcon {
+  width: min(62px, 17.17cqi);
+  height: min(62px, 17.17cqi);
+  flex: none;
+  border-radius: 50%;
+  background: #dfe3e6;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.catIcon svg {
+  width: min(32px, 8.86cqi);
+  height: min(32px, 8.86cqi);
+}
+
+.catText {
+  font-size: min(18px, 4.99cqi);
+  font-weight: 800;
+}
+
+.catLabel {
+  font-size: min(18px, 4.99cqi);
+  font-weight: 600;
+}
+
+/* ---------- recent files ---------- */
+
+.recent {
+  background: #fbfbfb;
+  border-radius: 30px;
+  padding: 20px 16px 18px;
+  margin-top: 16px;
+}
+
+.recentHead {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 4px 14px;
+}
+
+.recentTitle {
+  font-size: 19px;
+  font-weight: 700;
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 4px;
+  background: #ee6a2b;
+  margin-bottom: 14px;
+}
+
+.grow {
+  flex: 1;
+}
+
+.thumbs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.thumb {
+  position: relative;
+  height: 98px;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 40px;
+  overflow: hidden;
+}
+
+.thumbName {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 4px 6px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #ffffff;
+  background: linear-gradient(0deg, rgba(0, 0, 0, 0.5), transparent);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ---------- storage ---------- */
+
+.section {
+  font-size: 17px;
+  font-weight: 700;
+  color: #6b6a70;
+  padding: 26px 22px 10px;
+}
+
+.storage {
+  background: #fbfbfb;
+  border-radius: 30px;
+  padding: 6px 0;
+}
+
+.storageRow {
+  display: flex;
+  gap: 18px;
+  padding: 18px 20px;
+  align-items: center;
+}
+
+.storageRow:active {
+  background: #f1efef;
+}
+
+.storageText {
+  flex: 1;
+  min-width: 0;
+}
+
+.storageTop {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.storageTitle {
+  flex: 1;
+  font-size: 20px;
+}
+
+.storageRight {
+  font-size: 14.5px;
+}
+
+.storageSub {
+  font-size: 16px;
+  margin-top: 3px;
+  line-height: 1.3;
+}
+
+.bar {
+  height: 10px;
+  border-radius: 5px;
+  background: #f3ddd0;
+  margin-top: 10px;
+  overflow: hidden;
+}
+
+.barFill {
+  height: 100%;
+  border-radius: 5px;
+  background: #e2b090;
+}
+
+/* ---------- search pill ---------- */
+
+.searchPill {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 18px;
+  width: 72%;
+  height: 62px;
+  border-radius: 31px;
+  background: #ffffff;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0 22px;
+  z-index: 3;
+}
+
+.searchIcon {
+  color: #8b6d5c;
+}
+
+.searchLabel {
+  flex: 1;
+  font-size: 22px;
+  font-weight: 600;
+  color: #5f5e63;
+}

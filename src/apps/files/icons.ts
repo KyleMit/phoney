@@ -1,2 +1,31 @@
 /** Material Symbols used by Files (see src/shell/icons.ts). */
-export const icons = [] as const;
+export const icons = [
+  'android',
+  'arrow_back',
+  'auto_awesome',
+  'cast',
+  'chevron_left',
+  'chevron_right',
+  'cloud',
+  'delete',
+  'description',
+  'dns',
+  'download',
+  'favorite',
+  'image',
+  'lock',
+  'mic',
+  // The prototype used smartphone; Material Symbols now ships that glyph as mobile.
+  'mobile',
+  'more_vert',
+  'music_note',
+  'pause',
+  'play_arrow',
+  'play_circle',
+  'replay',
+  'search',
+  'share',
+  'skip_next',
+  'smart_display',
+  'stop',
+] as const;

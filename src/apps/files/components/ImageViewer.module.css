@@ -1,0 +1,112 @@
+/* Picture viewer. Values from Files.dc.html. */
+
+.viewer {
+  background: #000000;
+  color: #ffffff;
+}
+
+.name {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.stage {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.picture {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: fl-pop 0.25s ease-out;
+}
+
+.e {
+  font-size: 150px;
+  line-height: 1;
+}
+
+.e2 {
+  position: absolute;
+  right: 16%;
+  bottom: 14%;
+  font-size: 60px;
+}
+
+.sparkle1 {
+  position: absolute;
+  left: 14%;
+  top: 12%;
+  font-size: 44px;
+}
+
+.sparkle2 {
+  position: absolute;
+  right: 12%;
+  top: 20%;
+  font-size: 34px;
+}
+
+.sparkle3 {
+  position: absolute;
+  left: 20%;
+  bottom: 16%;
+  font-size: 38px;
+}
+
+.step {
+  position: absolute;
+  top: 50%;
+  margin-top: -26px;
+  width: 52px;
+  height: 52px;
+  border-radius: 26px;
+  background: rgba(255, 255, 255, 0.16);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.prev {
+  left: 6px;
+}
+
+.next {
+  right: 6px;
+}
+
+.actions {
+  height: 84px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+}
+
+.action {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-size: 12.5px;
+}
+
+@keyframes fl-pop {
+  0% {
+    transform: scale(0.94);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}

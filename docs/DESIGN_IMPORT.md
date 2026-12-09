@@ -254,3 +254,35 @@ Mapping prototype idioms to code:
   passed.
 - **iOS limit:** when iOS freezes the PWA, a timer that ran out rings as soon
   as the app resumes.
+
+### Files
+
+- **The category grid scales down on phones narrower than 412px.** At the
+  prototype's sizes "Downloads" ran into the Docs icon on 360-390px phones.
+  The icon, gap and label now shrink with the grid (container units) and match
+  the prototype at 412px and wider.
+- **Favorites and deleted pictures are saved** (`files.favorites`,
+  `files.trash`). Delete only hides a picture: the ⋮ menu's Trash restores
+  them, and says "Trash is empty 🗑️" only when it is.
+- **After a delete the viewer shows the next picture** (the previous one if it
+  was last), not the first.
+- **Playing a video ends the song**, since the phone has one tune player, so the
+  now-playing bar never shows a song that has stopped.
+- **A playing video pauses when Files goes to the background** and stays paused
+  on return. Songs keep playing.
+- **Video progress can't drift.** The time comes from timestamps and the bar is
+  one CSS animation (`fl-progress`), not a 100 ms interval.
+- **Files only stops tunes it started**, and the now-playing bar clears at a
+  song's expected end if another app's tune replaced it.
+- **Status-bar icons turn light** while the picture viewer or video player is
+  open.
+- **Opening a search result closes the keyboard first.**
+- **Counts are pluralized:** "1 item", "1 result".
+- **Prototype delays dropped:** a video starts at once (was 80 ms), Next song
+  plays at once (was 60 ms), and the search keyboard opens with the screen
+  (was 40 ms).
+- **Downloads picks by file type**, so deleting pictures never lists a file
+  twice.
+- **The `smartphone` icon is `mobile`**, its current Material Symbols name.
+- **Kept as designed:** the search pill's mic only opens search, and song
+  lengths are labels (a video's tune can end before its 12 s).

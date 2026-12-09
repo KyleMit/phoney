@@ -1,0 +1,69 @@
+/* Picture and video grids. Values from Files.dc.html. */
+
+.grid {
+  display: grid;
+  gap: 6px;
+}
+
+.images {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.videos {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.tile {
+  position: relative;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.tile:active {
+  transform: scale(0.96);
+}
+
+.imageTile {
+  aspect-ratio: 1;
+  font-size: 44px;
+}
+
+.videoTile {
+  aspect-ratio: 1.2;
+  font-size: 56px;
+}
+
+.heart {
+  position: absolute;
+  right: 6px;
+  top: 6px;
+  font-size: 16px;
+}
+
+.play {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 46px;
+  height: 46px;
+  margin: -23px 0 0 -23px;
+  border-radius: 23px;
+  background: rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+}
+
+.dur {
+  position: absolute;
+  right: 8px;
+  bottom: 6px;
+  color: #fff;
+  font-size: 12.5px;
+  font-weight: 700;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+}

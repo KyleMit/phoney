@@ -1,0 +1,184 @@
+/* Video player. Values from Files.dc.html; the emoji moves with the prototype's keyframes. */
+
+.player {
+  background: #000000;
+  color: #ffffff;
+}
+
+.stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.screen {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.actor {
+  font-size: 96px;
+  line-height: 1;
+}
+
+.bigPlay {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 80px;
+  height: 80px;
+  margin: -40px 0 0 -40px;
+  border-radius: 40px;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.controls {
+  flex: none;
+  padding: 10px 20px 26px;
+}
+
+.track {
+  height: 5px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.25);
+  overflow: hidden;
+}
+
+/* Progress: one CSS animation for the whole video, paused and resumed with
+   it (not a timer). Scaled, not resized, so it costs no layout. */
+.fill {
+  height: 100%;
+  background: #ff5a5f;
+  transform-origin: 0 50%;
+}
+
+.running {
+  animation-name: fl-progress;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+
+.full {
+  transform: scaleX(1);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 12px;
+  font-size: 14px;
+}
+
+.playBtn {
+  width: 56px;
+  height: 56px;
+  border-radius: 28px;
+  background: #ffffff;
+  color: #000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ---------- the videos (data/videos.ts `anim`) ---------- */
+
+.drive {
+  animation: fl-drive 3s linear infinite;
+}
+
+.swim {
+  animation: fl-swim 6s ease-in-out infinite;
+}
+
+.flutter {
+  animation: fl-flutter 5s ease-in-out infinite;
+}
+
+.launch {
+  animation: fl-launch 2.5s ease-in infinite;
+}
+
+.bounce {
+  animation: fl-bounce 0.8s ease-in-out infinite;
+}
+
+@keyframes fl-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes fl-drive {
+  from {
+    transform: translateX(-60cqw);
+  }
+  to {
+    transform: translateX(60cqw);
+  }
+}
+
+@keyframes fl-swim {
+  0% {
+    transform: translateX(-34cqw) scaleX(-1);
+  }
+  49% {
+    transform: translateX(34cqw) scaleX(-1);
+  }
+  50% {
+    transform: translateX(34cqw) scaleX(1);
+  }
+  100% {
+    transform: translateX(-34cqw) scaleX(1);
+  }
+}
+
+@keyframes fl-flutter {
+  0% {
+    transform: translate(-30cqw, 20px) rotate(-10deg);
+  }
+  25% {
+    transform: translate(-10cqw, -40px) rotate(10deg);
+  }
+  50% {
+    transform: translate(15cqw, 10px) rotate(-10deg);
+  }
+  75% {
+    transform: translate(30cqw, -30px) rotate(10deg);
+  }
+  100% {
+    transform: translate(-30cqw, 20px) rotate(-10deg);
+  }
+}
+
+@keyframes fl-launch {
+  0% {
+    transform: translateY(40cqh);
+  }
+  100% {
+    transform: translateY(-60cqh);
+  }
+}
+
+@keyframes fl-bounce {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-120px);
+  }
+}
