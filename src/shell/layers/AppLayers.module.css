@@ -4,6 +4,8 @@
   right: 0;
   top: 0;
   overflow: hidden;
+  /* clip, unlike hidden, can't be scrolled by scrollIntoView/focus, so the screen never shifts. */
+  overflow: clip;
   transition:
     transform 0.34s var(--ease-phone),
     opacity 0.26s,
