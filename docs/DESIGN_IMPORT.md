@@ -44,8 +44,15 @@ listing one that doesn't exist fails the build.
 | `index.tsx`        | The app root: `export default memo(App)`, receiving `AppProps` (`phone`, `sb`, `intent`).       |
 | `<App>.module.css` | Styles, with the prototype's literal values. Keyframes keep the prototype's names (`ca-shake`). |
 | `engine.ts` etc.   | Logic with no React in it (rules, parsing, data). This is where unit tests go.                  |
+| `data/*.ts`        | Content as typed data: contacts, chats, posts, puzzles, tunes. Re-skin here.                    |
+| `components/`      | Screens and parts, once `index.tsx` gets big. Keep files reasonably small.                      |
 | `*.test.ts(x)`     | Logic tests, plus a few component tests through `renderApp()` from `src/test/renderApp.tsx`.    |
 | `icons.ts`         | The Material Symbols names the app uses.                                                        |
+
+Fonts are self-hosted, latin subset only, one file per family in
+`src/styles/fonts/`. An app imports the ones it uses
+(`import '@/styles/fonts/nunito.css'`) and sets `font-family` from the
+tokens (`var(--font-nunito)`), so a font only loads when its app opens.
 
 Mapping prototype idioms to code:
 
