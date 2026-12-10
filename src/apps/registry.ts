@@ -26,7 +26,7 @@ export const APPS: Record<AppId, AppMeta> = {
   hubbub: { name: 'Hubbub', nav: '#ffffff', tone: 'dark', bg: '#ffffff' },
   puzzles: { name: 'Puzzles', nav: '#f7f7f7', tone: 'dark', bg: '#f7f7f7' },
   littlelog: { name: 'Little Log', nav: '#ffffff', tone: 'dark', bg: '#ffffff' },
-  crew: { name: 'Crew', nav: '#f6f6f6', tone: 'light', bg: '#ffffff' },
+  crew: { name: 'Crew', nav: '#ffffff', tone: 'light', bg: '#ffffff' },
   clock: {
     name: 'Clock',
     nav: '#1e1f22',

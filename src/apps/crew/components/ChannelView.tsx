@@ -1,6 +1,7 @@
 import { memo, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '@/shell/Icon';
 import { useTimeouts } from '@/lib/timers';
+import { MEMBERS } from '../data/members';
 import { channelEntries, channelMeta, channelName, dmMember, isDivider } from '../model';
 import type { Channel, Message, MessageAnchor, MineMap } from '../types';
 import type { CrewActions } from '../useCrew';
@@ -15,6 +16,8 @@ interface Props {
   /** Message whose reaction picker is open. */
   picking: string | null;
   autoFocus: boolean;
+  muted: boolean;
+  status: string;
   highlight: MessageAnchor | null;
   sb: number;
   actions: CrewActions;
@@ -35,6 +38,7 @@ export const ChannelView = memo(function ChannelView(p: Props) {
   const focusTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const timers = useTimeouts();
   const member = dmMember(ch);
+  const faces = ch.memberIds.filter((id) => id !== 'me').slice(0, 4);
 
   const pin = useCallback(() => {
     const el = scrollRef.current;
@@ -92,29 +96,47 @@ export const ChannelView = memo(function ChannelView(p: Props) {
     <>
       <div className={styles.head} style={{ paddingTop: p.sb }}>
         <div className={styles.bar}>
-          <div className={styles.back} onClick={a.goBack} aria-label="Back">
-            <Icon name="arrow_back" size={28} />
-          </div>
-          <div
+          <button type="button" className={styles.back} onClick={a.goBack} aria-label="Back">
+            <Icon name="arrow_back" size={30} />
+          </button>
+          <button
+            type="button"
             className={styles.info}
             onClick={() => a.openSheet('info')}
             data-testid="crew-channel-info"
           >
-            {member ? (
-              <div className={styles.dmAv} style={{ background: member.bg }}>
-                {member.e}
-              </div>
-            ) : (
-              <span className={styles.hash}>#</span>
-            )}
-            <div className={styles.titles}>
-              <div className={styles.name}>{channelName(ch)}</div>
-              <div className={styles.meta}>
+            <span className={styles.tile} style={{ backgroundColor: ch.bg }} aria-hidden="true">
+              {ch.e}
+              {member && <span className={styles.presence} />}
+            </span>
+            <span className={styles.titles}>
+              <span className={styles.name}>
+                {ch.dm ? channelName(ch) : `# ${ch.id}`}
+                {p.muted && (
+                  <span className={styles.muted} aria-label="Muted">
+                    🔕
+                  </span>
+                )}
+              </span>
+              <span className={styles.meta}>
+                {!member && faces.length > 0 && (
+                  <span className={styles.faces} aria-hidden="true">
+                    {faces.map((id) => (
+                      <span
+                        key={id}
+                        className={styles.face}
+                        style={{ backgroundColor: MEMBERS[id].bg }}
+                      >
+                        {MEMBERS[id].e}
+                      </span>
+                    ))}
+                  </span>
+                )}
                 {channelMeta(ch)}
-                <Icon name="expand_more" size={18} />
-              </div>
-            </div>
-          </div>
+              </span>
+            </span>
+            <Icon name="expand_more" size={24} className={styles.chevron} />
+          </button>
         </div>
       </div>
       <div ref={scrollRef} className={styles.scroll} data-testid="crew-messages">
@@ -126,6 +148,7 @@ export const ChannelView = memo(function ChannelView(p: Props) {
               key={e.id}
               msg={e}
               mine={mine[e.id]}
+              status={e.who === 'me' ? p.status : undefined}
               picking={picking === e.id}
               fresh={!seen.has(e.id)}
               flash={highlight?.msg === e.id ? highlight.seq : undefined}

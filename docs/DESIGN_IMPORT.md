@@ -306,7 +306,7 @@ Mapping prototype idioms to code:
 ### Crew
 
 - **Star channel really stars.** The channel moves into Starred and is saved,
-  and the row then reads "Unstar channel". The prototype only showed a toast.
+  and its switch updates in place.
 - **Search finds DMs by name.** The prototype compared a lowercase query
   against "Bear", so DM names never matched. Search lists at most 50 matching
   messages.
@@ -324,10 +324,12 @@ Mapping prototype idioms to code:
   channels.
 - **An attachment sends right away and keeps your typed draft.**
 - **Saved:** sent messages (100 per channel), reactions, created channels,
-  starred, muted, collapsed sections and unread counts. Status emoji, drafts
-  and search stay in memory.
-- **The collapse arrow is `expand_more` turned over**; the npm icon set has no
-  `expand_less`.
+  starred, muted, collapsed sections, unread counts, Recent and status emoji.
+  Drafts and search stay in memory.
+- **Collapsing a section keeps its unread conversations visible.** Channel
+  and workspace tiles use pictures, and a workspace friend opens their DM.
+- **Create a channel from a picture or a typed name.** Created channels can
+  be left from their Info sheet. The typed-name keyboard opens on demand.
 - **Replies run independently in each conversation.** A new send replaces
   the pending reaction and reply for that conversation. Sent messages have
   local-day dividers, and old messages keep their first observed date.

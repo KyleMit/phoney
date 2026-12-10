@@ -1,0 +1,162 @@
+.layer {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+}
+
+.scrim {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: rgb(0 0 0 / 45%);
+  opacity: var(--sheet-opacity, 1);
+  animation: cr-fade-in 300ms cubic-bezier(0.2, 0.9, 0.25, 1) both;
+}
+
+.panel {
+  position: absolute;
+  inset: auto 0 0;
+  max-height: 78%;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 22px 22px 0 0;
+  padding: 12px 0 20px;
+  background: #fff;
+  outline: none;
+  transform: translateY(var(--sheet-offset, 0px));
+  animation: cr-sheet-in 300ms cubic-bezier(0.2, 0.9, 0.25, 1) both;
+}
+
+.handleArea {
+  display: grid;
+  flex: none;
+  height: 28px;
+  margin-top: -12px;
+  place-items: center;
+  touch-action: none;
+}
+
+.handle {
+  width: 40px;
+  height: 4px;
+  border-radius: 2px;
+  background: #d6d6d6;
+}
+
+.title {
+  flex: none;
+  margin: 0;
+  padding: 0 20px 10px;
+  font-size: 21px;
+  font-weight: 900;
+  touch-action: none;
+}
+
+.scroller {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: none;
+}
+
+.scroller[data-pan='scroll'],
+.scroller[data-pan='top'] {
+  touch-action: pan-y;
+}
+
+.scroller[data-pan='top'] {
+  /* The list can scroll on an upward finger movement. A downward pull is for the sheet. */
+  touch-action: pan-down;
+}
+
+.content {
+  display: flow-root;
+}
+
+.layer[data-drag] .panel,
+.layer[data-drag] .scrim {
+  animation: none;
+}
+
+.layer[data-drag='spring'] .panel {
+  transition: transform 250ms cubic-bezier(0.2, 0.9, 0.25, 1);
+}
+
+.layer[data-drag='spring'] .scrim {
+  transition: opacity 250ms cubic-bezier(0.2, 0.9, 0.25, 1);
+}
+
+.layer[data-closing] .panel {
+  transition: none;
+  animation: cr-sheet-out 200ms cubic-bezier(0.45, 0, 0.85, 0.55) both;
+}
+
+.layer[data-closing] .scrim {
+  transition: none;
+  animation: cr-fade-out 200ms cubic-bezier(0.45, 0, 0.85, 0.55) both;
+}
+
+@keyframes cr-sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes cr-sheet-out {
+  from {
+    transform: var(--sheet-close-transform, translateY(0));
+  }
+  to {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes cr-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes cr-fade-out {
+  from {
+    opacity: var(--sheet-close-opacity, 1);
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel,
+  .scrim {
+    animation: cr-fade-in 150ms ease both;
+  }
+
+  .panel {
+    transform: none;
+  }
+
+  .layer[data-drag='spring'] .panel {
+    transition: none;
+  }
+
+  .layer[data-drag='spring'] .scrim {
+    transition: opacity 150ms ease;
+  }
+
+  .layer[data-closing] .panel,
+  .layer[data-closing] .scrim {
+    animation: cr-fade-out 150ms ease both;
+  }
+}

@@ -12,14 +12,15 @@ interface Props {
   setQ(q: string): void;
   dir: Directory;
   sent: SentMap;
+  recent: readonly string[];
   onOpen(id: string): void;
 }
 
 /** Search: recent channels, or channels and messages matching the query. */
-export const SearchTab = memo(function SearchTab({ q, setQ, dir, sent, onOpen }: Props) {
+export const SearchTab = memo(function SearchTab({ q, setQ, dir, sent, recent, onOpen }: Props) {
   const phone = usePhone();
   const [focus, setFocus] = useState(false);
-  const results = useMemo(() => searchResults(q, dir, sent), [q, dir, sent]);
+  const results = useMemo(() => searchResults(q, dir, sent, recent), [q, dir, sent, recent]);
 
   const startSearch = () => {
     // Open first: replacing another field's keyboard fires that field's onClose.

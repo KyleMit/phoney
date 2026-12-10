@@ -1,7 +1,7 @@
 import type { IconName } from '@/shell/iconNames';
 import type { QuickLabel, SheetId } from '../types';
 
-export const WORKSPACE = { name: 'toybox', initials: 'TB', domain: 'toybox.crew', e: '🧸' };
+export const WORKSPACE = { name: 'toybox', e: '🧸' };
 
 /** "Set a status" choices (prototype `STATUSES`); the first is the default. */
 export const STATUSES: readonly { e: string; label: string }[] = [
@@ -9,7 +9,7 @@ export const STATUSES: readonly { e: string; label: string }[] = [
   { e: '🍪', label: 'Snack break' },
   { e: '😴', label: 'Napping' },
   { e: '🎨', label: 'Making art' },
-  { e: '🚀', label: 'On an adventure' },
+  { e: '🚀', label: 'Adventure' },
 ];
 
 /** The cards along the top of Home; each opens a sheet of the same name. */

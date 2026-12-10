@@ -4,7 +4,6 @@ import { useAppVisible, useBackHandler, useIntent, useStatusTone } from '@/shell
 import { useTimeouts } from '@/lib/timers';
 import { usePersistentState } from '@/lib/usePersistentState';
 import { SEED_CHANNELS } from './data/channels';
-import { STATUSES } from './data/workspace';
 import {
   addReaction,
   appendSent,
@@ -22,15 +21,32 @@ import { REACT_MS, REPLY_MS, planReply, replyNotice } from './replies';
 import {
   addedStore,
   mutedStore,
+  recentStore,
   reactionsStore,
   sectionsStore,
   sentStore,
   starredStore,
+  statusStore,
   unreadStore,
 } from './store';
-import type { CrewIntent, LinkCard, MessageAnchor, SectionKey, SheetId, Tab } from './types';
+import type {
+  Channel,
+  CrewIntent,
+  LinkCard,
+  MessageAnchor,
+  SectionKey,
+  SheetId,
+  Tab,
+} from './types';
 
 type Timer = ReturnType<typeof setTimeout>;
+
+interface OpenSheet {
+  id: SheetId;
+  seq: number;
+  channel: string | null;
+  closing: boolean;
+}
 
 /**
  * All of Crew's state and actions (prototype `Component`): which screen and
@@ -44,12 +60,15 @@ export function useCrew(phone: PhoneServices, intent: Intent<CrewIntent> | undef
   const visible = useAppVisible();
   const [tab, setTabState] = useState<Tab>('home');
   const [chan, setChan] = useState<string | null>(null);
-  const [sheet, setSheet] = useState<SheetId | null>(null);
+  const [sheet, setSheet] = useState<OpenSheet | null>(null);
+  const sheetSeq = useRef(0);
+  const statusTimer = useRef<Timer | undefined>(undefined);
   const [picking, setPicking] = useState<string | null>(null);
   /** Focus the composer when the channel opens ("New message to…"). */
   const [autoFocus, setAutoFocus] = useState(false);
   const [q, setQ] = useState('');
-  const [status, setStatusE] = useState(STATUSES[0]!.e);
+  const [status, setStatusE] = usePersistentState(statusStore);
+  const [recent, setRecent] = usePersistentState(recentStore);
   const [notif, setNotif] = useState(true);
   const [unread, setUnread] = usePersistentState(unreadStore);
   const [highlight, setHighlight] = useState<MessageAnchor | null>(null);
@@ -63,15 +82,25 @@ export function useCrew(phone: PhoneServices, intent: Intent<CrewIntent> | undef
   const dir = useMemo(() => buildDirectory(SEED_CHANNELS, added), [added]);
 
   // Latest state, for actions (which are created once) and for timeouts.
-  const live = useRef({ chan, dir, mine, muted, notif, starred });
+  const live = useRef({ chan, dir, mine, muted, notif });
   useEffect(() => {
-    live.current = { chan, dir, mine, muted, notif, starred };
+    live.current = { chan, dir, mine, muted, notif };
   });
   const pending = useRef(new Map<string, { react: Timer; reply: Timer }>());
 
   const actions = useMemo(() => {
     const viewing = (cid: string) => live.current.chan === cid && phone.isActive('crew');
     const read = (id: string) => setUnread((u) => markRead(u, id));
+    const fadeSheet = () => {
+      timers.clear(statusTimer.current);
+      setSheet((current) =>
+        current && !current.closing ? { ...current, closing: true } : current,
+      );
+    };
+    const revealSheet = (id: SheetId) => {
+      timers.clear(statusTimer.current);
+      setSheet({ id, seq: ++sheetSeq.current, channel: live.current.chan, closing: false });
+    };
 
     /** Opens a channel without a sound (notifications, intents). */
     const show = (id: string, focus = false, msg?: string) => {
@@ -79,8 +108,9 @@ export function useCrew(phone: PhoneServices, intent: Intent<CrewIntent> | undef
       phone.closeKeyboard();
       live.current.chan = id;
       read(id);
+      setRecent((ids) => [id, ...ids.filter((entry) => entry !== id)].slice(0, 6));
       setChan(id);
-      setSheet(null);
+      fadeSheet();
       setPicking(null);
       setAutoFocus(focus);
       setHighlight(msg ? { chan: id, msg, seq: ++anchorSeq.current } : null);
@@ -109,7 +139,7 @@ export function useCrew(phone: PhoneServices, intent: Intent<CrewIntent> | undef
     };
     const closeSheet = () => {
       phone.closeKeyboard();
-      setSheet(null);
+      fadeSheet();
     };
 
     /** Posts the user's message; a reaction and then a reply follow. */
@@ -159,6 +189,9 @@ export function useCrew(phone: PhoneServices, intent: Intent<CrewIntent> | undef
       leave,
       setTab,
       closeSheet,
+      finishSheet(seq: number) {
+        setSheet((current) => (current?.closing && current.seq === seq ? null : current));
+      },
       send,
       goBack() {
         phone.sound('nav');
@@ -171,10 +204,10 @@ export function useCrew(phone: PhoneServices, intent: Intent<CrewIntent> | undef
       openSheet(id: SheetId) {
         phone.sound('tap');
         phone.closeKeyboard();
-        setSheet(id);
+        revealSheet(id);
       },
       sendAttachment(text: string) {
-        setSheet(null);
+        fadeSheet();
         if (live.current.chan) send(live.current.chan, text);
       },
       react(mid: string, e: string) {
@@ -200,7 +233,7 @@ export function useCrew(phone: PhoneServices, intent: Intent<CrewIntent> | undef
         phone.sound('tap');
         setOpen((o) => ({ ...o, [k]: !o[k] }));
       },
-      createChannel(typed: string) {
+      createChannel(typed: string, look?: Pick<Channel, 'e' | 'bg'>) {
         const name = channelSlug(typed);
         if (!name) {
           phone.sound('error');
@@ -209,42 +242,72 @@ export function useCrew(phone: PhoneServices, intent: Intent<CrewIntent> | undef
         }
         phone.closeKeyboard();
         if (live.current.dir.byId[name]) {
+          phone.toast(`#${name} is already here`);
           openChan(name);
           return;
         }
-        setAdded((a) => [...a, { id: name, created: fmtTime(new Date()) }]);
+        const now = new Date();
+        setAdded((a) =>
+          a.some((channel) => channel.id === name)
+            ? a
+            : [...a, { id: name, created: fmtTime(now), createdAt: now.getTime(), ...look }],
+        );
         phone.sound('success');
         phone.toast(`Created #${name} 🎉`);
-        setSheet(null);
-        timers.set(() => openChan(name), 50);
+        fadeSheet();
+        timers.set(() => show(name), 50);
       },
       setStatus(s: { e: string; label: string }) {
         phone.sound('pop');
-        phone.toast(`Status: ${s.e} ${s.label}`);
         setStatusE(s.e);
-        setSheet(null);
+        timers.clear(statusTimer.current);
+        statusTimer.current = timers.set(fadeSheet, 250);
       },
       toggleMute(cid: string) {
         phone.sound('toggle');
         setMuted((l) => toggleId(l, cid));
-        setSheet(null);
       },
       toggleStar(cid: string) {
-        const was = live.current.starred.includes(cid);
-        phone.sound('pop');
-        phone.toast(was ? 'Unstarred' : 'Starred ⭐');
+        phone.sound('toggle');
         setStarred((l) => toggleId(l, cid));
-        setSheet(null);
+      },
+      leaveChannel(cid: string) {
+        if (!live.current.dir.byId[cid]?.custom) return;
+        const previous = pending.current.get(cid);
+        timers.clear(previous?.react);
+        timers.clear(previous?.reply);
+        pending.current.delete(cid);
+        setAdded((list) => list.filter((channel) => channel.id !== cid));
+        setStarred((list) => list.filter((id) => id !== cid));
+        setMuted((list) => list.filter((id) => id !== cid));
+        setRecent((list) => list.filter((id) => id !== cid));
+        read(cid);
+        setTab('home');
+        closeSheet();
+        leave();
+        phone.sound('nav');
       },
       toggleNotif() {
         phone.sound('toggle');
         setNotif((n) => !n);
       },
     };
-  }, [phone, timers, setSent, setMine, setAdded, setStarred, setMuted, setOpen, setUnread]);
+  }, [
+    phone,
+    timers,
+    setSent,
+    setMine,
+    setAdded,
+    setStarred,
+    setMuted,
+    setOpen,
+    setUnread,
+    setRecent,
+    setStatusE,
+  ]);
 
   useBackHandler('crew', () => {
-    if (sheet) actions.closeSheet();
+    if (sheet && !sheet.closing) actions.closeSheet();
     else if (picking) setPicking(null);
     else if (chan) actions.leave();
     else if (tab !== 'home') actions.setTab('home');
@@ -278,6 +341,7 @@ export function useCrew(phone: PhoneServices, intent: Intent<CrewIntent> | undef
     q,
     setQ,
     status,
+    recent,
     notif,
     unread,
     sent,

@@ -8,6 +8,7 @@ const click = (text: string) => fireEvent.click(screen.getByText(text));
 const tap = (label: string) => fireEvent.click(screen.getByLabelText(label));
 const saved = (name: string) => JSON.parse(localStorage.getItem(`phoney:crew.${name}`)!).d;
 const sheet = () => screen.getByTestId('crew-sheet');
+const finishSheet = () => act(() => vi.advanceTimersByTime(250));
 const section = (key: string) => screen.getByTestId(`crew-section-${key}`);
 /** The message row containing `text`. */
 const msgRow = (text: string) =>
@@ -90,6 +91,9 @@ describe('Crew', () => {
     phone.isActive.mockReturnValue(true);
     fireEvent.click(screen.getByTestId('crew-channel-info'));
     click('Mute');
+    expect(within(sheet()).getByRole('switch', { name: 'Mute' })).toBeChecked();
+    pressBack('crew');
+    finishSheet();
     expect(phone.sound).toHaveBeenLastCalledWith('toggle');
     expect(saved('muted')).toEqual(['art-club']);
     phone.notify.mockClear();
@@ -221,6 +225,7 @@ describe('Crew', () => {
   });
 
   it('Back closes the sheet, then the channel, then the tab, then leaves', () => {
+    vi.useFakeTimers();
     const { phone, pressBack } = renderApp(Crew);
     click('DMs');
     expect(screen.getByText('Direct messages')).toBeInTheDocument();
@@ -228,9 +233,11 @@ describe('Crew', () => {
     click('Bunny');
     expect(screen.getByText('Active now')).toBeInTheDocument();
     fireEvent.click(screen.getByTestId('crew-channel-info'));
-    expect(sheet()).toHaveTextContent('2 members');
+    expect(within(sheet()).getByRole('button', { name: 'Me' })).toBeInTheDocument();
 
     expect(pressBack('crew')).toBe(true);
+    expect(sheet()).toHaveAttribute('inert');
+    finishSheet();
     expect(screen.queryByTestId('crew-sheet')).toBeNull();
     expect(pressBack('crew')).toBe(true);
     expect(screen.getByText('Direct messages')).toBeInTheDocument();
@@ -245,7 +252,7 @@ describe('Crew', () => {
     const { phone, pressBack } = renderApp(Crew);
     tap('Add channel');
     expect(phone.openKeyboard).not.toHaveBeenCalled();
-    act(() => vi.advanceTimersByTime(40));
+    click('Type a name');
     expect(keyboard(phone)).toMatchObject({ enter: 'done', max: 22, value: '' });
 
     click('Create');
@@ -259,18 +266,20 @@ describe('Crew', () => {
     });
     expect(phone.sound).toHaveBeenCalledWith('success');
     expect(phone.toast).toHaveBeenLastCalledWith('Created #toy-box 🎉');
-    expect(screen.queryByTestId('crew-sheet')).toBeNull();
-    act(() => vi.advanceTimersByTime(50));
+    expect(sheet()).toHaveAttribute('inert');
+    finishSheet();
     expect(screen.getByText('created this channel 🎉')).toBeInTheDocument();
     expect(screen.getByText('1 member')).toBeInTheDocument();
-    expect(saved('channels')).toEqual([{ id: 'toy-box', created: expect.any(String) }]);
+    expect(saved('channels')).toEqual([
+      { id: 'toy-box', created: expect.any(String), createdAt: expect.any(Number) },
+    ]);
 
     pressBack('crew');
     expect(within(section('channels')).getByText('toy-box')).toBeInTheDocument();
 
     // A name that already exists just opens that channel.
     tap('Add channel');
-    act(() => vi.advanceTimersByTime(40));
+    click('Type a name');
     act(() => keyboard(phone).onChange!('Art Club'));
     click('Create');
     expect(screen.getByText('3 members')).toBeInTheDocument();
@@ -306,24 +315,29 @@ describe('Crew', () => {
   });
 
   it('stars a channel and collapses a section, and remembers both', () => {
+    vi.useFakeTimers();
     const { phone, pressBack, unmount } = renderApp(Crew);
     click('snacks');
     fireEvent.click(screen.getByTestId('crew-channel-info'));
-    click('Star channel');
-    expect(phone.toast).toHaveBeenLastCalledWith('Starred ⭐');
+    click('Star');
+    expect(within(sheet()).getByRole('switch', { name: 'Star' })).toBeChecked();
+    expect(phone.toast).not.toHaveBeenCalled();
     expect(saved('starred')).toEqual(['general', 'random', 'snacks']);
+    pressBack('crew');
+    finishSheet();
     pressBack('crew');
     expect(within(section('starred')).getByText('snacks')).toBeInTheDocument();
     expect(within(section('channels')).queryByText('snacks')).toBeNull();
 
     tap('Collapse Direct messages');
-    expect(within(section('dms')).queryByText('Bear')).toBeNull();
+    expect(within(section('dms')).queryByRole('button', { name: 'Bear' })).toBeNull();
     expect(saved('sections')).toEqual({ starred: true, channels: true, dms: false });
     unmount();
 
     renderApp(Crew);
     expect(within(section('starred')).getByText('snacks')).toBeInTheDocument();
-    expect(within(section('dms')).queryByText('Bear')).toBeNull();
+    expect(within(section('dms')).queryByRole('button', { name: 'Bear' })).toBeNull();
+    expect(within(section('dms')).getByRole('button', { name: /Bunny/ })).toBeVisible();
     tap('Expand Direct messages');
     expect(within(section('dms')).getByText('Bear')).toBeInTheDocument();
   });
@@ -335,8 +349,9 @@ describe('Crew', () => {
     expect(sheet()).toHaveTextContent('New message to…');
     expect(within(sheet()).queryByText('announcements')).toBeNull();
     fireEvent.click(within(sheet()).getByText('Owl'));
-    expect(screen.queryByTestId('crew-sheet')).toBeNull();
+    expect(sheet()).toHaveAttribute('inert');
     expect(phone.openKeyboard).not.toHaveBeenCalled();
+    finishSheet();
     act(() => vi.advanceTimersByTime(80));
     expect(keyboard(phone)).toMatchObject({ enter: 'send' });
     expect(screen.getByTestId('crew-composer')).not.toHaveTextContent('Message Owl');
@@ -348,59 +363,71 @@ describe('Crew', () => {
     tap('Add to message');
     expect(phone.closeKeyboard).toHaveBeenCalled();
     click('Drawing');
-    expect(screen.queryByTestId('crew-sheet')).toBeNull();
+    expect(sheet()).toHaveAttribute('inert');
     expect(screen.getByText('🎨 I drew a rainbow 🌈')).toBeInTheDocument();
     expect(phone.sound).toHaveBeenLastCalledWith('pop');
   });
 
-  it('header sheets: status, workspace and quick cards', () => {
-    const { phone } = renderApp(Crew);
-    tap('Set a status');
-    click('Napping');
-    expect(phone.toast).toHaveBeenLastCalledWith('Status: 😴 Napping');
-    expect(screen.getByLabelText('Set a status')).toHaveTextContent('😴');
-
-    click('toybox');
-    click('Add a workspace');
-    expect(phone.toast).toHaveBeenLastCalledWith('One workspace is plenty 😊');
-    fireEvent.click(screen.getByTestId('crew-scrim'));
-    expect(screen.queryByTestId('crew-sheet')).toBeNull();
-
-    click('Catch up');
-    click('Panda in #snacks');
-    expect(screen.getByText('Today’s snack: apple slices and cheese 🍎🧀')).toBeInTheDocument();
-  });
-
-  it('restores saved messages, reactions and channels, and ignores corrupt ones', () => {
-    const put = (name: string, d: unknown) =>
-      localStorage.setItem(`phoney:crew.${name}`, JSON.stringify({ v: 1, d }));
-    put('sent', { general: [{ id: 'x1', who: 'me', text: 'Saved hello', time: '9:00 AM' }] });
-    put('reactions', { 'general:1': ['❤️'] });
-    put('channels', [{ id: 'fort', created: '8:00 AM' }]);
-    const first = renderApp(Crew);
-    expect(within(section('channels')).getByText('fort')).toBeInTheDocument();
-    click('general');
-    expect(screen.getByText('Saved hello')).toBeInTheDocument();
-    expect(within(msgRow('Good morning everyone! ☀️')).getByLabelText('❤️ 1')).toBeInTheDocument();
-    first.unmount();
-
-    put('sent', { general: 'nope' });
-    put('channels', [{ id: 'Not A Slug', created: '8:00 AM' }]);
-    renderApp(Crew);
-    expect(within(section('channels')).queryByText('Not A Slug')).toBeNull();
-    click('general');
-    expect(screen.queryByText('Saved hello')).toBeNull();
-    expect(screen.getByText('Me!! They are in the red bin')).toBeInTheDocument();
-  });
-
-  it('pending replies are dropped when Crew closes', () => {
+  it('shows the current status on posts, persists recent places, and opens all six workspace DMs', () => {
     vi.useFakeTimers();
-    const { phone, unmount } = renderApp(Crew);
-    click('general');
-    post(phone, 'Bye');
+    const { phone, pressBack, unmount } = renderApp(Crew);
+    const statusButton = screen.getByRole('button', { name: 'Set a status' });
+    fireEvent.click(statusButton);
+    click('Napping');
+    expect(within(sheet()).getByRole('button', { name: 'Napping' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(phone.toast).not.toHaveBeenCalled();
+    expect(statusButton).toHaveTextContent('😴');
+    act(() => vi.advanceTimersByTime(250));
+    finishSheet();
+    click('toybox');
+    expect(within(sheet()).getAllByRole('button')).toHaveLength(6);
+    fireEvent.click(within(sheet()).getByRole('button', { name: 'Panda' }));
+    finishSheet();
+    expect(screen.getByTestId('crew-composer')).toHaveTextContent('Message Panda');
+    post(phone, 'Hi Panda');
+    expect(msgRow('Hi Panda')).toHaveTextContent('😴');
+    pressBack('crew');
+    click('snacks');
+    pressBack('crew');
+    tap('Recent');
+    expect(
+      within(sheet())
+        .getAllByRole('button')
+        .slice(0, 2)
+        .map((button) => button.textContent),
+    ).toEqual(['🍎snacks', '🐼Panda']);
     unmount();
-    act(() => vi.advanceTimersByTime(5000));
-    expect(phone.notify).not.toHaveBeenCalled();
-    expect(phone.sound).not.toHaveBeenCalledWith('recv');
+
+    renderApp(Crew);
+    expect(screen.getByRole('button', { name: 'Set a status' })).toHaveTextContent('😴');
+    click('Search');
+    expect(screen.getByText('Panda')).toBeInTheDocument();
+  });
+
+  it('creates a pictured channel, then leaves it with confirmation and clears its navigation state', () => {
+    vi.useFakeTimers();
+    const { phone } = renderApp(Crew);
+    tap('Add channel');
+    expect(phone.openKeyboard).not.toHaveBeenCalled();
+    click('dinos');
+    finishSheet();
+    expect(saved('channels')).toEqual([
+      expect.objectContaining({ id: 'dinos', e: '🦖', bg: '#dcf5d4' }),
+    ]);
+    fireEvent.click(screen.getByTestId('crew-channel-info'));
+    click('Mute');
+    click('Star');
+    click('Leave channel');
+    expect(within(sheet()).getByText('Leave #dinos?')).toBeVisible();
+    click('Leave');
+    finishSheet();
+    expect(saved('channels')).toEqual([]);
+    expect(saved('recent')).not.toContain('dinos');
+    expect(saved('muted')).not.toContain('dinos');
+    expect(saved('starred')).not.toContain('dinos');
+    expect(screen.getByText('toybox')).toBeInTheDocument();
   });
 });

@@ -116,7 +116,8 @@ describe('homeSections', () => {
       'Froggy',
       'Panda',
     ]);
-    expect(dms!.items[0]!.member?.e).toBe('🐻');
+    expect(channels!.items[0]).toMatchObject({ e: '📣', bg: '#ffe3d3' });
+    expect(dms!.items[0]!.e).toBe('🐻');
   });
 
   it('moves starred channels and DMs into Starred, in starring order', () => {
@@ -140,6 +141,19 @@ describe('homeSections', () => {
       'dm-panda',
     ]);
     expect(dms!.open).toBe(false);
+  });
+
+  it('omits empty Starred and leaves only unread rows visible when collapsed', () => {
+    const sections = homeSections(
+      dir,
+      ['gone'],
+      { starred: false, channels: false, dms: false },
+      { 'art-club': 2, 'dm-bunny': 1, snacks: 1 },
+    );
+    expect(sections.map((s) => s.key)).toEqual(['channels', 'dms']);
+    expect(
+      sections.map((s) => s.items.filter((item) => item.visible).map((item) => item.id)),
+    ).toEqual([['art-club', 'snacks'], ['dm-bunny']]);
   });
 });
 
@@ -247,15 +261,17 @@ describe('unread', () => {
   });
 
   it('builds the DMs tab from the last message', () => {
-    const sent = { 'dm-owl': [msg('a', 'Night night')] };
-    const rows = dmRows(dir, sent, { 'dm-bunny': 1 });
+    const now = new Date(2026, 11, 10, 14);
+    const sent = { 'dm-owl': [newMessage('me', 'Night night', new Date(2026, 11, 10, 13))] };
+    const rows = dmRows(dir, sent, { 'dm-bunny': 2 }, now);
     expect(rows.map((r) => [r.member.name, r.sub, r.time, r.unread])).toEqual([
-      ['Bear', 'Want to build a block tower later? 🧱', '9:12 AM', false],
-      ['Bunny', 'I saved you a carrot 🥕', '10:20 AM', true],
-      ['Owl', 'You: Night night', '9:00 AM', false],
-      ['Fox', '', '', false],
-      ['Froggy', '', '', false],
-      ['Panda', '', '', false],
+      ['Owl', 'You: Night night', '1:00 PM', 0],
+      ['Bunny', 'I saved you a carrot 🥕', '10:20 AM', 2],
+      ['Bear', 'Want to build a block tower later? 🧱', '9:12 AM', 0],
+      ['Fox', '👋 Say hi', '', 0],
+      ['Froggy', '👋 Say hi', '', 0],
+      ['Panda', '👋 Say hi', '', 0],
     ]);
+    expect(dmRows(dir, {}, {}, now).find((r) => r.id === 'dm-owl')?.time).toBe('Yesterday');
   });
 });

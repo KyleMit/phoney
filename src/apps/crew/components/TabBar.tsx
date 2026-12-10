@@ -12,21 +12,36 @@ const TAB_ITEMS: readonly { k: Tab; icon: IconName; label: string }[] = [
   { k: 'more', icon: 'more_horiz', label: 'More' },
 ];
 
-export const TabBar = memo(function TabBar({ tab, onTab }: { tab: Tab; onTab(t: Tab): void }) {
+export const TabBar = memo(function TabBar({
+  tab,
+  dmUnread,
+  onTab,
+}: {
+  tab: Tab;
+  dmUnread: number;
+  onTab(t: Tab): void;
+}) {
   return (
-    <div className={styles.tabs}>
+    <nav className={styles.tabs} aria-label="Crew tabs">
       {TAB_ITEMS.map((t) => (
-        <div
+        <button
+          type="button"
+          aria-current={t.k === tab ? 'page' : undefined}
           key={t.k}
           className={t.k === tab ? `${styles.tab} ${styles.tabOn}` : styles.tab}
           onClick={() => onTab(t.k)}
         >
           <div className={styles.tabPill}>
-            <Icon name={t.icon} size={27} fill={t.k === tab} />
+            <Icon name={t.icon} size={28} fill={t.k === tab} />
+            {t.k === 'dms' && dmUnread > 0 && (
+              <span className={styles.tabBadge} aria-label={`${dmUnread} unread`}>
+                {dmUnread}
+              </span>
+            )}
           </div>
           <span className={styles.tabLabel}>{t.label}</span>
-        </div>
+        </button>
       ))}
-    </div>
+    </nav>
   );
 });
