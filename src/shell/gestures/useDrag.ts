@@ -109,8 +109,8 @@ export function useDrag<T extends HTMLElement = HTMLElement>(opts: DragOptions<T
   const onPointerDown = (e: ReactPointerEvent<T>) => {
     const { axis, scale, slop = 10, longPressMs, shouldStart } = latest.current;
     if (active.current || cancelledStarts.has(e.nativeEvent) || e.isPrimary === false) return;
-    if (e.button !== 0 || shouldStart?.(e) === false) return;
     blockedClick.current = null;
+    if (e.button !== 0 || shouldStart?.(e) === false) return;
 
     const id = e.pointerId;
     // Capturing on the surface would retarget a click away from its nested control.

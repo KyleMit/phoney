@@ -123,6 +123,21 @@ describe('useDrag', () => {
     expect(onEnd).not.toHaveBeenCalled();
   });
 
+  it('allows a later click when its press opts out after a cancellation', () => {
+    const shouldStart = vi.fn().mockReturnValueOnce(true).mockReturnValueOnce(false);
+    const onClick = vi.fn();
+    render(<Probe axis="both" scale={1} shouldStart={shouldStart} onClick={onClick} />);
+    const icon = screen.getByText('Icon');
+
+    pointer(icon, 'pointerdown', { pointerType: 'mouse' });
+    pointer(icon, 'pointercancel', { pointerType: 'mouse' });
+    pointer(icon, 'pointerdown', { pointerType: 'mouse' });
+    pointer(icon, 'pointerup', { pointerType: 'mouse' });
+    pointer(icon, 'click', { pointerType: 'mouse', detail: 1 });
+
+    expect(onClick).toHaveBeenCalledOnce();
+  });
+
   it('distinguishes holding within slop from moving before the hold', () => {
     vi.useFakeTimers();
     const onLongPress = vi.fn();
