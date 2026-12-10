@@ -1,4 +1,4 @@
-import { memo } from 'react';
+import { memo, useRef, type CSSProperties } from 'react';
 import { MEMBERS } from '../data/members';
 import type { LinkCard, MemberId, Message, ReactionEffect } from '../types';
 import { ReactionPills } from './ReactionPills';
@@ -17,7 +17,7 @@ interface Props {
   status?: string;
   onReact(mid: string, e: string): void;
   onPick(mid: string): void;
-  onCard(card: LinkCard): void;
+  onCard(mid: string, source?: HTMLElement): void;
 }
 
 /** One message. Memoized: typing, or a reaction elsewhere, doesn't re-render it. */
@@ -53,7 +53,23 @@ export const MessageRow = memo(function MessageRow(p: Props) {
             {m.text}
           </button>
         )}
-        {m.card && <MessageCard card={m.card} onOpen={p.onCard} />}
+        {m.sticker && (
+          <button
+            type="button"
+            className={styles.sticker}
+            style={
+              {
+                backgroundColor: m.sticker.bg ?? '#dcf5d4',
+                '--sticker-animation': m.sticker.anim,
+              } as CSSProperties
+            }
+            aria-label={`${m.sticker.emoji} Sticker`}
+            onClick={() => p.onPick(m.id)}
+          >
+            {m.sticker.emoji}
+          </button>
+        )}
+        {m.card && <MessageCard card={m.card} onOpen={(source) => p.onCard(m.id, source)} />}
         <ReactionPills
           message={m}
           mine={p.mine}
@@ -75,14 +91,15 @@ function MessageAvatar({ who }: { who: MemberId }) {
   );
 }
 
-function MessageCard({ card, onOpen }: { card: LinkCard; onOpen(card: LinkCard): void }) {
+function MessageCard({ card, onOpen }: { card: LinkCard; onOpen(source?: HTMLElement): void }) {
+  const art = useRef<HTMLSpanElement>(null);
   return (
-    <button type="button" className={styles.card} onClick={() => onOpen(card)}>
+    <button type="button" className={styles.card} onClick={() => onOpen(art.current ?? undefined)}>
       <span className={styles.cardHead}>
         <span className={styles.cardTitle}>{card.title}</span>
         <span className={styles.cardSrc}>{card.src}</span>
       </span>
-      <span className={styles.cardArt} style={{ background: card.bg }} aria-hidden="true">
+      <span ref={art} className={styles.cardArt} style={{ background: card.bg }} aria-hidden="true">
         {card.e}
       </span>
     </button>

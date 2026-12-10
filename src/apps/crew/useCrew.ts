@@ -1,8 +1,10 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { Intent, PhoneServices } from '@/shell/phone/types';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import type { Intent, PhoneServices, RichAction } from '@/shell/phone/types';
 import { useAppVisible, useBackHandler, useIntent, useStatusTone } from '@/shell/phone/context';
 import { useInterval, useTimeouts } from '@/lib/timers';
 import { usePersistentState } from '@/lib/usePersistentState';
+import { pick } from '@/lib/random';
+import { ATTACHMENTS } from './data/attachments';
 import { SEED_CHANNELS } from './data/channels';
 import {
   addReaction,
@@ -15,7 +17,9 @@ import {
   hasMine,
   markRead,
   messagePreview,
+  type MessageLocation,
   newMessage,
+  pictureMessages,
   reactionChips,
   savedMessages,
   sentMessages,
@@ -27,8 +31,10 @@ import {
   activityStore,
   addedStore,
   doneStore,
+  isSticker,
   MAX_ACTIVITY,
   mutedStore,
+  notificationsStore,
   recentStore,
   reactionsStore,
   savedStore,
@@ -42,9 +48,10 @@ import type {
   ActivityItem,
   Channel,
   CrewIntent,
-  LinkCard,
+  Message,
   MemberId,
   ReactionEffect,
+  PictureSource,
   MessageAnchor,
   SectionKey,
   SheetId,
@@ -59,6 +66,13 @@ interface OpenSheet {
   channel: Channel | undefined;
   closing: boolean;
   message?: string;
+}
+
+interface Picture {
+  entry: MessageLocation;
+  source?: PictureSource;
+  seq: number;
+  closing: boolean;
 }
 
 function markActivitySeen(items: readonly ActivityItem[], exposed: ReadonlySet<string>) {
@@ -78,6 +92,16 @@ export function useCrew(phone: PhoneServices, intent: Intent<CrewIntent> | undef
   const [tab, setTabState] = useState<Tab>('home');
   const [chan, setChan] = useState<string | null>(null);
   const [sheet, setSheet] = useState<OpenSheet | null>(null);
+  const [filesOpen, setFilesOpen] = useState(false);
+  const filesTrigger = useRef<HTMLButtonElement | null>(null);
+  useLayoutEffect(() => {
+    if (filesOpen || !filesTrigger.current) return;
+    const trigger = filesTrigger.current;
+    filesTrigger.current = null;
+    if (trigger.isConnected) trigger.focus({ preventScroll: true });
+  }, [filesOpen]);
+  const [picture, setPicture] = useState<Picture | null>(null);
+  const pictureSeq = useRef(0);
   const sheetSeq = useRef(0);
   const statusTimer = useRef<Timer | undefined>(undefined);
   const [typing, setTyping] = useState<Readonly<Record<string, MemberId>>>({});
@@ -94,7 +118,7 @@ export function useCrew(phone: PhoneServices, intent: Intent<CrewIntent> | undef
   const [done, setDone] = usePersistentState(doneStore);
   const [saved, setSaved] = usePersistentState(savedStore);
   const [activity, setActivity] = usePersistentState(activityStore);
-  const [notif, setNotif] = useState(true);
+  const [notif, setNotif] = usePersistentState(notificationsStore);
   const [unread, setUnread] = usePersistentState(unreadStore);
   const [highlight, setHighlight] = useState<MessageAnchor | null>(null);
   const anchorSeq = useRef(0);
@@ -113,6 +137,7 @@ export function useCrew(phone: PhoneServices, intent: Intent<CrewIntent> | undef
       }),
     [activity, dir, sent],
   );
+  const files = useMemo(() => pictureMessages(dir, sent), [dir, sent]);
   const savedItems = useMemo(() => savedMessages(dir, sent, saved), [dir, sent, saved]);
 
   // Latest state, for actions (which are created once) and for timeouts.
@@ -183,6 +208,8 @@ export function useCrew(phone: PhoneServices, intent: Intent<CrewIntent> | undef
       if (!live.current.dir.byId[id]) return;
       phone.closeKeyboard();
       live.current.chan = id;
+      setFilesOpen(false);
+      setPicture(null);
       read(id);
       setRecent((ids) => [id, ...ids.filter((entry) => entry !== id)].slice(0, 6));
       setChan(id);
@@ -219,11 +246,11 @@ export function useCrew(phone: PhoneServices, intent: Intent<CrewIntent> | undef
     };
 
     /** Posts the user's message; a reaction and then a reply follow. */
-    const send = (cid: string, text: string) => {
+    const send = (cid: string, text: string, media?: Pick<Message, 'card' | 'sticker'>) => {
       const ch = live.current.dir.byId[cid];
       const t = text.trim();
-      if (!ch || ch.readOnly || !t) return;
-      const m = newMessage('me', t);
+      if (!ch || ch.readOnly || (!t && !media?.sticker)) return;
+      const m = { ...newMessage('me', t), ...media };
       if (viewing(cid)) setHighlight(null);
       setSent((s) => appendSent(s, cid, m));
       phone.sound('pop');
@@ -308,9 +335,17 @@ export function useCrew(phone: PhoneServices, intent: Intent<CrewIntent> | undef
         phone.closeKeyboard();
         revealSheet(id);
       },
-      sendAttachment(text: string) {
+      sendAttachment(label: string) {
+        const attachment = ATTACHMENTS.find((item) => item.label === label);
+        const { chan: current } = live.current;
+        if (!attachment || !current) return;
         fadeSheet();
-        if (live.current.chan) send(live.current.chan, text);
+        send(current, attachment.text, { card: pick(attachment.cards) });
+      },
+      sendRich(cid: string, action: RichAction) {
+        const { emoji, bg, anim } = action;
+        const sticker = { emoji, bg, anim };
+        if (isSticker(sticker)) send(cid, '', { sticker });
       },
       openReaction(cid: string, mid: string) {
         const { dir: currentDir, sent: currentSent } = live.current;
@@ -322,20 +357,21 @@ export function useCrew(phone: PhoneServices, intent: Intent<CrewIntent> | undef
       },
       react(mid: string, e: string) {
         const { dir: currentDir, sent: currentSent, mine: currentMine } = live.current;
+        let target: Message | undefined;
+        for (const channel of Object.values(currentDir.byId)) {
+          target = findMessage(channel, currentSent, mid);
+          if (target) break;
+        }
+        if (!target) return;
         const adding = !hasMine(currentMine, mid, e);
         if (adding) {
           animateReaction(mid, { emoji: e, kind: 'add' });
         } else {
-          for (const channel of Object.values(currentDir.byId)) {
-            const message = findMessage(channel, currentSent, mid);
-            if (!message) continue;
-            const chips = reactionChips(message.reacts, currentMine[mid]);
-            const index = chips.findIndex((chip) => chip.e === e);
-            const previous = chips[index];
-            if (previous)
-              animateReaction(mid, { emoji: e, kind: 'remove', previous: { ...previous, index } });
-            break;
-          }
+          const chips = reactionChips(target.reacts, currentMine[mid]);
+          const index = chips.findIndex((chip) => chip.e === e);
+          const previous = chips[index];
+          if (previous)
+            animateReaction(mid, { emoji: e, kind: 'remove', previous: { ...previous, index } });
         }
         setMine((m) => toggleMine(m, mid, e));
         setSheet((current) =>
@@ -358,9 +394,42 @@ export function useCrew(phone: PhoneServices, intent: Intent<CrewIntent> | undef
         phone.sound(sound);
         setSaved((ids) => (ids.includes(id) ? ids.filter((entry) => entry !== id) : [id, ...ids]));
       },
-      openCard(card: LinkCard) {
+      openCard(cid: string, mid: string, sourceElement?: HTMLElement) {
+        const { dir: currentDir, sent: currentSent } = live.current;
+        const channel = currentDir.byId[cid];
+        const message = channel && findMessage(channel, currentSent, mid);
+        if (!channel || !message?.card) return;
+        const source = sourceElement && {
+          element: sourceElement,
+          rect: sourceElement.getBoundingClientRect(),
+        };
         phone.sound('tap');
-        phone.toast(card.title);
+        phone.closeKeyboard();
+        setPicture({
+          entry: { channel, message },
+          source,
+          seq: ++pictureSeq.current,
+          closing: false,
+        });
+      },
+      closePicture() {
+        phone.sound('nav');
+        setPicture((current) =>
+          current && !current.closing ? { ...current, closing: true } : current,
+        );
+      },
+      finishPicture(seq: number) {
+        setPicture((current) => (current?.seq === seq && current.closing ? null : current));
+      },
+      openFiles(trigger: HTMLButtonElement) {
+        filesTrigger.current = trigger;
+        phone.sound('tap');
+        phone.closeKeyboard();
+        setFilesOpen(true);
+      },
+      closeFiles() {
+        phone.sound('nav');
+        setFilesOpen(false);
       },
       toggleSection(k: SectionKey) {
         phone.sound('tap');
@@ -458,11 +527,14 @@ export function useCrew(phone: PhoneServices, intent: Intent<CrewIntent> | undef
     setActivity,
     setDone,
     setSaved,
+    setNotif,
     rememberActivity,
   ]);
 
   useBackHandler('crew', () => {
     if (sheet && !sheet.closing) actions.closeSheet();
+    else if (picture && !picture.closing) actions.closePicture();
+    else if (filesOpen) actions.closeFiles();
     else if (chan) actions.leave();
     else if (tab !== 'home') {
       rememberActivity();
@@ -507,12 +579,15 @@ export function useCrew(phone: PhoneServices, intent: Intent<CrewIntent> | undef
     activityShown && activityItems.some((item) => !item.seen) ? 250 : null,
   );
 
-  useStatusTone('crew', chan || tab !== 'home' ? 'dark' : 'light');
+  useStatusTone('crew', picture || (!chan && tab === 'home' && !filesOpen) ? 'light' : 'dark');
 
   return {
     tab,
     chan,
     sheet,
+    picture,
+    filesOpen,
+    files,
     typing,
     reactionEffects,
     autoFocus,

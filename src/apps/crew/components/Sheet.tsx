@@ -1,4 +1,4 @@
-import { ATTACHMENTS } from '../data/workspace';
+import { ATTACHMENTS } from '../data/attachments';
 import { channelTitle, type Directory } from '../model';
 import type {
   Channel,
@@ -96,19 +96,22 @@ export function CrewSheet(p: Props) {
     case 'attach':
       return (
         <SheetFrame {...frame} title="Add to message">
-          {ATTACHMENTS.map((attachment) => (
-            <button
-              type="button"
-              className={styles.row}
-              key={attachment.label}
-              onClick={() => actions.sendAttachment(attachment.text)}
-            >
-              <span className={styles.rowE} aria-hidden="true">
-                {attachment.e}
-              </span>
-              <span className={styles.rowLabel}>{attachment.label}</span>
-            </button>
-          ))}
+          <div className={styles.attachments}>
+            {ATTACHMENTS.map((attachment) => (
+              <button
+                type="button"
+                className={styles.attachment}
+                style={{ backgroundColor: attachment.tile }}
+                key={attachment.label}
+                onClick={() => actions.sendAttachment(attachment.label)}
+              >
+                <span className={styles.attachmentEmoji} aria-hidden="true">
+                  {attachment.e}
+                </span>
+                {attachment.label}
+              </button>
+            ))}
+          </div>
         </SheetFrame>
       );
     default: {

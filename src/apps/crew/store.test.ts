@@ -1,4 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
+import { GIFS } from '@/shell/keyboard/data/emoji';
+import { ATTACHMENTS } from './data/attachments';
 import {
   activityStore,
   doneStore,
@@ -8,6 +10,7 @@ import {
   isAddedList,
   isIdList,
   isMineMap,
+  isMessage,
   isSectionsOpen,
   isSentMap,
   sentStore,
@@ -101,4 +104,30 @@ it('keeps recorded activity and ignores corrupted activity envelopes', () => {
     JSON.stringify({ v: 1, d: [{ ...item, who: 'unknown' }] }),
   );
   expect(activityStore.get()).toHaveLength(2);
+});
+
+it('loads all bundled attachment and keyboard card styles with legacy message text', () => {
+  const message = msg('a');
+  expect(isMessage(message)).toBe(true);
+  for (const card of ATTACHMENTS.flatMap((attachment) => attachment.cards)) {
+    expect(isMessage({ ...message, card })).toBe(true);
+  }
+  for (const sticker of GIFS) {
+    expect(isMessage({ ...message, text: '', sticker })).toBe(true);
+  }
+  expect(isMessage({ ...message, text: '', sticker: { emoji: '🦖' } })).toBe(true);
+});
+
+it('keeps persisted artwork offline by rejecting nonlocal style values', () => {
+  const message = msg('a');
+  const card = ATTACHMENTS[0]!.cards[0]!;
+  expect(isMessage({ ...message, card: { ...card, bg: 'url(https://example.test/art)' } })).toBe(
+    false,
+  );
+  expect(
+    isMessage({ ...message, sticker: { emoji: '🦖', bg: 'url(https://example.test/art)' } }),
+  ).toBe(false);
+  expect(isMessage({ ...message, sticker: { emoji: '🦖', anim: 'other 2s infinite' } })).toBe(
+    false,
+  );
 });

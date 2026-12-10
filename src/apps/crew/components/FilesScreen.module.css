@@ -1,0 +1,93 @@
+.screen {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  background: #ffffff;
+}
+
+.header {
+  flex: none;
+  border-bottom: 1px solid #e8e8e8;
+}
+
+.bar {
+  display: flex;
+  height: 62px;
+  align-items: center;
+  gap: 6px;
+  padding: 0 16px 0 4px;
+}
+
+.back,
+.file {
+  appearance: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+
+.back {
+  display: grid;
+  width: 56px;
+  height: 56px;
+  flex: none;
+  place-items: center;
+  border-radius: 14px;
+}
+
+.heading {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 900;
+}
+
+.body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  padding: 16px;
+}
+
+.file {
+  min-width: 0;
+  text-align: start;
+}
+
+.art {
+  display: grid;
+  height: 150px;
+  place-items: center;
+  border-radius: 16px;
+  font-size: 72px;
+  line-height: 1;
+}
+
+.title,
+.subtitle {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.title {
+  margin-top: 6px;
+  font-size: 15px;
+  font-weight: 900;
+}
+
+.subtitle {
+  margin-top: 3px;
+  color: #616061;
+  font-size: 13px;
+}

@@ -313,8 +313,8 @@ Mapping prototype idioms to code:
 - **A reply that lands while you're elsewhere marks its channel unread**, and
   tapping its notification opens Crew Home behind the channel and highlights
   the reply (`intent: { chan, msg }`).
-- **More → Notifications Off stops Crew's notifications** (it did nothing in
-  the prototype). It resets on reload.
+- **You has a persistent Notifications switch.** Turning it off silences
+  Crew's notifications while leaving in-app conversations active.
 - **The reaction sound only plays while that channel is open.**
 - **Messages pop in only when they arrive while the channel is open**, instead
   of every sent message replaying its pop on each visit.
@@ -322,7 +322,9 @@ Mapping prototype idioms to code:
   limit.
 - **"New message to…" includes channels you created** and skips read-only
   channels.
-- **An attachment sends right away and keeps your typed draft.**
+- **Attachments and keyboard stickers keep the typed draft.** Photos,
+  drawings and the playroom location use bundled artwork. Files and message
+  cards open the same picture viewer with reactions on the original message.
 - **Saved:** sent messages (100 per channel), reactions, created channels,
   starred, muted, collapsed sections, unread counts, Recent and status emoji.
   To-dos, Saved and Activity are persisted too. Drafts and search stay in memory.
