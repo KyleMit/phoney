@@ -1,0 +1,83 @@
+.photo {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 206px;
+  height: 154px;
+  max-width: 100%;
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  color: inherit;
+}
+
+button.photo {
+  cursor: pointer;
+}
+
+.subject {
+  font-size: 80px;
+  line-height: 1;
+}
+
+.corner {
+  position: absolute;
+  right: 12px;
+  bottom: 10px;
+  font-size: 30px;
+  line-height: 1;
+}
+
+.sending {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(0, 0, 0, 0.25);
+  pointer-events: none;
+  animation: finish 600ms var(--photo-progress-delay) linear both;
+}
+
+.sending svg {
+  width: 40px;
+  height: 40px;
+  overflow: visible;
+  transform: rotate(-90deg);
+}
+
+.sending circle {
+  fill: none;
+  stroke: #ffffff;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-dasharray: 100;
+  animation: progress 600ms var(--photo-progress-delay) linear both;
+}
+
+@keyframes progress {
+  from {
+    stroke-dashoffset: 100;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes finish {
+  75% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sending {
+    animation-timing-function: steps(1, end);
+  }
+
+  .sending circle {
+    animation: none;
+  }
+}

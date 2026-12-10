@@ -1,0 +1,247 @@
+.camera {
+  position: absolute;
+  inset: 0;
+  z-index: 38;
+  display: flex;
+  flex-direction: column;
+  background: #000000;
+  color: #ffffff;
+  animation: open 250ms var(--ease-phone) both;
+}
+
+@keyframes open {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+.camera button {
+  appearance: none;
+  padding: 0;
+  border: 0;
+  display: grid;
+  place-items: center;
+  color: inherit;
+  font: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+
+.top {
+  display: flex;
+  flex: none;
+  justify-content: space-between;
+  align-items: center;
+  height: 56px;
+  padding: 0 10px;
+}
+
+.camButton {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+}
+
+.finder {
+  position: relative;
+  overflow: hidden;
+  flex: 1;
+  min-height: 0;
+  perspective: 900px;
+}
+
+.scene,
+.grid,
+.flash,
+.blink {
+  position: absolute;
+  inset: 0;
+}
+
+.scene {
+  display: grid;
+  place-items: center;
+}
+
+.mainEmoji {
+  font-size: min(130px, 35vw, 45vh);
+  line-height: 1;
+}
+
+.cornerEmoji {
+  position: absolute;
+  right: 22%;
+  bottom: 20%;
+  font-size: 50px;
+}
+
+.grid {
+  pointer-events: none;
+  background:
+    linear-gradient(
+      to right,
+      transparent calc(33.333% - 0.5px),
+      rgba(255, 255, 255, 0.35) 0 calc(33.333% + 0.5px),
+      transparent 0 calc(66.667% - 0.5px),
+      rgba(255, 255, 255, 0.35) 0 calc(66.667% + 0.5px),
+      transparent 0
+    ),
+    linear-gradient(
+      to bottom,
+      transparent calc(33.333% - 0.5px),
+      rgba(255, 255, 255, 0.35) 0 calc(33.333% + 0.5px),
+      transparent 0 calc(66.667% - 0.5px),
+      rgba(255, 255, 255, 0.35) 0 calc(66.667% + 0.5px),
+      transparent 0
+    );
+}
+
+.flipScene {
+  animation: flip 400ms var(--ease-phone);
+}
+
+@keyframes flip {
+  49.9% {
+    transform: rotateY(90deg);
+  }
+  50% {
+    transform: rotateY(-90deg);
+  }
+}
+
+.flash,
+.blink {
+  pointer-events: none;
+}
+
+.flash {
+  background: #ffffff;
+  animation: flash 450ms ease-out both;
+}
+
+@keyframes flash {
+  to {
+    opacity: 0;
+  }
+}
+
+.blink {
+  background: #000000;
+  animation: blink 120ms ease-out both;
+}
+
+@keyframes blink {
+  from {
+    opacity: 0.75;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+.bottom {
+  height: 130px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+}
+
+.camera .thumbnail {
+  width: 52px;
+  height: 52px;
+  border: 2px solid #ffffff;
+  box-sizing: border-box;
+  border-radius: 12px;
+  font-size: 26px;
+}
+
+.camera .shutter {
+  width: 78px;
+  height: 78px;
+  border: 5px solid #ffffff;
+  box-sizing: border-box;
+  border-radius: 50%;
+}
+
+.shutter span {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background: #ffffff;
+  transition: transform 120ms var(--ease-phone);
+}
+
+.shutterPressed span {
+  transform: scale(0.82);
+}
+
+.camera .flip {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.preview {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  gap: 8px;
+  padding: 0 22px;
+  animation: preview 240ms var(--ease-phone) both;
+}
+
+.camera .preview button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.camera .retake {
+  min-height: 48px;
+  padding: 0 16px;
+  border-radius: 24px;
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.camera .send {
+  min-height: 52px;
+  padding: 0 7px 0 14px;
+  border-radius: 26px;
+  background: #2f6fed;
+}
+
+.sendGlyph {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.2);
+}
+
+@keyframes preview {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .camera,
+  .preview {
+    animation: fade 120ms ease-out both;
+  }
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}

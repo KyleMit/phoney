@@ -1,5 +1,6 @@
-import { useId, useLayoutEffect, useRef, type KeyboardEvent, type ReactNode } from 'react';
+import { useId, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { useSheetSwipe, completesSheetSwipe, sheetProgress } from '@/shell/gestures/sheetSwipe';
+import { containDialogFocus } from './dialogFocus';
 import styles from './BottomSheet.module.css';
 
 interface Props {
@@ -34,16 +35,6 @@ export function BottomSheet({ title, children, onClose, returnFocus }: Props) {
       });
     };
   }, [returnFocus]);
-  const containFocus = (event: KeyboardEvent) => {
-    if (event.key !== 'Tab' || !sheet.current) return;
-    const buttons = sheet.current.querySelectorAll<HTMLElement>('button:not([disabled])');
-    const target = event.shiftKey ? buttons[buttons.length - 1] : buttons[0];
-    const edge = event.shiftKey ? buttons[0] : buttons[buttons.length - 1];
-    if (!target || document.activeElement === edge) {
-      event.preventDefault();
-      target?.focus();
-    }
-  };
   const reset = () => {
     layer.current?.style.removeProperty('--sheet-progress');
     sheet.current?.style.removeProperty('transition');
@@ -90,7 +81,7 @@ export function BottomSheet({ title, children, onClose, returnFocus }: Props) {
         aria-modal="true"
         aria-labelledby={id}
         tabIndex={-1}
-        onKeyDown={containFocus}
+        onKeyDown={containDialogFocus}
       >
         <div className={styles.handleArea} {...bind} aria-hidden="true">
           <div className={styles.handle} />

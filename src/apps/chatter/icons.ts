@@ -58,6 +58,7 @@ export const icons = [
   'flash_on',
   'flash_off',
   'cameraswitch',
+  'refresh',
   // stories
   'favorite',
   'visibility',

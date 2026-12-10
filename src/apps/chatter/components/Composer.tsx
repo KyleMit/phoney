@@ -27,7 +27,7 @@ interface Props {
   onFocus(): void;
   onKeyboardClose(): void;
   onToggleTray(): void;
-  onSheet(s: Sheet): void;
+  onSheet(s: Sheet, opener: HTMLButtonElement): void;
   onStartRec(): void;
   onStopRec(): void;
   onCancelRec(): void;
@@ -155,7 +155,7 @@ export const Composer = memo(function Composer(p: Props) {
                 <button
                   type="button"
                   className={styles.tool}
-                  onClick={() => p.onSheet('camera')}
+                  onClick={(event) => p.onSheet('camera', event.currentTarget)}
                   aria-label="Camera"
                 >
                   <Icon name="photo_camera" size={28} fill />
@@ -163,7 +163,7 @@ export const Composer = memo(function Composer(p: Props) {
                 <button
                   type="button"
                   className={styles.tool}
-                  onClick={() => p.onSheet('gallery')}
+                  onClick={(event) => p.onSheet('gallery', event.currentTarget)}
                   aria-label="Gallery"
                 >
                   <Icon name="image" size={28} fill />

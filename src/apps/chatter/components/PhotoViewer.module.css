@@ -1,0 +1,140 @@
+.viewer {
+  position: absolute;
+  inset: 0;
+  z-index: 39;
+  overflow: clip;
+  color: #ffffff;
+  touch-action: none;
+}
+
+.backdrop {
+  position: absolute;
+  inset: 0;
+  background: #000000;
+}
+
+.frame {
+  position: absolute;
+  top: calc(var(--photo-sb) + 75px);
+  left: 0;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  max-height: calc(100% - var(--photo-sb) - 140px);
+}
+
+.viewer button {
+  appearance: none;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+
+.viewer .picture {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  transform-origin: 0 0;
+}
+
+.subject {
+  font-size: 160px;
+  line-height: 1;
+}
+
+.corner {
+  position: absolute;
+  right: 24px;
+  bottom: 20px;
+  font-size: 60px;
+  line-height: 1;
+}
+
+.viewer[data-zoomed]::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 1;
+  height: calc(var(--photo-sb) + 96px);
+  background: linear-gradient(rgba(0, 0, 0, 0.74), rgba(0, 0, 0, 0));
+  pointer-events: none;
+}
+
+.top,
+.actions {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  animation: reveal 200ms 200ms both;
+}
+
+.top {
+  top: var(--photo-sb);
+  height: 64px;
+  padding: 0 12px;
+  gap: 12px;
+}
+
+.viewer .close {
+  width: 36px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+}
+
+.name {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.time {
+  font-size: 13px;
+  opacity: 0.8;
+}
+
+.actions {
+  bottom: 18px;
+  justify-content: center;
+  gap: 14px;
+}
+
+.actions button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.16);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+@keyframes reveal {
+  from {
+    opacity: 0;
+  }
+}
+
+.top.hide,
+.actions.hide {
+  animation: none;
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .top,
+  .actions {
+    animation: reveal 120ms;
+  }
+}
