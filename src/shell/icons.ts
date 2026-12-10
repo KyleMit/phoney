@@ -9,6 +9,7 @@ export const icons = [
   'auto_awesome',
   'battery_saver',
   'bluetooth',
+  'bolt',
   'close',
   'do_not_disturb_on',
   'expand_more',

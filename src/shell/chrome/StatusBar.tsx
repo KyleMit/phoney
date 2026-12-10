@@ -1,16 +1,13 @@
-import { memo, useState } from 'react';
+import { memo } from 'react';
 import type { StatusTone } from '../phone/types';
 import type { QuickSettings } from '../hooks/useQuickSettings';
+import { useBattery } from '../hooks/useBattery';
 import { Icon } from '../Icon';
 import { useDrag } from '../gestures/useDrag';
 import { useNow } from '@/lib/useNow';
 import { fmtClock, fmtDuration } from '@/lib/time';
-import { useInterval } from '@/lib/timers';
 import { useElapsed } from '@/lib/useElapsed';
 import styles from './StatusBar.module.css';
-
-const DRAIN_EVERY_MS = 4 * 60 * 1000;
-const MIN_BATTERY = 9;
 
 function CallPill({ t0, onRestore }: { t0: number; onRestore(): void }) {
   const secs = useElapsed(t0);
@@ -49,11 +46,11 @@ export const StatusBar = memo(function StatusBar({
   onPullDown,
 }: Props) {
   const now = useNow();
-  const [battery, setBattery] = useState(87);
-  useInterval(() => setBattery((b) => Math.max(MIN_BATTERY, b - 1)), DRAIN_EVERY_MS);
+  const { level, charging } = useBattery();
 
   const light = tone === 'light';
   const fg = light ? '#ffffff' : '#1f1f1f';
+  const batteryFill = q.saver ? '#f59e0b' : charging ? '#5fd38d' : fg;
 
   const { bind } = useDrag({
     scale,
@@ -82,10 +79,16 @@ export const StatusBar = memo(function StatusBar({
         >
           <div
             className={styles.batteryFill}
-            style={{ width: `${battery}%`, background: q.saver ? '#f59e0b' : fg }}
+            style={{ width: `${level}%`, background: batteryFill }}
           />
-          <span className={styles.batteryText} style={{ color: light ? '#1f1f1f' : '#ffffff' }}>
-            {battery}
+          <span
+            className={
+              charging ? `${styles.batteryText} ${styles.batteryCharging}` : styles.batteryText
+            }
+            style={{ color: light ? '#1f1f1f' : '#ffffff' }}
+          >
+            {charging && <Icon name="bolt" size={11} fill className={styles.batteryBolt} />}
+            {level}
           </span>
         </div>
       </div>
