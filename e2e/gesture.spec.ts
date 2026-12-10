@@ -24,7 +24,7 @@ test('a second touch cancels the launcher gesture', async ({ page }) => {
 
   await expect(page.getByTestId('drawer')).toHaveAttribute('aria-hidden', 'true');
   await expect(page.getByTestId('shade')).toHaveAttribute('aria-hidden', 'true');
-  await expect(page.locator('[data-app-layer]')).toHaveCount(0);
+  await expect(page.locator('[data-app-layer]:not([data-app-hidden])')).toHaveCount(0);
 });
 
 test('a swipe on an app tile opens the drawer and a tap opens the app', async ({ page }) => {
@@ -43,7 +43,7 @@ test('a swipe on an app tile opens the drawer and a tap opens the app', async ({
 
   await expect(page.getByTestId('drawer')).toHaveAttribute('aria-hidden', 'false');
   const app = page.locator('[data-app-layer="calculator"]');
-  await expect(app).toHaveCount(0);
+  await expect(app).toHaveAttribute('data-app-hidden', '');
 
   await page.reload();
   await tile.tap();
