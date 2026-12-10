@@ -1,6 +1,8 @@
 /* Device shell. Ported from Phoney.dc.html. */
 
 /* One animated inset drives the keyboard and Chatter's layer and tray. */
+/* The dock, app and tray share one inset. Engines without typed custom
+ * properties use the same endpoints immediately, so no gap opens between them. */
 @property --chatter-keyboard-inset {
   syntax: '<length>';
   inherits: true;

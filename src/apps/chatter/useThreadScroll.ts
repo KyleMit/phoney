@@ -32,11 +32,27 @@ function readPosition(el: HTMLDivElement): Position {
   return { nearBottom, anchors };
 }
 
+function restorePosition(el: HTMLDivElement, position: Position) {
+  if (position.nearBottom) {
+    if (el.scrollTop) el.scrollTop = 0;
+    return;
+  }
+  const anchor = position.anchors.find(({ row }) => el.contains(row));
+  if (!anchor) return;
+  const viewport = el.getBoundingClientRect();
+  const scale = viewport.width / el.offsetWidth;
+  if (scale <= 0) return;
+  const offset = anchor.row.getBoundingClientRect().top - viewport.top;
+  const delta = (offset - anchor.offset) / scale;
+  if (Math.abs(delta) >= 0.5) el.scrollTop += delta;
+}
+
 /** Anchor to the newest message, or keep the same visible rows while reading back. */
 export function useThreadScroll(messages: readonly Message[], typing: boolean) {
   const ref = useRef<HTMLDivElement>(null);
   const lastId = messages.at(-1)?.id ?? 0;
   const newest = useRef(lastId);
+  const jumping = useRef(false);
   const before = useRef<Position>({ nearBottom: true, anchors: [] });
   const [readingHistorySince, setReadingHistorySince] = useState<number | null>(null);
   const lastIncoming = messages.findLast((m) => m.type !== 'date' && m.from === 'them')?.id ?? 0;
@@ -44,6 +60,7 @@ export function useThreadScroll(messages: readonly Message[], typing: boolean) {
   const onScroll = useCallback(() => {
     const el = ref.current;
     if (!el) return;
+    if (Math.abs(el.scrollTop) < 0.5) jumping.current = false;
     before.current = readPosition(el);
     if (before.current.nearBottom) setReadingHistorySince(null);
     else setReadingHistorySince((known) => known ?? newest.current);
@@ -55,30 +72,47 @@ export function useThreadScroll(messages: readonly Message[], typing: boolean) {
     const sent = messages.some(
       (m) => m.id > newest.current && m.type !== 'date' && m.from === 'me',
     );
-    if (sent || before.current.nearBottom) {
+    if (sent) {
+      jumping.current = false;
       el.scrollTop = 0;
-    } else {
-      const anchor = before.current.anchors.find(({ row }) => el.contains(row));
-      if (anchor) {
-        const viewport = el.getBoundingClientRect();
-        const scale = viewport.width / el.offsetWidth;
-        const offset = anchor.row.getBoundingClientRect().top - viewport.top;
-        if (scale > 0) el.scrollTop += (offset - anchor.offset) / scale;
-      }
+    } else if (!jumping.current) {
+      restorePosition(el, before.current);
     }
     newest.current = lastId;
     before.current = readPosition(el);
     // Typing dots also change the content's height below the anchor.
   }, [lastId, messages, typing]);
 
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    // The keyboard animates the viewport height without dispatching a scroll.
+    // Keep the older-message anchor current through that layout change.
+    const observer = new ResizeObserver(() => {
+      if (!el.clientHeight || !el.offsetWidth || jumping.current) return;
+      restorePosition(el, before.current);
+      before.current = readPosition(el);
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  const cancelJump = useCallback(() => {
+    jumping.current = false;
+  }, []);
+
   const jump = useCallback(() => {
+    const el = ref.current;
+    if (!el) return;
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    ref.current?.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
+    jumping.current = !reduceMotion && el.scrollTop < -0.5;
+    el.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
   }, []);
 
   return {
     ref,
     onScroll,
+    cancelJump,
     jump,
     hasNewMessage: readingHistorySince !== null && lastIncoming > readingHistorySince,
   };

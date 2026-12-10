@@ -130,8 +130,10 @@ export const ThreadScreen = memo(function ThreadScreen(p: Props) {
   }, []);
   const toggleTray = useCallback(() => {
     phone.sound('tap');
-    phone.closeKeyboard();
+    // Decide from the tray that was visible when Effects was tapped. Closing
+    // the keyboard can synchronously call onKeyboardClose while it is covering.
     setTray((t) => (t === 'open' ? 'closed' : 'open'));
+    phone.closeKeyboard();
   }, [phone]);
   const openSheet = useCallback(
     (s: Sheet) => {
@@ -183,6 +185,8 @@ export const ThreadScreen = memo(function ThreadScreen(p: Props) {
           className={styles.scroll}
           onClick={bgTap}
           onScroll={scroll.onScroll}
+          onTouchStart={scroll.cancelJump}
+          onWheel={scroll.cancelJump}
           data-testid="thread"
         >
           <div className={styles.history}>

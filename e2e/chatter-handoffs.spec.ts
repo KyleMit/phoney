@@ -58,6 +58,15 @@ test('Chatter rides the keyboard and swaps the tray underneath it', async ({ pag
   expect(Math.abs(balloons.x - dice.x)).toBeLessThan(2);
   expect(dice.y).toBeGreaterThan(balloons.y + 80);
 
+  // Effects tapped before the keyboard has finished covering the open tray.
+  await page.evaluate(async () => {
+    document.querySelector<HTMLElement>('[data-testid="composer-field"]')?.click();
+    await new Promise((resolve) => setTimeout(resolve, 60));
+    document.querySelector<HTMLElement>('[aria-label="Effects"]')?.click();
+  });
+  await expect(page.getByTestId('keyboard')).toHaveAttribute('aria-hidden', 'true');
+  await expect(tray).toBeVisible();
+
   const restoring = await sampleFrames(page, () => field.click());
   expect(
     Math.max(...restoring.map((f) => Math.abs(f.composerBottom - keyboardBottom))),
@@ -135,9 +144,13 @@ test('a long thread opens at the newest message and keeps the reading position a
   const readerMessage = thread.getByTestId('msg').nth(visibleIndex);
   await expect(readerMessage).toBeInViewport();
   const before = (await readerMessage.boundingBox())!.y;
+  await sampleFrames(page, () => page.getByTestId('composer-field').click());
+  await expect(readerMessage).toBeInViewport();
+  expect(Math.abs((await readerMessage.boundingBox())!.y - before)).toBeLessThan(4);
   const jump = page.getByRole('button', { name: 'New message' });
   await expect(jump).toBeVisible();
-  expect(Math.abs((await readerMessage.boundingBox())!.y - before)).toBeLessThan(2);
+  // WebKit rounds each scroll adjustment to a layout pixel, then scales the phone.
+  expect(Math.abs((await readerMessage.boundingBox())!.y - before)).toBeLessThan(4);
   await jump.click();
   await expect.poll(scrollTop).toBe(0);
   await expect(jump).toBeHidden();
