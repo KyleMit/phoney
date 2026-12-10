@@ -36,6 +36,8 @@ export const icons = [
   'check_circle',
   'content_copy',
   'arrow_downward',
+  'keyboard_arrow_up',
+  'keyboard_arrow_down',
   'call',
   'videocam',
   'info',

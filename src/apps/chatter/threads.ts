@@ -19,7 +19,16 @@ export type ThreadAction =
   /** Opening a chat marks it read. */
   | { type: 'read'; chat: ChatId }
   /** `viewing`: the chat is on screen, so a message from them doesn't make it unread. */
-  | { type: 'add'; chat: ChatId; msg: NewChatMsg; at: Date; viewing: boolean; quoteLast?: boolean }
+  | {
+      type: 'add';
+      chat: ChatId;
+      msg: NewChatMsg;
+      at: Date;
+      viewing: boolean;
+      quoteLast?: boolean;
+      allowVanish?: boolean;
+    }
+  | { type: 'leave'; chat: ChatId }
   | { type: 'receipt'; chat: ChatId; readers?: readonly PersonId[] }
   /** Toggles a reaction on one message. */
   | { type: 'react'; chat: ChatId; id: number; emoji: string }
@@ -28,8 +37,8 @@ export type ThreadAction =
   | { type: 'reconcileAlert'; chat: ChatId; id: number }
   | { type: 'set'; chat: ChatId; patch: Partial<Omit<Thread, 'msgs'>> };
 
-export function nextId(msgs: readonly Message[]): number {
-  return (msgs[msgs.length - 1]?.id ?? 0) + 1;
+export function nextId(msgs: readonly Message[], lastId = 0): number {
+  return Math.max(msgs.at(-1)?.id ?? 0, lastId) + 1;
 }
 
 export function lastSent(msgs: readonly Message[]): ChatMsg | undefined {
@@ -47,23 +56,45 @@ function update(s: Threads, chat: ChatId, fn: (t: Thread) => Thread): Threads {
 export function threadsReducer(s: Threads, a: ThreadAction): Threads {
   switch (a.type) {
     case 'read':
-      return update(s, a.chat, (t) => (t.unread ? { ...t, unread: false } : t));
+      return update(s, a.chat, (t) => {
+        const latest = t.msgs.findLast(
+          (m) => m.type !== 'date' && m.from === 'them' && m.vanishing,
+        );
+        const read = t.vanishReadId ?? 0;
+        if (latest && latest.id > read) return { ...t, unread: false, vanishReadId: latest.id };
+        return t.unread ? { ...t, unread: false } : t;
+      });
     case 'add':
       return update(s, a.chat, (t) => {
         const quote = a.quoteLast ? lastSent(t.msgs) : undefined;
+        const id = nextId(t.msgs, t.lastId);
+        const vanishing = a.allowVanish && t.vanish;
         const msg = {
           ...a.msg,
-          id: nextId(t.msgs),
-          at: a.at.getTime(),
+          ...(vanishing ? { vanishing: true as const } : {}),
+          id,
           ...(quote ? { replyTo: quote.id } : {}),
+          at: a.at.getTime(),
         };
+        const incoming = msg.from === 'them';
         return {
           ...t,
+          ...(msg.vanishing && incoming && a.viewing ? { vanishReadId: id } : {}),
           msgs: [...t.msgs, msg].slice(-MAX_MESSAGES),
           time: fmtTime(a.at),
-          ts: msg.at,
-          unread: a.msg.from === 'them' && !a.viewing,
+          ts: a.at.getTime(),
+          unread: incoming && !a.viewing,
         };
+      });
+    case 'leave':
+      return update(s, a.chat, (t) => {
+        const msgs = t.msgs.filter((m) => {
+          if (m.type === 'date' || !m.vanishing) return true;
+          return m.id > (m.from === 'me' ? t.seenId : (t.vanishReadId ?? 0));
+        });
+        return msgs.length === t.msgs.length
+          ? t
+          : { ...t, msgs, lastId: nextId(t.msgs, t.lastId) - 1 };
       });
     case 'receipt':
       return update(s, a.chat, (t) => {
@@ -129,6 +160,6 @@ function withMsg(t: Thread, i: number, m: Message): Thread {
 /** Id of each chat's newest message: anything added later animates in ("fresh"). */
 export function lastIds(s: Threads): Record<ChatId, number> {
   const out = {} as Record<ChatId, number>;
-  for (const id of Object.keys(s) as ChatId[]) out[id] = nextId(s[id].msgs) - 1;
+  for (const id of Object.keys(s) as ChatId[]) out[id] = nextId(s[id].msgs, s[id].lastId) - 1;
   return out;
 }

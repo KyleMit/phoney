@@ -60,6 +60,8 @@ export function isThread(x: unknown): x is Thread {
   if (!isThemeId(theme) || !isStr(quick) || !isStr(time) || !isTimestamp(ts)) return false;
   if (![unread, pinned, x.archived, x.vanish].every((v) => typeof v === 'boolean')) return false;
   if (!isReceipt(x.deliveredId) || !isReceipt(x.seenId)) return false;
+  if (x.lastId !== undefined && !isReceipt(x.lastId)) return false;
+  if (x.vanishReadId !== undefined && !isReceipt(x.vanishReadId)) return false;
   if (x.seenBy !== undefined && !isPersonMap(x.seenBy, isReceipt)) return false;
   if (!Array.isArray(msgs)) return false;
   // Ids must increase: they are React keys and the source of the next id.

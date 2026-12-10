@@ -14,7 +14,7 @@ import { phoneRect } from '@/shell/layers/placement';
 import { usePhone } from '@/shell/phone/context';
 import { Icon } from '@/shell/Icon';
 import { PEOPLE, type ChatId, type PersonId } from '../data/people';
-import { THEMES, type ChatTheme, type ThemeId } from '../data/themes';
+import { THEMES, VANISH_THEME, type ChatTheme, type ThemeId } from '../data/themes';
 import type { TrayKind } from '../data/effects';
 import { chatStatus, lastChatMsg, type ChatMsg, type PhotoMsg, type Thread } from '../model';
 import type { CamState } from '../actions';
@@ -26,6 +26,8 @@ import { useVoiceRecorder } from '../voiceRecorder';
 import { useThreadScroll } from '../useThreadScroll';
 import { useTimelineLayout } from '../useTimelineLayout';
 import { firstEmoji, localScale } from '../timeline';
+import { useConversationSearch } from '../useConversationSearch';
+import { useVanishPull } from '../useVanishPull';
 import { Avatar } from './Avatar';
 import { MessageList, type ReactionSurface } from './MessageList';
 import {
@@ -41,6 +43,7 @@ import { PhotoViewer, type PhotoAction, type PhotoViewerHandle } from './PhotoVi
 import { ConversationInfo } from './ConversationInfo';
 import { QuickPicker, ThemePicker } from './InfoPickers';
 import { ScreenStack } from './ScreenStack';
+import { ThreadSearch } from './ThreadSearch';
 import styles from './Thread.module.css';
 
 /** The root asks the open thread to handle Back first (sheet, picker, tray, recording). */
@@ -51,6 +54,7 @@ export interface ThreadHandle {
 interface Props {
   ref?: Ref<ThreadHandle>;
   chat: ChatId;
+  routeActive?: boolean;
   focusNewest: boolean;
   alertFocusId?: number;
   editTheme?: boolean;
@@ -82,6 +86,15 @@ const themeVars = (t: ChatTheme) =>
 const THEME_VARS = Object.fromEntries(
   Object.entries(THEMES).map(([id, t]) => [id, themeVars(t)]),
 ) as Record<ThemeId, CSSProperties>;
+const VANISH_VARS: CSSProperties = {
+  ...themeVars(VANISH_THEME),
+  '--ch-ink': '#ffffff',
+  '--ch-in-text': '#ffffff',
+  '--ch-placeholder': '#b0b3b8',
+  '--ch-info-bg': '#17181c',
+  '--ch-info-sub': '#b0b3b8',
+  '--ch-info-chip': '#24262b',
+} as CSSProperties;
 
 /** Keyed by chat and intent so notification taps start with a clean conversation. */
 export const ThreadScreen = memo(function ThreadScreen(p: Props) {
@@ -125,6 +138,17 @@ export const ThreadScreen = memo(function ThreadScreen(p: Props) {
     if (opener.isConnected) opener.focus({ preventScroll: true });
   }, [mediaShown]);
   const scroll = useThreadScroll(thread.msgs, Boolean(p.typing));
+  const search = useConversationSearch(thread.msgs, scroll.ref);
+  const vanishActive = p.vanish && thread.vanish;
+  const dark = vanishActive && themePreview === null;
+  const pull = useVanishPull(
+    scroll.ref,
+    p.vanish && !vanishActive && !sheet && !photo && search.query === null && themePreview === null,
+    () => {
+      phone.vibrate(12);
+      act.setVanish(chat, true);
+    },
+  );
   const [focusId] = useState(
     () => p.alertFocusId ?? (p.focusNewest ? lastChatMsg(thread)?.id : undefined),
   );
@@ -149,6 +173,11 @@ export const ThreadScreen = memo(function ThreadScreen(p: Props) {
   const reply = find(replyId);
   const picked = find(overlay?.id);
   const now = useNow().getTime();
+
+  const lightStatus = photo !== null || sheet === 'camera' || (dark && sheet !== 'info');
+  useEffect(() => {
+    if (p.routeActive !== false) phone.setTone('chatter', lightStatus ? 'light' : 'dark');
+  }, [p.routeActive, phone, lightStatus]);
 
   // Hold the tray under the keyboard during its 200 ms slide. If Back closes
   // the keyboard partway through, revealing the tray again has no layout jump.
@@ -193,6 +222,7 @@ export const ThreadScreen = memo(function ThreadScreen(p: Props) {
     else if (sheet) setSheet(null);
     else if (overlay) dismissReaction();
     else if (tray !== 'closed') setTray('closed');
+    else if (search.query !== null) search.close();
     else if (replyId !== undefined) setReplyId(undefined);
     else if (recording) cancelRec();
     else return false;
@@ -207,6 +237,7 @@ export const ThreadScreen = memo(function ThreadScreen(p: Props) {
     overlay,
     dismissReaction,
     tray,
+    search,
     replyId,
     recording,
     cancelRec,
@@ -427,15 +458,16 @@ export const ThreadScreen = memo(function ThreadScreen(p: Props) {
     <div
       ref={threadRef}
       className={styles.thread}
+      data-vanish={dark || undefined}
       data-theme-preview={themePreview !== null || undefined}
-      style={THEME_VARS[themePreview ?? thread.theme]}
+      style={dark ? VANISH_VARS : THEME_VARS[themePreview ?? thread.theme]}
     >
       <ScreenStack
         screen={sheet === 'info' ? 'info' : 'chat'}
+        retain="chat"
         screenKey={(screen) => screen}
         motion={(_, to) => (to === 'info' ? 'push' : 'pop')}
         blocked={mediaShown || mutePicker || themePreview !== null || quickPicker}
-        retain="chat"
       >
         {(screen) =>
           screen === 'info' ? (
@@ -446,8 +478,15 @@ export const ThreadScreen = memo(function ThreadScreen(p: Props) {
               muted={p.muted}
               onMute={() => setMutePicker(true)}
               onCall={call}
-              vanish={p.vanish}
-              onVanish={() => act.toggleMenu('vanish')}
+              vanish={vanishActive}
+              onVanish={
+                p.vanish
+                  ? () => {
+                      act.setVanish(chat, !vanishActive);
+                      setSheet(null);
+                    }
+                  : undefined
+              }
               active={p.active}
               sb={p.sb}
               onTheme={() => {
@@ -455,22 +494,49 @@ export const ThreadScreen = memo(function ThreadScreen(p: Props) {
                 setThemePreview(thread.theme);
               }}
               onQuick={() => setQuickPicker(true)}
-              onSearch={() => act.tapToast('No matches found 🔍')}
+              onSearch={() => {
+                setSheet(null);
+                dismissReaction();
+                setTimeId(null);
+                setTray('closed');
+                search.start();
+              }}
               onClose={closeSheet}
             />
           ) : (
             <>
-              <ThreadHeader
-                chat={chat}
-                sb={p.sb}
-                active={p.active}
-                onInfo={openInfo}
-                infoButton={infoButton}
-                onCall={call}
-                onBack={() => {
-                  if (!back()) act.goBack();
-                }}
-              />
+              {search.query === null ? (
+                <ThreadHeader
+                  chat={chat}
+                  sb={p.sb}
+                  active={p.active}
+                  onInfo={openInfo}
+                  infoButton={infoButton}
+                  onCall={call}
+                  onBack={() => {
+                    if (!back()) act.goBack();
+                  }}
+                />
+              ) : (
+                <ThreadSearch
+                  sb={p.sb}
+                  query={search.query}
+                  count={search.count}
+                  selected={search.selected}
+                  onFocus={() => search.focus()}
+                  onPrevious={() => search.move(-1)}
+                  onNext={() => search.move(1)}
+                  onClose={search.close}
+                />
+              )}
+              {dark && (
+                <div className={styles.vanishNotice} role="status">
+                  <Icon name="timer" size={20} />
+                  <span>
+                    <strong>Vanish mode</strong>Seen messages disappear when you leave this chat.
+                  </span>
+                </div>
+              )}
               <div className={styles.messages}>
                 <div
                   ref={scroll.ref}
@@ -478,6 +544,7 @@ export const ThreadScreen = memo(function ThreadScreen(p: Props) {
                   onScroll={() => {
                     onTimelineScroll();
                     scroll.onScroll();
+                    pull.onScroll();
                     // The reversed history can scroll as WebKit fits the emoji keyboard.
                     // Its scrim still dismisses on deliberate touch, wheel, or click.
                     if (overlay && reactionKeyboard.current === null) dismissReaction();
@@ -485,6 +552,8 @@ export const ThreadScreen = memo(function ThreadScreen(p: Props) {
                   onTouchStart={scroll.cancelJump}
                   onWheel={scroll.cancelJump}
                   data-testid="thread"
+                  data-vanish-pull={pull.available || undefined}
+                  {...pull.bind}
                 >
                   <div className={styles.history}>
                     <MessageList
@@ -498,14 +567,25 @@ export const ThreadScreen = memo(function ThreadScreen(p: Props) {
                       flyingId={flight?.id}
                       typing={p.typing}
                       voice={voice}
+                      searchQuery={search.query ?? ''}
+                      searchId={search.currentId}
                       onTap={onTap}
                       onReactOverlay={onReactOverlay}
                       onReply={onReply}
                       onQuote={onQuote}
                       onPhoto={openPhoto}
                     />
+                    {pull.available && <div className={styles.vanishTrack} aria-hidden="true" />}
                   </div>
                 </div>
+                {pull.progress > 0 && (
+                  <div
+                    className={styles.vanishRing}
+                    style={{ '--vanish-progress': `${pull.progress}turn` } as CSSProperties}
+                  >
+                    <Icon name="timer" size={24} />
+                  </div>
+                )}
                 {scroll.hasNewMessage && (
                   <button type="button" className={styles.newMessage} onClick={scroll.jump}>
                     <Icon name="arrow_downward" size={18} />

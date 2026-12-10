@@ -1,6 +1,6 @@
-import { memo, useRef } from 'react';
+import { memo, useEffect, useRef } from 'react';
 import type { AppProps } from '@/shell/phone/types';
-import { useBackHandler, useIntent } from '@/shell/phone/context';
+import { useAppVisible, useBackHandler, useIntent } from '@/shell/phone/context';
 import { useChatter } from './useChatter';
 import { useMuteClock } from './useMuteClock';
 import { isMutedNow } from './store';
@@ -39,10 +39,17 @@ function Chatter({ phone, sb, intent }: AppProps<ChatterIntent>) {
   const thread = useRef<ThreadHandle>(null);
   const listRef = useRef<ListHandle>(null);
   const viewer = useRef<StoryViewerHandle>(null);
+  const visible = useAppVisible();
   const appScreen: AppScreen =
     route.screen === 'list' && list.searching ? { screen: 'search' } : route;
 
   useIntent(intent, act.applyIntent);
+  useEffect(() => {
+    if (!visible) act.leaveConversation();
+  }, [act, visible]);
+  useEffect(() => {
+    if (route.screen !== 'thread' && !story) phone.setTone('chatter', 'dark');
+  }, [phone, route.screen, story]);
 
   useBackHandler('chatter', () => {
     if (story) viewer.current?.back();
@@ -87,6 +94,7 @@ function Chatter({ phone, sb, intent }: AppProps<ChatterIntent>) {
             return (
               <ThreadScreen
                 ref={current ? thread : undefined}
+                routeActive={current}
                 focusNewest={screen.intentSeq !== undefined}
                 alertFocusId={screen.focusId}
                 editTheme={screen.editTheme}
