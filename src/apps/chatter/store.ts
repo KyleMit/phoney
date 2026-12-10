@@ -1,28 +1,40 @@
-/**
- * What Chatter remembers across reloads: the conversations (with each chat's
- * theme and quick reaction), muted chats and the Menu toggles. Everything is
- * shape-checked on load, so old or corrupt data falls back to the defaults.
- */
+/** Chatter's versioned conversations, mutes, drafts and Menu settings. */
 import { createStore } from '@/lib/storage';
 import { isChatId, isPersonId, type ChatId } from './data/people';
 import { isThemeId } from './data/themes';
 import { DEFAULT_MENU, type MenuToggles } from './data/list';
 import { seedThreads } from './data/chats';
+import { stampSavedHistory } from './history';
 import type { Message, Thread, Threads } from './model';
 
 const isObj = (x: unknown): x is Record<string, unknown> =>
   typeof x === 'object' && x !== null && !Array.isArray(x);
 const isStr = (x: unknown): x is string => typeof x === 'string';
 const isNum = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x);
+const isId = (x: unknown): x is number => isNum(x) && Number.isSafeInteger(x) && x > 0;
+const isReceipt = (x: unknown) => x === 0 || isId(x);
+const isTimestamp = (x: unknown): x is number => isNum(x) && Math.abs(x) <= 8.64e15;
+
+const isPersonMap = (x: unknown, isValue: (v: unknown) => boolean): boolean =>
+  isObj(x) && Object.entries(x).every(([id, value]) => isPersonId(id) && isValue(value));
 
 export function isMessage(x: unknown): x is Message {
-  if (!isObj(x) || !isNum(x.id)) return false;
+  if (!isObj(x) || !isId(x.id)) return false;
   if (x.type === 'date') return isStr(x.text);
-  if ((x.from !== 'me' && x.from !== 'them') || !isStr(x.react)) return false;
+  if ((x.from !== 'me' && x.from !== 'them') || !isTimestamp(x.at)) return false;
   if (x.who !== null && !isPersonId(x.who)) return false;
+  if (!isPersonMap(x.reacts, isStr)) return false;
+  if (x.replyTo !== undefined && (!isId(x.replyTo) || x.replyTo >= x.id)) return false;
+  if (x.vanishing !== undefined && x.vanishing !== true) return false;
+
   switch (x.type) {
     case 'text':
-      return isStr(x.text) && (x.big === undefined || typeof x.big === 'boolean');
+      return (
+        isStr(x.text) &&
+        (x.big === undefined || typeof x.big === 'boolean') &&
+        (x.scale === undefined || (isNum(x.scale) && x.scale >= 1 && x.scale <= 3.5)) &&
+        (x.effect === undefined || x.effect === 'balloons' || x.effect === 'confetti')
+      );
     case 'sticker':
       return isStr(x.emoji);
     case 'gif':
@@ -31,6 +43,8 @@ export function isMessage(x: unknown): x is Message {
       return isStr(x.emoji) && isStr(x.emoji2) && isStr(x.bg);
     case 'voice':
       return isNum(x.dur) && x.dur > 0;
+    case 'dice':
+      return isNum(x.value) && Number.isInteger(x.value) && x.value >= 1 && x.value <= 6;
     default:
       return false;
   }
@@ -39,10 +53,11 @@ export function isMessage(x: unknown): x is Message {
 export function isThread(x: unknown): x is Thread {
   if (!isObj(x)) return false;
   const { theme, quick, time, ts, unread, pinned, msgs } = x;
-  if (!isThemeId(theme) || !isStr(quick) || !isStr(time) || !isNum(ts)) return false;
-  if (typeof unread !== 'boolean' || typeof pinned !== 'boolean' || !Array.isArray(msgs)) {
-    return false;
-  }
+  if (!isThemeId(theme) || !isStr(quick) || !isStr(time) || !isTimestamp(ts)) return false;
+  if (![unread, pinned, x.archived, x.vanish].every((v) => typeof v === 'boolean')) return false;
+  if (!isReceipt(x.deliveredId) || !isReceipt(x.seenId)) return false;
+  if (x.seenBy !== undefined && !isPersonMap(x.seenBy, isReceipt)) return false;
+  if (!Array.isArray(msgs)) return false;
   // Ids must increase: they are React keys and the source of the next id.
   let last = 0;
   for (const m of msgs) {
@@ -57,24 +72,97 @@ export function isThreads(x: unknown): x is Partial<Threads> {
   return isObj(x) && Object.entries(x).every(([id, t]) => isChatId(id) && isThread(t));
 }
 
-export type Muted = Partial<Record<ChatId, boolean>>;
+export type MuteUntil = number | 'forever';
+export type Muted = Partial<Record<ChatId, MuteUntil>>;
+export type Drafts = Partial<Record<ChatId, string>>;
 
 export const isMuted = (x: unknown): x is Muted =>
-  isObj(x) && Object.entries(x).every(([id, v]) => isChatId(id) && typeof v === 'boolean');
+  isObj(x) &&
+  Object.entries(x).every(([id, v]) => isChatId(id) && (v === 'forever' || isTimestamp(v)));
+
+export function isMutedNow(muted: Muted, chat: ChatId, now = Date.now()): boolean {
+  const until = muted[chat];
+  return until === 'forever' || (until !== undefined && until > now);
+}
+
+const isDrafts = (x: unknown): x is Drafts =>
+  isObj(x) && Object.entries(x).every(([id, v]) => isChatId(id) && isStr(v));
 
 export const isMenu = (x: unknown): x is MenuToggles =>
   isObj(x) && Object.values(x).every((v) => typeof v === 'boolean');
 
+const SEED_THREADS = seedThreads();
+
+function migrateV1Thread(chat: ChatId, value: unknown): Thread | undefined {
+  if (!isObj(value) || !Array.isArray(value.msgs) || !isTimestamp(value.ts)) return;
+  const msgs: Message[] = [];
+  for (const old of value.msgs as unknown[]) {
+    if (!isObj(old)) return;
+    if (old.type === 'date') {
+      if (!isMessage(old)) return;
+      msgs.push(old);
+      continue;
+    }
+
+    const { react, ...msg } = old;
+    if (!isStr(react)) return;
+    const reactor = old.from === 'me' ? chat : 'me';
+    const candidate = { ...msg, at: 0, reacts: react ? { [reactor]: react } : {} };
+    if (!isMessage(candidate)) return;
+    msgs.push(candidate);
+  }
+  const lastMine = msgs.findLast((m) => m.type !== 'date' && m.from === 'me')?.id ?? 0;
+  // V1 used small ranks for seeded chats, and milliseconds for active chats.
+  const latestAt = value.ts >= 1e12 ? value.ts : Date.now();
+  const migrated = {
+    ...value,
+    archived: false,
+    vanish: false,
+    deliveredId: lastMine,
+    seenId: lastMine,
+    msgs: stampSavedHistory(msgs, SEED_THREADS[chat].msgs.at(-1)?.id ?? 0, latestAt),
+  };
+  return isThread(migrated) ? migrated : undefined;
+}
+
+function migrateThreads(value: unknown, version: number): Partial<Threads> | undefined {
+  if (version !== 1 || !isObj(value)) return;
+  const migrated: Partial<Threads> = {};
+  for (const [chat, saved] of Object.entries(value)) {
+    if (!isChatId(chat)) continue;
+    const thread = migrateV1Thread(chat, saved);
+    if (thread) migrated[chat] = thread;
+  }
+  return migrated;
+}
+
+function migrateMuted(value: unknown, version: number): Muted | undefined {
+  if (version !== 1 || !isObj(value)) return;
+  return Object.fromEntries(
+    Object.entries(value)
+      .filter(([id, enabled]) => isChatId(id) && enabled === true)
+      .map(([id]) => [id, 'forever']),
+  );
+}
+
 export const threadsStore = createStore<Threads>('chatter.threads', {
-  version: 1,
-  defaults: seedThreads(),
+  version: 2,
+  defaults: SEED_THREADS,
   validate: isThreads,
+  migrate: migrateThreads,
 });
 
 export const mutedStore = createStore<Muted>('chatter.muted', {
-  version: 1,
+  version: 2,
   defaults: {},
   validate: isMuted,
+  migrate: migrateMuted,
+});
+
+export const draftsStore = createStore<Drafts>('chatter.drafts', {
+  version: 1,
+  defaults: {},
+  validate: isDrafts,
 });
 
 export const menuStore = createStore<MenuToggles>('chatter.menu', {

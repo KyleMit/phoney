@@ -25,7 +25,12 @@ describe('threadsReducer', () => {
       viewing: true,
     });
     expect(next.dad.msgs).toHaveLength(n + 1);
-    expect(next.dad.msgs.at(-1)).toMatchObject({ id: n + 1, from: 'me', text: 'hi' });
+    expect(next.dad.msgs.at(-1)).toMatchObject({
+      id: n + 1,
+      from: 'me',
+      text: 'hi',
+      at: at.getTime(),
+    });
     expect(next.dad.time).toBe('3:04 PM');
     expect(next.dad.ts).toBe(at.getTime());
     expect(next.mom).toBe(s.mom);
@@ -61,18 +66,18 @@ describe('threadsReducer', () => {
 
   it('toggles a reaction on one message', () => {
     const s = seedThreads();
-    const on = reduce(s, { type: 'react', chat: 'dad', id: 2, emoji: '❤️' });
-    expect((on.dad.msgs[1] as ChatMsg).react).toBe('❤️');
-    const off = reduce(on, { type: 'react', chat: 'dad', id: 2, emoji: '❤️' });
-    expect((off.dad.msgs[1] as ChatMsg).react).toBe('');
+    const on = reduce(s, { type: 'react', chat: 'mom', id: 3, emoji: '❤️' });
+    expect((on.mom.msgs[2] as ChatMsg).reacts).toEqual({ mom: '💜', me: '❤️' });
+    const off = reduce(on, { type: 'react', chat: 'mom', id: 3, emoji: '❤️' });
+    expect((off.mom.msgs[2] as ChatMsg).reacts).toEqual({ mom: '💜' });
     // Date lines can't be reacted to.
-    expect(reduce(s, { type: 'react', chat: 'dad', id: 1, emoji: '❤️' })).toBe(s);
+    expect(reduce(s, { type: 'react', chat: 'mom', id: 1, emoji: '❤️' })).toBe(s);
   });
 
   it('reacts to my latest message', () => {
     const s = seedThreads();
     const next = reduce(s, { type: 'reactLast', chat: 'dad', emoji: '🥰' });
-    expect((next.dad.msgs.at(-1) as ChatMsg).react).toBe('🥰');
+    expect((next.dad.msgs.at(-1) as ChatMsg).reacts).toEqual({ dad: '🥰' });
     // No message of mine: nothing changes.
     expect(reduce(s, { type: 'reactLast', chat: 'bear', emoji: '🥰' })).toBe(s);
   });

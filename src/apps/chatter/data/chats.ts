@@ -3,19 +3,18 @@ import {
   photoMsg,
   textMsg,
   voiceMsg,
-  type Message,
   type NewMessage,
   type Thread,
   type Threads,
 } from '../model';
+import { stampHistory } from '../history';
 import type { ThemeId } from './themes';
 import { SCENES } from './media';
 import type { PersonId } from './people';
 
 /** The conversations Chatter starts with (before anything is sent). */
 
-const T = (from: 'me' | 'them', text: string, react = '', who: PersonId | null = null) =>
-  textMsg(from, text, who, react);
+const T = textMsg;
 const PH = (from: 'me' | 'them', i: number, who: PersonId | null = null) =>
   photoMsg(from, SCENES[i]!, who);
 
@@ -28,7 +27,15 @@ interface Head {
   pinned?: boolean;
 }
 
+// Use one local reference time for this app load.
+const SEED_NOW = Date.now();
+
 function thread(h: Head, msgs: NewMessage[]): Thread {
+  const stamped = stampHistory(
+    msgs.map((m, i) => ({ ...m, id: i + 1 })),
+    SEED_NOW,
+  );
+  const lastMine = stamped.findLast((m) => m.type !== 'date' && m.from === 'me')?.id ?? 0;
   return {
     theme: h.theme,
     quick: h.quick,
@@ -36,7 +43,11 @@ function thread(h: Head, msgs: NewMessage[]): Thread {
     ts: h.ts,
     unread: !!h.unread,
     pinned: !!h.pinned,
-    msgs: msgs.map((m, i) => ({ ...m, id: i + 1 }) as Message),
+    archived: false,
+    vanish: false,
+    deliveredId: lastMine,
+    seenId: lastMine,
+    msgs: stamped,
   };
 }
 
@@ -47,7 +58,7 @@ export function seedThreads(): Threads {
       [
         D('TUE AT 6:49 PM'),
         T('them', 'Did you have fun at the park today? 🛝'),
-        T('me', 'Yes!! We went down the big slide', '💜'),
+        { ...T('me', 'Yes!! We went down the big slide'), reacts: { mom: '💜' } },
         T('them', "That's my brave kiddo 🥰"),
         D('8:01 AM'),
         T('them', 'Good morning sunshine ☀️'),
@@ -67,14 +78,14 @@ export function seedThreads(): Threads {
     ]),
     playgroup: thread({ theme: 'berry', quick: '🥳', time: 'Tue', ts: 8 }, [
       D('TUE AT 3:30 PM'),
-      T('them', 'Who wants to play tag tomorrow?', '', 'bunny'),
-      T('them', 'Me me me!! 🙋', '', 'puppy'),
-      T('them', "I'll bring the bubbles 🫧", '', 'kitty'),
+      T('them', 'Who wants to play tag tomorrow?', 'bunny'),
+      T('them', 'Me me me!! 🙋', 'puppy'),
+      T('them', "I'll bring the bubbles 🫧", 'kitty'),
     ]),
     family: thread({ theme: 'mint', quick: '👍', time: 'Sun', ts: 7 }, [
       D('SUN AT 11:02 AM'),
       PH('them', 0, 'grandpa'),
-      T('them', 'Very cool dude 😎', '', 'grandpa'),
+      T('them', 'Very cool dude 😎', 'grandpa'),
     ]),
     auntie: thread({ theme: 'classic', quick: '👍', time: 'Sun', ts: 6 }, [
       D('SUN AT 9:40 AM'),

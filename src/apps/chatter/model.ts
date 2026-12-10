@@ -15,8 +15,11 @@ interface MsgBase {
   from: From;
   /** Sender inside a group chat. */
   who: PersonId | null;
-  /** Reaction emoji on the bubble ('' = none). */
-  react: string;
+  at: number;
+  /** One reaction emoji per participant. */
+  reacts: Partial<Record<PersonId, string>>;
+  replyTo?: number;
+  vanishing?: true;
 }
 
 /** A centred date line ("TUE AT 6:49 PM"). */
@@ -30,6 +33,8 @@ export interface TextMsg extends MsgBase {
   text: string;
   /** Quick-reaction sends are always shown big. */
   big?: boolean;
+  scale?: number;
+  effect?: 'balloons' | 'confetti';
 }
 export interface StickerMsg extends MsgBase {
   type: 'sticker';
@@ -53,13 +58,21 @@ export interface VoiceMsg extends MsgBase {
   dur: number;
 }
 
-export type ChatMsg = TextMsg | StickerMsg | GifMsg | PhotoMsg | VoiceMsg;
+export const DIE_VALUES = [1, 2, 3, 4, 5, 6] as const;
+export type DieValue = (typeof DIE_VALUES)[number];
+
+export interface DiceMsg extends MsgBase {
+  type: 'dice';
+  value: DieValue;
+}
+
+export type ChatMsg = TextMsg | StickerMsg | GifMsg | PhotoMsg | VoiceMsg | DiceMsg;
 export type Message = DateMsg | ChatMsg;
 
-type WithoutId<T> = T extends unknown ? Omit<T, 'id'> : never;
-/** A message before the thread reducer gives it an id. */
-export type NewChatMsg = WithoutId<ChatMsg>;
-export type NewMessage = WithoutId<Message>;
+type Unstamped<T> = T extends unknown ? Omit<T, 'id' | 'at'> : never;
+/** A message before the thread reducer adds its id and send time. */
+export type NewChatMsg = Unstamped<ChatMsg>;
+export type NewMessage = Unstamped<Message>;
 
 export interface Thread {
   theme: ThemeId;
@@ -71,6 +84,11 @@ export interface Thread {
   ts: number;
   unread: boolean;
   pinned: boolean;
+  archived: boolean;
+  vanish: boolean;
+  deliveredId: number;
+  seenId: number;
+  seenBy?: Partial<Record<PersonId, number>>;
   msgs: readonly Message[];
 }
 
@@ -86,14 +104,16 @@ export interface Sent {
 
 export const dateLine = (text: string): NewMessage => ({ type: 'date', text });
 
-export const textMsg = (from: From, text: string, who: PersonId | null = null, react = '') =>
-  ({ from, who, react, type: 'text', text }) satisfies NewChatMsg;
+const messageFrom = (from: From, who: PersonId | null) => ({ from, who, reacts: {} });
+
+export const textMsg = (from: From, text: string, who: PersonId | null = null) =>
+  ({ ...messageFrom(from, who), type: 'text', text }) satisfies NewChatMsg;
 
 export const bigMsg = (from: From, text: string) =>
   ({ ...textMsg(from, text), big: true }) satisfies NewChatMsg;
 
 export const stickerMsg = (from: From, emoji: string, who: PersonId | null = null) =>
-  ({ from, who, react: '', type: 'sticker', emoji }) satisfies NewChatMsg;
+  ({ ...messageFrom(from, who), type: 'sticker', emoji }) satisfies NewChatMsg;
 
 export const gifMsg = (
   from: From,
@@ -101,9 +121,7 @@ export const gifMsg = (
   who: PersonId | null = null,
 ) =>
   ({
-    from,
-    who,
-    react: '',
+    ...messageFrom(from, who),
     type: 'gif',
     emoji: g.emoji,
     anim: g.anim,
@@ -112,9 +130,7 @@ export const gifMsg = (
 
 export const photoMsg = (from: From, s: Scene, who: PersonId | null = null) =>
   ({
-    from,
-    who,
-    react: '',
+    ...messageFrom(from, who),
     type: 'photo',
     bg: s.bg,
     emoji: s.e,
@@ -122,7 +138,10 @@ export const photoMsg = (from: From, s: Scene, who: PersonId | null = null) =>
   }) satisfies NewChatMsg;
 
 export const voiceMsg = (from: From, dur: number, who: PersonId | null = null) =>
-  ({ from, who, react: '', type: 'voice', dur }) satisfies NewChatMsg;
+  ({ ...messageFrom(from, who), type: 'voice', dur }) satisfies NewChatMsg;
+
+export const diceMsg = (from: From, value: DieValue) =>
+  ({ ...messageFrom(from, null), type: 'dice', value }) satisfies NewChatMsg;
 
 /* ---------- helpers ---------- */
 
@@ -165,6 +184,8 @@ export function preview(m: NewChatMsg | undefined): string {
       return pre + 'Sent a GIF';
     case 'text':
       return pre + m.text;
+    case 'dice':
+      return pre + `🎲 Rolled a ${m.value}`;
   }
 }
 

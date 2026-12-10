@@ -34,14 +34,15 @@ interface Props {
 export const Composer = memo(function Composer(p: Props) {
   const phone = usePhone();
   const act = useChatterActions();
-  const [draft, setDraftState] = useState('');
+  const [draft, setDraftState] = useState(() => act.getDraft(p.chat));
   const [focus, setFocus] = useState(false);
   const [iconsOpen, setIconsOpen] = useState(false);
   // The keyboard is opened with the current draft from event handlers.
-  const draftRef = useRef('');
+  const draftRef = useRef(draft);
   const setDraft = (v: string) => {
     draftRef.current = v;
     setDraftState(v);
+    act.setDraft(p.chat, v);
   };
 
   const openKb = (mode: KeyboardMode) => {
@@ -80,7 +81,7 @@ export const Composer = memo(function Composer(p: Props) {
     setIconsOpen(true);
   };
 
-  const collapsed = focus && !!draft && !iconsOpen;
+  const collapsed = !!draft && !iconsOpen;
   const hasDraft = !!draft.trim();
 
   return (

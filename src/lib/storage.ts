@@ -3,8 +3,8 @@
  * (sent messages, alarms, contacts, Mochi's room...).
  *
  * - Every read/write is wrapped: storage can throw (Safari private mode, quota).
- * - A stored value is only used if its version matches and it validates;
- *   otherwise the defaults are returned, so a bad or old value can never crash an app.
+ * - Older values can be migrated before validation. Unrecognized or invalid data
+ *   falls back to the defaults.
  * - Plain-object defaults are shallow-merged under the stored value, so adding a
  *   field doesn't require a version bump.
  */
@@ -21,7 +21,9 @@ export interface Store<T> {
 export interface StoreOptions<T> {
   version: number;
   defaults: T;
-  /** Optional shape check for the stored value (after the version check). */
+  /** Return the current format for a supported older version, or undefined. */
+  migrate?: (value: unknown, fromVersion: number) => unknown;
+  /** Optional shape check for data in the current format. */
   validate?: (value: unknown) => boolean;
 }
 
@@ -45,6 +47,13 @@ function storage(): Storage | null {
 export function createStore<T>(name: string, opts: StoreOptions<T>): Store<T> {
   const key = PREFIX + name;
   const fresh = (): T => structuredClone(opts.defaults);
+  const write = (value: unknown) => {
+    try {
+      storage()?.setItem(key, JSON.stringify({ v: opts.version, d: value } satisfies Envelope));
+    } catch {
+      /* storage full or unavailable: state just won't persist */
+    }
+  };
   return {
     key,
     get() {
@@ -52,23 +61,20 @@ export function createStore<T>(name: string, opts: StoreOptions<T>): Store<T> {
         const raw = storage()?.getItem(key);
         if (!raw) return fresh();
         const env = JSON.parse(raw) as Envelope;
-        if (!env || env.v !== opts.version) return fresh();
-        if (opts.validate && !opts.validate(env.d)) return fresh();
-        if (isPlainObject(opts.defaults) && isPlainObject(env.d)) {
-          return { ...fresh(), ...env.d } as T;
+        if (!env || !Number.isSafeInteger(env.v) || env.v > opts.version) return fresh();
+        const migrated = env.v < opts.version;
+        const data = migrated ? opts.migrate?.(env.d, env.v) : env.d;
+        if (data === undefined || (opts.validate && !opts.validate(data))) return fresh();
+        if (migrated) write(data);
+        if (isPlainObject(opts.defaults) && isPlainObject(data)) {
+          return { ...fresh(), ...data } as T;
         }
-        return (env.d ?? fresh()) as T;
+        return (data ?? fresh()) as T;
       } catch {
         return fresh();
       }
     },
-    set(value) {
-      try {
-        storage()?.setItem(key, JSON.stringify({ v: opts.version, d: value } satisfies Envelope));
-      } catch {
-        /* storage full or unavailable: state just won't persist */
-      }
-    },
+    set: write,
     reset() {
       try {
         storage()?.removeItem(key);
