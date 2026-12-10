@@ -357,8 +357,8 @@ export function createActions(
       send(chat, { ...msg, replyTo }, { type: a.type, text: a.emoji });
       phone.sound('pop');
     },
-    sendQuick(chat: ChatId, quick: string, replyTo?: number) {
-      send(chat, { ...bigMsg('me', quick), replyTo }, { type: 'text', text: quick });
+    sendQuick(chat: ChatId, quick: string, replyTo?: number, scale?: number) {
+      send(chat, { ...bigMsg('me', quick, scale), replyTo }, { type: 'text', text: quick });
       phone.sound('pop');
       phone.vibrate(20);
     },

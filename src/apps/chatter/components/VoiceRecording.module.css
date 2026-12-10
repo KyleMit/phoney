@@ -1,0 +1,135 @@
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  width: 100%;
+}
+
+.iconButton,
+.stop {
+  display: grid;
+  place-items: center;
+  flex: none;
+  cursor: pointer;
+  appearance: none;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+}
+
+.iconButton {
+  width: 44px;
+  height: 44px;
+  color: var(--ch-sub);
+  border-radius: 50%;
+}
+
+.send {
+  color: var(--ch-accent);
+}
+
+.content {
+  flex: 1;
+  min-width: 0;
+  transform-origin: left center;
+}
+
+.discarding {
+  animation: discard 180ms var(--ease-phone) both;
+}
+
+@keyframes discard {
+  to {
+    transform: translateX(-16px) scale(0.08);
+    opacity: 0;
+  }
+}
+
+.recording {
+  display: flex;
+  height: 44px;
+  align-items: center;
+  gap: 10px;
+  padding: 0 2px 0 14px;
+  border-radius: 22px;
+  color: var(--ch-accent);
+  background: color-mix(in srgb, var(--ch-accent) 14%, var(--ch-bar));
+}
+
+.dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #e41e3f;
+  animation: pulse 1s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+.liveWave {
+  flex: 1;
+  position: relative;
+  min-width: 0;
+  height: 26px;
+}
+
+.reveal {
+  animation: reveal 3.6s linear both;
+}
+
+@keyframes reveal {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+.elapsed {
+  color: var(--ch-text, #050505);
+  font-variant-numeric: tabular-nums;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.stop {
+  width: 40px;
+  height: 44px;
+  border-radius: 50%;
+}
+
+.stop svg {
+  padding: 5px;
+  color: #ffffff;
+  border-radius: 50%;
+  background: var(--ch-accent);
+}
+
+div.preview {
+  width: 100%;
+  min-height: 44px;
+  padding-block: 5px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .discarding {
+    animation: fade 140ms linear both;
+  }
+
+  .dot {
+    animation: none;
+  }
+}
+
+@keyframes fade {
+  to {
+    opacity: 0;
+  }
+}

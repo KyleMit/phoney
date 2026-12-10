@@ -22,15 +22,13 @@ it('opens a clean thread from every intent sequence and keeps the same-chat draf
   for (const [i, transient] of [
     { action: 'Gallery', testId: 'gallery' },
     { action: 'Effects', testId: 'effects-tray' },
-    { action: 'Record', text: 'Recording' },
+    { action: 'Record', testId: 'voice-recording' },
   ].entries()) {
     fireEvent.click(screen.getByLabelText('More'));
     fireEvent.click(screen.getByLabelText(transient.action));
-    if (transient.testId) expect(screen.getByTestId(transient.testId)).toBeInTheDocument();
-    else expect(screen.getByText(transient.text!)).toBeInTheDocument();
+    expect(screen.getByTestId(transient.testId)).toBeInTheDocument();
     sendIntent({ chat: 'mom', msg: `Reply ${i + 1}`, seq: i + 2 });
-    if (transient.testId) expect(screen.queryByTestId(transient.testId)).toBeNull();
-    else expect(screen.queryByText(transient.text!)).toBeNull();
+    expect(screen.queryByTestId(transient.testId)).toBeNull();
     expect(screen.getByTestId('composer-field')).toHaveTextContent('Later, Mommy');
     expect(
       within(screen.getByTestId('thread'))

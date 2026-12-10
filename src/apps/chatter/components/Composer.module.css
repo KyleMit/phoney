@@ -1,9 +1,5 @@
 /* Values from Chatter.dc.html: the effects tray and message bar (colours: --ch-*). */
 
-.grow {
-  flex: 1;
-}
-
 /* ---------- effects tray ---------- */
 
 .tray {
@@ -58,6 +54,58 @@
   padding: 10px 8px 10px 6px;
   background: var(--ch-bar);
   box-shadow: 0 -1px 0 rgba(0, 0, 0, 0.08);
+}
+
+.tools {
+  position: relative;
+  flex: none;
+  width: 166px;
+  height: 44px;
+  overflow: clip;
+  transition: width 180ms var(--ease-phone);
+}
+
+.toolsCollapsed {
+  width: 40px;
+}
+
+.toolStrip,
+.more {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transition:
+    transform 180ms var(--ease-phone),
+    opacity 180ms var(--ease-phone);
+}
+
+.toolStrip {
+  display: flex;
+  gap: 2px;
+}
+
+.toolsCollapsed .toolStrip {
+  opacity: 0;
+  transform: translateX(-48px);
+}
+
+.more {
+  opacity: 0;
+  transform: translateX(-8px);
+}
+
+.toolsCollapsed .more {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+.tool,
+.send {
+  appearance: none;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
 }
 
 .tool {
@@ -131,17 +179,24 @@
 }
 
 .send {
+  position: relative;
   width: 48px;
   height: 44px;
   flex: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   color: var(--ch-accent);
+  touch-action: none;
 }
 
-.send:active {
-  transform: scale(0.85);
+.quick,
+.sendArrow {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  transition:
+    transform 180ms var(--ease-phone),
+    opacity 180ms var(--ease-phone);
 }
 
 .quick {
@@ -149,48 +204,47 @@
   line-height: 1;
 }
 
-/* ---------- recording ---------- */
-
-.recDelete {
-  width: 42px;
-  height: 44px;
-  flex: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #e41e3f;
+.sendArrow,
+.sendDraft .quick {
+  opacity: 0;
+  transform: scale(0.6);
 }
 
-.recPill {
-  flex: 1;
-  height: 44px;
-  border-radius: 22px;
-  background: var(--ch-accent);
-  color: #fff;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 0 16px;
-  font-size: 16px;
-  font-weight: 600;
+.sendDraft .sendArrow {
+  opacity: 1;
+  transform: scale(1);
 }
 
-.recDot {
-  width: 11px;
-  height: 11px;
-  border-radius: 6px;
-  background: #ff4d4f;
-  animation: ch-pulse 1s infinite;
+.quickPreview {
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  z-index: 1;
+  font-size: 32px;
+  line-height: 1;
+  opacity: 0;
+  pointer-events: none;
+  transform-origin: right bottom;
+  transform: translateY(var(--rise, 0px)) scale(var(--grown, 1)) rotate(var(--tilt, 0deg));
 }
 
-.recSend {
-  width: 46px;
-  height: 44px;
-  flex: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--ch-accent);
+.quickPreview[data-visible] {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tools,
+  .toolStrip,
+  .more,
+  .quick,
+  .sendArrow {
+    transition-duration: 120ms;
+    transition-property: opacity;
+  }
+
+  .quickPreview {
+    transform: none;
+  }
 }
 
 @keyframes ch-pulse {

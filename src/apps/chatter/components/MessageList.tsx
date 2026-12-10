@@ -1,11 +1,10 @@
 import { Fragment, memo, useRef, type CSSProperties } from 'react';
 import { Icon } from '@/shell/Icon';
-import { fmtDuration } from '@/lib/time';
 import { useDrag } from '@/shell/gestures/useDrag';
 import { usePhone } from '@/shell/phone/context';
 import { PEOPLE, type ChatId, type PersonId } from '../data/people';
-import { VOICE_BARS } from '../data/media';
-import { isBig, sameSender, type ChatMsg, type Thread, type VoiceMsg } from '../model';
+import type { VoicePlayer } from '../voicePlayback';
+import { isBig, sameSender, type ChatMsg, type Thread } from '../model';
 import { lastSent } from '../threads';
 import {
   localScale,
@@ -18,6 +17,7 @@ import {
   type Receipt,
 } from '../timeline';
 import { Avatar } from './Avatar';
+import { VoiceNote } from './VoiceNote';
 import styles from './MessageList.module.css';
 
 export type ReactionSurface = 'picker' | 'people';
@@ -32,12 +32,11 @@ interface ListProps {
   bouncingId: number | undefined;
   flyingId?: number;
   typing: PersonId | undefined;
-  playingId: number | null;
+  voice: VoicePlayer;
   onTap(id: number): void;
   onReactOverlay(id: number, anchor: HTMLElement, mode: ReactionSurface): void;
   onReply(id: number): void;
   onQuote(id: number): void;
-  onPlay(m: VoiceMsg): void;
 }
 
 const REPLY_THRESHOLD = 56;
@@ -83,12 +82,11 @@ export const MessageList = memo(function MessageList(p: ListProps) {
               readers={receipt === 'seen' ? readersFor(p.thread, p.chat, message.id) : undefined}
               bouncing={p.bouncingId === message.id}
               flying={p.flyingId === message.id}
-              playing={p.playingId === message.id}
+              voice={p.voice}
               onTap={p.onTap}
               onReactOverlay={p.onReactOverlay}
               onReply={p.onReply}
               onQuote={p.onQuote}
-              onPlay={p.onPlay}
             />
           </Fragment>
         );
@@ -111,12 +109,11 @@ interface RowProps {
   readers?: readonly PersonId[];
   bouncing: boolean;
   flying: boolean;
-  playing: boolean;
+  voice: VoicePlayer;
   onTap(id: number): void;
   onReactOverlay(id: number, anchor: HTMLElement, mode: ReactionSurface): void;
   onReply(id: number): void;
   onQuote(id: number): void;
-  onPlay(m: VoiceMsg): void;
 }
 
 const MessageRow = memo(function MessageRow(p: RowProps) {
@@ -251,7 +248,7 @@ const MessageRow = memo(function MessageRow(p: RowProps) {
                   .filter(Boolean)
                   .join(' ')}
               >
-                <Bubble m={m} me={me} playing={p.playing} onPlay={p.onPlay} />
+                <Bubble m={m} me={me} voice={p.voice} />
               </div>
             </div>
             {reactions.length > 0 && (
@@ -308,19 +305,17 @@ function MessageReceipt({ status, readers }: { status: Receipt; readers?: readon
   );
 }
 
-const ignorePlay = () => {};
-export const LiftedBubble = ({ message }: { message: ChatMsg }) => (
-  <Bubble m={message} me={message.from === 'me'} playing={false} onPlay={ignorePlay} />
+export const LiftedBubble = ({ message, voice }: { message: ChatMsg; voice: VoicePlayer }) => (
+  <Bubble m={message} me={message.from === 'me'} voice={voice} />
 );
 
 interface BubbleProps {
   m: ChatMsg;
   me: boolean;
-  playing: boolean;
-  onPlay(m: VoiceMsg): void;
+  voice: VoicePlayer;
 }
 
-const Bubble = memo(function Bubble({ m, me, playing, onPlay }: BubbleProps) {
+const Bubble = memo(function Bubble({ m, me, voice }: BubbleProps) {
   const tone = me ? styles.out : styles.in;
   switch (m.type) {
     case 'text':
@@ -339,7 +334,9 @@ const Bubble = memo(function Bubble({ m, me, playing, onPlay }: BubbleProps) {
         );
       }
       return isBig(m) ? (
-        <div className={styles.big}>{m.text}</div>
+        <div className={styles.big} style={{ '--emoji-scale': m.scale } as CSSProperties}>
+          {m.text}
+        </div>
       ) : (
         <div className={`${styles.text} ${tone}`} data-bubble-gradient={me || undefined}>
           {m.text}
@@ -371,33 +368,14 @@ const Bubble = memo(function Bubble({ m, me, playing, onPlay }: BubbleProps) {
       );
     case 'voice':
       return (
-        <div className={`${styles.voice} ${tone}`} data-bubble-gradient={me || undefined}>
-          <div
-            className={`${styles.play} ${me ? styles.playMe : styles.playThem}`}
-            onClick={(e) => {
-              e.stopPropagation();
-              onPlay(m);
-            }}
-            data-play-note
-            aria-label={playing ? 'Pause' : 'Play'}
-          >
-            <Icon name={playing ? 'pause' : 'play_arrow'} size={24} fill />
-          </div>
-          <div className={styles.wave}>
-            {VOICE_BARS.map((h, j) => (
-              <div
-                key={j}
-                className={playing ? `${styles.waveBar} ${styles.waveBarLit}` : styles.waveBar}
-                // While playing, bar j lights up j/16 of the way through (CSS-timed).
-                style={{
-                  height: h,
-                  animationDelay: playing ? `${(j / VOICE_BARS.length) * m.dur}s` : undefined,
-                }}
-              />
-            ))}
-          </div>
-          <div className={styles.dur}>{fmtDuration(m.dur)}</div>
-        </div>
+        <VoiceNote
+          player={voice}
+          source={{ key: m.id, durationMs: m.dur * 1000 }}
+          seed={m.id}
+          outgoing={me}
+          gradient={me}
+          className={me ? `${styles.voice} ${styles.out}` : styles.voice}
+        />
       );
   }
 });
