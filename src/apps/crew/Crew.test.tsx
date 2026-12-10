@@ -280,6 +280,37 @@ describe('Crew', () => {
     expect(saved('activity').every((item: { seen: boolean }) => item.seen)).toBe(true);
   });
 
+  it('records exposed Activity rows even if Crew unmounts before the next render', () => {
+    vi.useFakeTimers();
+    const { phone, unmount, pressBack } = renderApp(Crew);
+    click('general');
+    post(phone, 'Read this');
+    pressBack('crew');
+    click('Activity');
+    act(() => vi.advanceTimersByTime(3200));
+    expect(screen.getAllByLabelText('Unseen')).toHaveLength(2);
+    unmount();
+    expect(saved('activity').every((item: { seen: boolean }) => item.seen)).toBe(true);
+  });
+
+  it('captures new Activity that became visible after the shade closed', () => {
+    vi.useFakeTimers();
+    const { phone, pressBack } = renderApp(Crew);
+    click('general');
+    post(phone, 'Read after closing shade');
+    pressBack('crew');
+    click('Activity');
+    phone.isActive.mockReturnValue(false);
+    act(() => vi.advanceTimersByTime(3200));
+    phone.isActive.mockReturnValue(true);
+    fireEvent.click(
+      within(screen.getByRole('navigation', { name: 'Crew tabs' })).getByRole('button', {
+        name: 'Home',
+      }),
+    );
+    expect(saved('activity').every((item: { seen: boolean }) => item.seen)).toBe(true);
+  });
+
   it('preserves activity that arrives while Crew is covered and opens via notification', () => {
     vi.useFakeTimers();
     const { phone, pressBack, sendIntent } = renderApp(Crew);

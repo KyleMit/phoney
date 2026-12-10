@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Intent, PhoneServices } from '@/shell/phone/types';
 import { useAppVisible, useBackHandler, useIntent, useStatusTone } from '@/shell/phone/context';
 import { useTimeouts } from '@/lib/timers';
@@ -61,6 +61,10 @@ interface OpenSheet {
   message?: string;
 }
 
+function markActivitySeen(items: readonly ActivityItem[], exposed: ReadonlySet<string>) {
+  return items.map((item) => (exposed.has(item.id) && !item.seen ? { ...item, seen: true } : item));
+}
+
 /**
  * All of Crew's state and actions (prototype `Component`): which screen and
  * sheet is showing, the saved messages / reactions / channels, and the
@@ -112,10 +116,22 @@ export function useCrew(phone: PhoneServices, intent: Intent<CrewIntent> | undef
   const savedItems = useMemo(() => savedMessages(dir, sent, saved), [dir, sent, saved]);
 
   // Latest state, for actions (which are created once) and for timeouts.
-  const live = useRef({ tab, chan, dir, mine, muted, notif, sent, done });
+  const live = useRef({ tab, chan, dir, mine, muted, notif, sent, done, activityItems, visible });
   useEffect(() => {
-    live.current = { tab, chan, dir, mine, muted, notif, sent, done };
+    live.current = { tab, chan, dir, mine, muted, notif, sent, done, activityItems, visible };
   });
+  const rememberActivity = useCallback(() => {
+    const current = live.current;
+    if (
+      !current.visible ||
+      current.tab !== 'activity' ||
+      current.chan ||
+      !phone.isActive('crew') ||
+      document.hidden
+    )
+      return;
+    for (const item of current.activityItems) if (!item.seen) exposedActivity.current.add(item.id);
+  }, [phone]);
   const pending = useRef(new Map<string, { react: Timer; reply: Timer }>());
 
   const actions = useMemo(() => {
@@ -179,6 +195,7 @@ export function useCrew(phone: PhoneServices, intent: Intent<CrewIntent> | undef
       show(id, focus);
     };
     const openMessage = (id: string, msg: string) => {
+      rememberActivity();
       phone.sound('tap');
       show(id, false, msg);
     };
@@ -282,6 +299,7 @@ export function useCrew(phone: PhoneServices, intent: Intent<CrewIntent> | undef
         leave();
       },
       goTab(k: Tab) {
+        rememberActivity();
         phone.sound('tap');
         setTab(k);
       },
@@ -440,13 +458,16 @@ export function useCrew(phone: PhoneServices, intent: Intent<CrewIntent> | undef
     setActivity,
     setDone,
     setSaved,
+    rememberActivity,
   ]);
 
   useBackHandler('crew', () => {
     if (sheet && !sheet.closing) actions.closeSheet();
     else if (chan) actions.leave();
-    else if (tab !== 'home') actions.setTab('home');
-    else return false;
+    else if (tab !== 'home') {
+      rememberActivity();
+      actions.setTab('home');
+    } else return false;
     return true;
   });
 
@@ -471,23 +492,15 @@ export function useCrew(phone: PhoneServices, intent: Intent<CrewIntent> | undef
     return () => {
       if (!exposed.size) return;
       exposedActivity.current = new Set();
-      setActivity((items) =>
-        items.map((item) => (exposed.has(item.id) ? { ...item, seen: true } : item)),
-      );
+      // If the shell unmounts Crew, the React state update alone cannot persist.
+      activityStore.set(markActivitySeen(activityStore.get(), exposed));
+      setActivity((items) => markActivitySeen(items, exposed));
     };
   }, [activityShown, setActivity]);
   useEffect(() => {
     // An intent delivered with this render may already have navigated elsewhere.
-    if (
-      !activityShown ||
-      live.current.tab !== 'activity' ||
-      live.current.chan ||
-      !phone.isActive('crew') ||
-      document.hidden
-    )
-      return;
-    for (const item of activityItems) if (!item.seen) exposedActivity.current.add(item.id);
-  }, [activityItems, activityShown, phone]);
+    if (activityShown) rememberActivity();
+  }, [activityItems, activityShown, rememberActivity]);
 
   useStatusTone('crew', chan || tab !== 'home' ? 'dark' : 'light');
 

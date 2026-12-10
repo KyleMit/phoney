@@ -25,7 +25,10 @@ test('Crew search highlights a match and centers its message in a long channel',
   });
   await page.goto('/?lock=0&sounds=0');
   await openApp(page, 'Crew');
-  await page.getByText('Search', { exact: true }).tap();
+  await page
+    .getByRole('navigation', { name: 'Crew tabs' })
+    .getByRole('button', { name: 'Search', exact: true })
+    .tap();
   const field = page.getByTestId('crew-search');
   const keyboard = page.getByTestId('keyboard');
   await field.tap();
