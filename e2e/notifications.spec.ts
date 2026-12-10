@@ -1,6 +1,45 @@
 /// <reference lib="dom" />
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { openApp, pressNav } from './helpers';
+
+async function openShade(page: Page) {
+  const status = await page.getByTestId('status-bar').boundingBox();
+  if (!status) throw new Error('Status bar has no bounds');
+  await page.mouse.move(status.x + status.width / 2, status.y + status.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(status.x + status.width / 2, status.y + 120);
+  await page.mouse.up();
+
+  const shade = page.getByTestId('shade');
+  await expect(shade).toHaveAttribute('aria-hidden', 'false');
+  await expect
+    .poll(() =>
+      shade.evaluate((el) =>
+        el.getAnimations().every((animation) => animation.playState !== 'running'),
+      ),
+    )
+    .toBe(true);
+  return shade;
+}
+
+async function touchSwipeUp(page: Page, x: number, y: number, distance: number) {
+  const input = await page.context().newCDPSession(page);
+  try {
+    await input.send('Input.dispatchTouchEvent', {
+      type: 'touchStart',
+      touchPoints: [{ x, y }],
+    });
+    for (let step = 1; step <= 6; step++) {
+      await input.send('Input.dispatchTouchEvent', {
+        type: 'touchMove',
+        touchPoints: [{ x, y: Math.round(y - distance * (step / 6)) }],
+      });
+    }
+    await input.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  } finally {
+    await input.detach();
+  }
+}
 
 test('all eight shade notifications are reachable and a sideways swipe removes only one', async ({
   browserName,
@@ -20,14 +59,7 @@ test('all eight shade notifications are reachable and a sideways swipe removes o
     await page.clock.fastForward(60_100);
   }
 
-  const status = await page.getByTestId('status-bar').boundingBox();
-  if (!status) throw new Error('Status bar has no bounds');
-  await page.mouse.move(status.x + status.width / 2, status.y + status.height / 2);
-  await page.mouse.down();
-  await page.mouse.move(status.x + status.width / 2, status.y + 120);
-  await page.mouse.up();
-
-  const shade = page.getByTestId('shade');
+  const shade = await openShade(page);
   const list = shade.getByRole('region', { name: 'Notifications' });
   const timestamps = list.getByText(/^Clock · /);
   await expect(timestamps).toHaveCount(8);
@@ -47,23 +79,12 @@ test('all eight shade notifications are reachable and a sideways swipe removes o
   const x = Math.round(bounds.x + bounds.width / 2);
   const y = Math.round(bounds.y + bounds.height - 28);
   if (browserName === 'chromium') {
-    const input = await page.context().newCDPSession(page);
-    await input.send('Input.dispatchTouchEvent', {
-      type: 'touchStart',
-      touchPoints: [{ x, y }],
-    });
-    for (let step = 1; step <= 6; step++) {
-      await input.send('Input.dispatchTouchEvent', {
-        type: 'touchMove',
-        touchPoints: [{ x, y: Math.round(y - (bounds.height - 50) * (step / 6)) }],
-      });
-    }
-    await input.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-    await input.detach();
+    await touchSwipeUp(page, x, y, bounds.height - 50);
   } else {
-    // Playwright exposes Chromium's native touch stream. WebKit can still verify the list scrolls.
-    await page.mouse.move(x, y);
-    await page.mouse.wheel(0, 850);
+    // Mobile WebKit lacks a native swipe or wheel API in Playwright.
+    await list.evaluate((el) => {
+      el.scrollTop = el.scrollHeight;
+    });
   }
 
   await expect(oldest).toBeInViewport({ ratio: 1 });
@@ -81,4 +102,29 @@ test('all eight shade notifications are reachable and a sideways swipe removes o
   await expect(timestamps).toHaveCount(7);
   expect(await timestamps.allTextContents()).toEqual(before.slice(0, -1));
   await expect(shade).toHaveAttribute('aria-hidden', 'false');
+});
+
+test('a swipe up from the empty notification list closes the shade', async ({
+  browserName,
+  page,
+}) => {
+  await page.goto('/?sounds=0');
+  const shade = await openShade(page);
+  const list = shade.getByRole('region', { name: 'Notifications' });
+  await expect(list.getByText('No notifications')).toBeVisible();
+  await expect(list).toHaveCSS('touch-action', 'none');
+  const bounds = await list.boundingBox();
+  if (!bounds) throw new Error('Notification list has no bounds');
+  const x = Math.round(bounds.x + bounds.width / 2);
+  const y = Math.round(bounds.y + bounds.height / 2);
+  if (browserName === 'chromium') {
+    await touchSwipeUp(page, x, y, 90);
+  } else {
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x, y - 90, { steps: 6 });
+    await page.mouse.up();
+  }
+
+  await expect(shade).toHaveAttribute('aria-hidden', 'true');
 });

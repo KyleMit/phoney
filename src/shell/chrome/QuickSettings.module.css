@@ -34,6 +34,7 @@
   box-sizing: border-box;
 }
 
+.shadeNoScroll,
 .head,
 .tiles,
 .notifHead,
@@ -163,7 +164,7 @@
 .notifs {
   overflow-y: auto;
   min-height: 0;
-  touch-action: pan-y;
+  touch-action: none;
   overscroll-behavior: contain;
   mask-image: linear-gradient(
     to bottom,
@@ -172,6 +173,10 @@
     #000 calc(100% - 56px),
     var(--notifs-bottom-edge, #000)
   );
+}
+
+.notifsScrollable {
+  touch-action: pan-y;
 }
 
 .notifsFadeTop {

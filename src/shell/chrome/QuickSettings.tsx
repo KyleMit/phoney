@@ -95,11 +95,12 @@ function NotificationCard({
     onCancel: reset,
     onEnd({ dx, vx, isTap }) {
       const far = Math.abs(dx) > width.current * 0.35;
-      if (!open || isTap || (!far && Math.abs(vx) <= 0.5)) {
+      const flick = Math.abs(vx) > 0.5 && dx * vx > 0;
+      if (!open || isTap || (!far && !flick)) {
         reset();
         return;
       }
-      setOffset(Math.sign(far ? dx : vx) * width.current);
+      setOffset(Math.sign(dx) * width.current);
       setPhase('leaving');
     },
   });
@@ -147,6 +148,7 @@ export const QuickSettings = memo(function QuickSettings(p: Props) {
   const notificationsRef = useRef<HTMLDivElement>(null);
   const contentsRef = useRef<HTMLDivElement>(null);
   const [edges, setEdges] = useState({ top: false, bottom: false });
+  const scrollable = edges.top || edges.bottom;
 
   useEffect(() => {
     const list = notificationsRef.current;
@@ -201,7 +203,9 @@ export const QuickSettings = memo(function QuickSettings(p: Props) {
         onClick={p.onClose}
       />
       <div
-        className={p.open ? `${styles.shade} ${styles.open}` : styles.shade}
+        className={[styles.shade, p.open && styles.open, !scrollable && styles.shadeNoScroll]
+          .filter(Boolean)
+          .join(' ')}
         {...shadeDrag}
         aria-hidden={!p.open}
         inert={!p.open}
@@ -246,6 +250,7 @@ export const QuickSettings = memo(function QuickSettings(p: Props) {
           ref={notificationsRef}
           className={[
             styles.notifs,
+            scrollable && styles.notifsScrollable,
             edges.top && styles.notifsFadeTop,
             edges.bottom && styles.notifsFadeBottom,
           ]
