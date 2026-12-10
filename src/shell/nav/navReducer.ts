@@ -3,7 +3,7 @@ import type { AppId, Intent } from '../phone/types';
 /** Max apps kept mounted in the background (state persists, like a real phone). */
 export const MAX_RUNNING = 7;
 
-export type Overlay = 'shade' | 'search' | 'recents' | 'drawer' | null;
+export type Overlay = 'shade' | 'search' | 'recents' | 'drawer' | 'wallpaper' | null;
 
 export interface NavState {
   view: 'home' | 'app';
@@ -93,7 +93,7 @@ export type BackStep =
 
 /**
  * What the nav Back button does, in priority order:
- * minimize call -> close shade -> close keyboard -> close search/recents/drawer
+ * minimize call -> close shade -> close keyboard -> close the current overlay
  * -> the app's own back handler (falling back to home) -> nothing.
  */
 export function backStep(s: NavState, ctx: { callOpen: boolean; keyboardOpen: boolean }): BackStep {

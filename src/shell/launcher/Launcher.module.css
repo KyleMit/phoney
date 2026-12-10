@@ -1,4 +1,8 @@
 /* Home screen. Ported from Phoney.dc.html (launcher section). */
+.surface {
+  display: contents;
+}
+
 .wallA,
 .wallB,
 .wallLine,
@@ -37,6 +41,10 @@
 .homeHidden {
   opacity: 0;
   transform: scale(1.06);
+}
+
+.homeWallpaperPreview {
+  transform: translateY(-112px) scale(0.74);
 }
 
 .inert {

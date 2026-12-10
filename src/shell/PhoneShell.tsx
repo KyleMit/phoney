@@ -31,7 +31,8 @@ import { useFrame, useSystemBack } from './hooks/useFrame';
 import { Launcher, Snowfall, WallpaperView, type LauncherHandle } from './launcher/Launcher';
 import { AppDrawer } from './launcher/AppDrawer';
 import { SearchScreen, type SearchRequest } from './launcher/SearchScreen';
-import { WALLPAPERS } from './launcher/wallpapers';
+import { WallpaperSheet } from './launcher/WallpaperSheet';
+import { WALLPAPERS, wallpaperStore, type WallpaperName } from './launcher/wallpapers';
 import { PICS } from './launcher/searchData';
 import { AppLayers } from './layers/AppLayers';
 import { Recents, RecentsScrim } from './layers/Recents';
@@ -44,6 +45,7 @@ import { HeadsUp, ScreenFilters, Toast } from './chrome/Overlays';
 import { CallScreen } from './call/CallScreen';
 import { APPS } from '@/apps/registry';
 import { pick } from '@/lib/random';
+import { usePersistentState } from '@/lib/usePersistentState';
 import styles from './PhoneShell.module.css';
 
 const SWIPE_CLICK_GUARD_MS = 350;
@@ -98,6 +100,7 @@ export function PhoneShell({ config }: { config: ShellConfig }) {
   const [tones, setTones] = useState<Partial<Record<AppId, StatusTone>>>({});
   const [snow, setSnow] = useState(0);
   const [search, setSearch] = useState<SearchRequest | null>(null);
+  const [savedWallpaper, setSavedWallpaper] = usePersistentState(wallpaperStore);
 
   const sound = useCallback((n: Parameters<PhoneServices['sound']>[0]) => engine.play(n), [engine]);
   const vibrate = useCallback(
@@ -184,6 +187,18 @@ export function PhoneShell({ config }: { config: ShellConfig }) {
     },
     closeOverlay() {
       dispatch({ type: 'overlay', overlay: null });
+    },
+    openWallpaper() {
+      if (nav.view === 'home' && !nav.overlay && !isCallOpen(call.call)) {
+        dispatch({ type: 'overlay', overlay: 'wallpaper' });
+      }
+    },
+    closeWallpaper() {
+      if (nav.overlay === 'wallpaper') actions.closeOverlay();
+    },
+    selectWallpaper(name: WallpaperName) {
+      sound('tap');
+      setSavedWallpaper(name);
     },
     launcherSwipe(dir: 'up' | 'down') {
       swipeGuard.mark();
@@ -279,6 +294,9 @@ export function PhoneShell({ config }: { config: ShellConfig }) {
       back: () => a().back(),
       recents: () => a().recents(),
       closeOverlay: () => a().closeOverlay(),
+      openWallpaper: () => a().openWallpaper(),
+      closeWallpaper: () => a().closeWallpaper(),
+      selectWallpaper: (name: WallpaperName) => a().selectWallpaper(name),
       openShade: () => a().openOverlay('shade'),
       launcherSwipe: (dir: 'up' | 'down') => a().launcherSwipe(dir),
       searchType: () => a().openSearch('type'),
@@ -345,6 +363,7 @@ export function PhoneShell({ config }: { config: ShellConfig }) {
   const c = call.call;
   const callShown = !!c && !c.min;
   const ov = nav.overlay;
+  const wallpaperOpen = ov === 'wallpaper' && !callShown;
 
   let tone: StatusTone = 'light';
   if (!callShown && ov === 'search') tone = 'dark';
@@ -356,6 +375,8 @@ export function PhoneShell({ config }: { config: ShellConfig }) {
   if (kbOpen && !callShown) {
     navBg = kb.bg;
     navFg = kb.bg === DARK_KEYBOARD_BG ? '#e8eaed' : '#3c4043';
+  } else if (wallpaperOpen) {
+    navBg = 'var(--shade-bg)';
   } else if (
     callShown ||
     ov === 'recents' ||
@@ -372,7 +393,8 @@ export function PhoneShell({ config }: { config: ShellConfig }) {
     navFg = APPS[nav.active].navFg ?? '#3c4043';
   }
 
-  const wp = WALLPAPERS[config.wallpaper];
+  const wallpaper = config.wallpaper ?? savedWallpaper;
+  const wp = WALLPAPERS[wallpaper];
   const rootStyle = {
     background: wp.a,
     transform: frame.scale !== 1 ? `scale(${frame.scale.toFixed(4)})` : undefined,
@@ -397,14 +419,24 @@ export function PhoneShell({ config }: { config: ShellConfig }) {
             ref={launcherRef}
             shown={nav.view === 'home'}
             interactive={nav.view === 'home' && !ov && !callShown}
+            wallpaperOpen={wallpaperOpen}
             scale={frame.scale}
+            onOpenWallpaper={on.openWallpaper}
             onOpen={on.openApp}
             onSearch={on.searchType}
             onSurprise={on.searchSurprise}
             onVoice={on.searchVoice}
             onSnow={on.letItSnow}
             onSwipe={on.launcherSwipe}
-          />
+          >
+            <WallpaperSheet
+              open={wallpaperOpen}
+              scale={frame.scale}
+              selected={wallpaper}
+              onSelect={on.selectWallpaper}
+              onClose={on.closeWallpaper}
+            />
+          </Launcher>
           {snow > 0 && <Snowfall key={snow} />}
           <RecentsScrim open={ov === 'recents'} />
           <CallLogContext.Provider value={call.log}>

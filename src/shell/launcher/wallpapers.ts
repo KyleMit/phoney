@@ -1,3 +1,5 @@
+import { createStore } from '@/lib/storage';
+
 export interface Wallpaper {
   a: string;
   b: string;
@@ -15,5 +17,10 @@ export const WALLPAPERS = {
 export type WallpaperName = keyof typeof WALLPAPERS;
 
 export function isWallpaperName(x: unknown): x is WallpaperName {
-  return typeof x === 'string' && x in WALLPAPERS;
+  return typeof x === 'string' && Object.hasOwn(WALLPAPERS, x);
 }
+export const wallpaperStore = createStore<WallpaperName>('shell.wallpaper', {
+  version: 1,
+  defaults: 'Geometric',
+  validate: isWallpaperName,
+});
