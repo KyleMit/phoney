@@ -46,9 +46,28 @@
 
 .notifications {
   position: absolute;
-  inset: 330px 14px auto;
+  inset: clamp(254px, 100cqh - 410px, 330px) 14px auto;
   display: grid;
   gap: 8px;
+}
+
+/* Leave space between the notices, clock, and unlock prompt on shorter screens. */
+@container (height < 664px) {
+  .notification:nth-child(n + 3) {
+    display: none;
+  }
+}
+
+@container (height < 576px) {
+  .notification:nth-child(n + 2) {
+    display: none;
+  }
+}
+
+@container (height < 488px) {
+  .notifications {
+    display: none;
+  }
 }
 
 .notification {

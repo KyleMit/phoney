@@ -115,6 +115,7 @@ export function PhoneShell({ config }: { config: ShellConfig }) {
   const [nav, dispatch] = useReducer(navReducer, initialNav);
   const lock = useLockScreen(config.lock);
   const lockPresent = lock.locked || lock.leaving;
+  const lastLockCycle = useRef(lock.cycle);
   const kb = useKeyboardHost();
   const toast = useToast();
   const notes = useNotifications();
@@ -148,6 +149,12 @@ export function PhoneShell({ config }: { config: ShellConfig }) {
   useLayoutEffect(() => {
     if (activeSheetSwipe.current?.context !== swipeContext) activeSheetSwipe.current = null;
   }, [swipeContext]);
+
+  useLayoutEffect(() => {
+    if (lastLockCycle.current === lock.cycle) return;
+    lastLockCycle.current = lock.cycle;
+    if (nav.overlay === 'shade') dispatch({ type: 'overlay', overlay: null });
+  }, [lock.cycle, nav.overlay]);
 
   const [swipeGuard] = useState(() => new SwipeGuard(SWIPE_CLICK_GUARD_MS));
   const seq = useRef(0);

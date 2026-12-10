@@ -190,6 +190,78 @@ test('a Clock notice arrives while locked and opens Clock when tapped', async ({
   await expect(page.getByTestId('timer-remain')).toHaveText('Time’s up!');
 });
 
+test('lock screen notices keep clear of the swipe prompt at short viewport heights', async ({
+  page,
+}) => {
+  await page.clock.install();
+  await page.goto('/?sounds=0');
+  await unlockWithPointer(page);
+  for (let count = 0; count < 3; count++) {
+    await openApp(page, 'Clock');
+    if (count === 0) {
+      await page.getByLabel('1', { exact: true }).click();
+      await page.getByText('Start', { exact: true }).click();
+    } else {
+      await page.getByLabel('Restart', { exact: true }).click();
+    }
+    await pressNav(page, 'Home');
+    await page.clock.fastForward(60_100);
+  }
+  await page.clock.fastForward(5_000);
+  await background(page, 30_000);
+  const lock = page.getByTestId('lock-screen');
+  const notices = lock.getByRole('button', { name: /Time’s up/ });
+  const hint = lock.getByRole('button', { name: 'Unlock' });
+
+  for (const [width, height, count] of [
+    [412, 892, 3],
+    [390, 630, 3],
+    [360, 550, 2],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await expect(notices).toHaveCount(count);
+    await expect
+      .poll(async () => {
+        const hintBox = await hint.boundingBox();
+        const lastCard = await notices.last().boundingBox();
+        if (!hintBox || !lastCard) return 0;
+        return hintBox.y - (lastCard.y + lastCard.height);
+      })
+      .toBeGreaterThan(5);
+  }
+  await page.setViewportSize({ width: 390, height: 630 });
+  await expect(notices).toHaveCount(3);
+  await notices.last().tap();
+  await expect(lock).toHaveCount(0);
+  await expect(page.getByTestId('timer-remain')).toHaveText('Time’s up!');
+});
+
+test('relocking dismisses an already-open shade and still allows a new shade pull', async ({
+  page,
+}) => {
+  await page.clock.install();
+  await page.goto('/?sounds=0');
+  await unlockWithPointer(page);
+  const status = await page.getByTestId('status-bar').boundingBox();
+  if (!status) throw new Error('Status bar has no bounds');
+  const pullShade = async () => {
+    const x = status.x + status.width / 2;
+    const y = status.y + status.height / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x, y + 400, { steps: 8 });
+    await page.mouse.up();
+  };
+  const shade = page.getByTestId('shade');
+  await pullShade();
+  await expect(shade).toHaveAttribute('aria-hidden', 'false');
+  await background(page, 30_000);
+  await expect(page.getByTestId('lock-screen')).toBeVisible();
+  await expect(shade).toHaveAttribute('aria-hidden', 'true');
+  await pullShade();
+  await expect(shade).toHaveAttribute('aria-hidden', 'false');
+});
+
 test('an open call remains usable above the lock screen', async ({ page }) => {
   await page.clock.install();
   await page.goto('/?sounds=0');
