@@ -402,6 +402,7 @@ export const ThreadScreen = memo(function ThreadScreen(p: Props) {
           quick={thread.quick}
           muted={p.muted}
           onMute={() => setMutePicker(true)}
+          onCall={call}
           vanish={p.vanish}
           active={p.active}
           sb={p.sb}

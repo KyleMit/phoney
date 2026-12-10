@@ -20,6 +20,7 @@ interface InfoProps {
   quick: string;
   muted: MuteUntil | undefined;
   onMute(): void;
+  onCall(video: boolean): void;
   vanish: boolean;
   active: boolean;
   sb: number;
@@ -39,6 +40,7 @@ export function InfoSheet({
   quick,
   muted,
   onMute,
+  onCall,
   vanish,
   active,
   sb,
@@ -48,8 +50,8 @@ export function InfoSheet({
   const p = PEOPLE[chat];
   const status = chatStatus(chat, active);
   const btns: (InfoItem & { on?: boolean })[] = [
-    { icon: 'call', label: 'Audio', tap: () => act.call(chat, false) },
-    { icon: 'videocam', label: 'Video', tap: () => act.call(chat, true) },
+    { icon: 'call', label: 'Audio', tap: () => onCall(false) },
+    { icon: 'videocam', label: 'Video', tap: () => onCall(true) },
     { icon: 'person', label: 'Profile', tap: () => act.tapToast(`${p.name} 💛`) },
     {
       icon: muted ? 'notifications_off' : 'notifications',

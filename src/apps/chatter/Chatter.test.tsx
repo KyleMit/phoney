@@ -409,6 +409,30 @@ describe('Chatter', () => {
     expect(within(last).getByLabelText('Play voice message')).toBeInTheDocument();
   });
 
+  it('stops recording and pauses playback on calls made from Info', () => {
+    const { phone } = renderApp(Chatter);
+    openChat('dad');
+    click(screen.getByLabelText('Record'));
+    tick(2000);
+    click(screen.getByLabelText('Info'));
+    click(screen.getByText('Audio', { exact: true }));
+    tick(5000);
+    const preview = screen.getByTestId('voice-recording');
+    expect(within(preview).queryByLabelText('Stop recording')).toBeNull();
+    expect(preview).toHaveTextContent('0:02');
+    expect(within(thread()).queryByLabelText('Play voice message')).toBeNull();
+
+    click(screen.getByLabelText('Close'));
+    click(within(preview).getByLabelText('Play voice message'));
+    expect(within(preview).getByLabelText('Pause voice message')).toBeInTheDocument();
+    click(screen.getByLabelText('Info'));
+    click(screen.getByText('Video', { exact: true }));
+    expect(within(preview).getByLabelText('Play voice message')).toBeInTheDocument();
+    phone.sound.mockClear();
+    tick(5000);
+    expect(phone.sound).not.toHaveBeenCalledWith('babble');
+  });
+
   it('takes a photo with the camera and sends it', () => {
     const { phone } = renderApp(Chatter);
     openChat('auntie');
