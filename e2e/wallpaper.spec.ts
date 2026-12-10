@@ -74,6 +74,32 @@ test('holding empty wallpaper opens a live picker and saves the choice', async (
   await expect(phone(page)).toHaveCSS('background-color', 'rgb(74, 44, 79)');
 });
 
+test('a second pointer cancels a pending hold and leaves an opened picker in place', async ({
+  page,
+}) => {
+  await page.clock.install();
+  await page.goto('/?sounds=0');
+  const { x, y } = await emptyWallpaperPoint(page);
+  await page.mouse.move(x, y);
+  const secondTouch = { pointerId: 9, pointerType: 'touch', isPrimary: false };
+
+  await page.mouse.down();
+  await phone(page).dispatchEvent('pointerdown', secondTouch);
+  await page.clock.fastForward(550);
+  await page.mouse.up();
+  await expect(picker(page)).toHaveCount(0);
+
+  await page.mouse.down();
+  await page.clock.fastForward(550);
+  await expect(picker(page)).toBeVisible();
+  await page.getByTestId('wallpaper-backdrop').dispatchEvent('pointerdown', secondTouch);
+  await page.mouse.up();
+
+  await expect(picker(page)).toBeVisible();
+  await expect(page.getByTestId('drawer')).toHaveAttribute('aria-hidden', 'true');
+  await expect(page.getByTestId('shade')).toHaveAttribute('aria-hidden', 'true');
+});
+
 test('the picker closes outside, on a downward swipe, and using Home or Back', async ({ page }) => {
   await page.clock.install();
   await page.goto('/?sounds=0');

@@ -57,7 +57,6 @@ interface LauncherProps {
   scale: number;
   children: ReactNode;
   onOpenWallpaper(): void;
-  onCloseWallpaper(): void;
   onOpen(id: LauncherId): void;
   onSearch(): void;
   onSurprise(): void;
@@ -293,10 +292,8 @@ export const Launcher = memo(function Launcher({ ref, ...p }: LauncherProps) {
     },
     onCancel() {
       pressed.current = undefined;
-      if (wallpaperHeld.current) {
-        wallpaperHeld.current = false;
-        if (p.wallpaperOpen) p.onCloseWallpaper();
-      }
+      // The completed hold already opened the picker, even if its release is cancelled.
+      wallpaperHeld.current = false;
       const drag = dragging.current;
       if (drag && p.interactive) settle(drag, drag.base);
       else dragging.current = null;

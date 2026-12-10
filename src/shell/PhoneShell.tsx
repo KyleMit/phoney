@@ -422,7 +422,6 @@ export function PhoneShell({ config }: { config: ShellConfig }) {
             wallpaperOpen={wallpaperOpen}
             scale={frame.scale}
             onOpenWallpaper={on.openWallpaper}
-            onCloseWallpaper={on.closeWallpaper}
             onOpen={on.openApp}
             onSearch={on.searchType}
             onSurprise={on.searchSurprise}
