@@ -1,4 +1,4 @@
-import { memo, useRef } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import type { IconName } from '../iconNames';
 import type { QuickSettings as Quick, QuickToggle } from '../hooks/useQuickSettings';
 import { MIN_BRIGHTNESS } from '../hooks/useQuickSettings';
@@ -36,6 +36,7 @@ interface Props {
   onToggle(key: QuickToggle): void;
   onBrightness(value: number): void;
   onOpenNotification(n: PhoneNotification): void;
+  onDismissNotification(id: number): void;
   onClearNotifications(): void;
   onSettings(): void;
   onClose(): void;
@@ -51,12 +52,121 @@ function ShadeClock() {
   );
 }
 
+const DISMISS_MS = 200;
+
+function NotificationCard({
+  notification: n,
+  open,
+  scale,
+  onOpen,
+  onDismiss,
+}: {
+  notification: PhoneNotification;
+  open: boolean;
+  scale: number;
+  onOpen(n: PhoneNotification): void;
+  onDismiss(id: number): void;
+}) {
+  const width = useRef(0);
+  const [offset, setOffset] = useState(0);
+  const [phase, setPhase] = useState<'dragging' | 'leaving'>();
+
+  useEffect(() => {
+    if (phase !== 'leaving') return;
+    const timer = setTimeout(() => onDismiss(n.id), DISMISS_MS);
+    return () => clearTimeout(timer);
+  }, [n.id, onDismiss, phase]);
+
+  const reset = () => {
+    setOffset(0);
+    setPhase(undefined);
+  };
+  const { bind } = useDrag<HTMLDivElement>({
+    scale,
+    axis: 'x',
+    shouldStart: () => open && phase !== 'leaving',
+    onStart(e) {
+      width.current = e.currentTarget.offsetWidth;
+    },
+    onMove({ dx }) {
+      setPhase('dragging');
+      setOffset(dx);
+    },
+    onCancel: reset,
+    onEnd({ dx, vx, isTap }) {
+      const far = Math.abs(dx) > width.current * 0.35;
+      const flick = Math.abs(vx) > 0.5 && dx * vx > 0;
+      if (!open || isTap || (!far && !flick)) {
+        reset();
+        return;
+      }
+      setOffset(Math.sign(dx) * width.current);
+      setPhase('leaving');
+    },
+  });
+
+  return (
+    <div
+      className={phase ? `${styles.notifWrap} ${styles.notifSwiping}` : styles.notifWrap}
+      {...bind}
+    >
+      <div
+        className={[
+          styles.notif,
+          phase === 'dragging' && styles.notifDragging,
+          phase === 'leaving' && styles.notifLeaving,
+        ]
+          .filter(Boolean)
+          .join(' ')}
+        style={{ transform: offset ? `translateX(${offset}px)` : undefined }}
+        onClick={() => {
+          if (phase !== 'leaving') onOpen(n);
+        }}
+      >
+        <AppIcon app={n.app} size={36} />
+        <div className={styles.notifBody}>
+          <div className={styles.notifMeta}>
+            {APPS[n.app].name} · {n.time}
+          </div>
+          <div className={styles.notifTitle}>{n.title}</div>
+          <div className={styles.notifText}>{n.text}</div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function notificationEdges(element: HTMLDivElement) {
+  return {
+    top: element.scrollTop > 0,
+    bottom: element.scrollTop + element.clientHeight < element.scrollHeight - 1,
+  };
+}
+
 export const QuickSettings = memo(function QuickSettings(p: Props) {
   const q = p.quick;
+  const notificationsRef = useRef<HTMLDivElement>(null);
+  const contentsRef = useRef<HTMLDivElement>(null);
+  const [edges, setEdges] = useState({ top: false, bottom: false });
+  const scrollable = edges.top || edges.bottom;
+
+  useEffect(() => {
+    const list = notificationsRef.current;
+    const contents = contentsRef.current;
+    if (!list || !contents || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(() => setEdges(notificationEdges(list)));
+    observer.observe(list);
+    observer.observe(contents);
+    return () => observer.disconnect();
+  }, []);
+
   const { bind: shadeDrag } = useDrag({
     scale: p.scale,
-    axis: 'both',
-    shouldStart: () => p.open,
+    axis: 'y',
+    shouldStart(e) {
+      const list = notificationsRef.current;
+      return p.open && !(list && list.scrollTop > 0 && list.contains(e.target as Node));
+    },
     onEnd({ dy }) {
       if (p.open && dy < -50) p.onClose();
     },
@@ -93,9 +203,12 @@ export const QuickSettings = memo(function QuickSettings(p: Props) {
         onClick={p.onClose}
       />
       <div
-        className={p.open ? `${styles.shade} ${styles.open}` : styles.shade}
+        className={[styles.shade, p.open && styles.open, !scrollable && styles.shadeNoScroll]
+          .filter(Boolean)
+          .join(' ')}
         {...shadeDrag}
         aria-hidden={!p.open}
+        inert={!p.open}
         data-testid="shade"
       >
         <div className={styles.head}>
@@ -128,25 +241,38 @@ export const QuickSettings = memo(function QuickSettings(p: Props) {
         <div className={styles.notifHead}>
           <div>Notifications</div>
           {p.notifications.length > 0 && (
-            <div className={styles.clearAll} onClick={p.onClearNotifications}>
+            <button type="button" className={styles.clearAll} onClick={p.onClearNotifications}>
               Clear all
-            </div>
+            </button>
           )}
         </div>
-        <div className={styles.notifs}>
-          {p.notifications.length === 0 && <div className={styles.empty}>No notifications</div>}
-          {p.notifications.map((n) => (
-            <div key={n.id} className={styles.notif} onClick={() => p.onOpenNotification(n)}>
-              <AppIcon app={n.app} size={36} />
-              <div className={styles.notifBody}>
-                <div className={styles.notifMeta}>
-                  {APPS[n.app].name} · {n.time}
-                </div>
-                <div className={styles.notifTitle}>{n.title}</div>
-                <div className={styles.notifText}>{n.text}</div>
-              </div>
-            </div>
-          ))}
+        <div
+          ref={notificationsRef}
+          className={[
+            styles.notifs,
+            scrollable && styles.notifsScrollable,
+            edges.top && styles.notifsFadeTop,
+            edges.bottom && styles.notifsFadeBottom,
+          ]
+            .filter(Boolean)
+            .join(' ')}
+          role="region"
+          aria-label="Notifications"
+          onScroll={(e) => setEdges(notificationEdges(e.currentTarget))}
+        >
+          <div ref={contentsRef} className={styles.notifsContents}>
+            {p.notifications.length === 0 && <div className={styles.empty}>No notifications</div>}
+            {p.notifications.map((n) => (
+              <NotificationCard
+                key={n.id}
+                notification={n}
+                scale={p.scale}
+                open={p.open}
+                onOpen={p.onOpenNotification}
+                onDismiss={p.onDismissNotification}
+              />
+            ))}
+          </div>
         </div>
         <div className={styles.handle} onClick={p.onClose} />
       </div>
