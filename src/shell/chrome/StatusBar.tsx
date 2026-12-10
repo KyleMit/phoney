@@ -51,6 +51,7 @@ export const StatusBar = memo(function StatusBar({
   const light = tone === 'light';
   const fg = light ? '#ffffff' : '#1f1f1f';
   const batteryFill = q.saver ? '#f59e0b' : charging ? '#5fd38d' : fg;
+  const batteryText = light || charging ? '#1f1f1f' : '#ffffff';
 
   const { bind } = useDrag({
     scale,
@@ -85,7 +86,7 @@ export const StatusBar = memo(function StatusBar({
             className={
               charging ? `${styles.batteryText} ${styles.batteryCharging}` : styles.batteryText
             }
-            style={{ color: light ? '#1f1f1f' : '#ffffff' }}
+            style={{ color: batteryText }}
           >
             {charging && <Icon name="bolt" size={11} fill className={styles.batteryBolt} />}
             {level}
