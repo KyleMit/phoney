@@ -275,7 +275,12 @@ describe('unread', () => {
     expect(dmRows(dir, {}, {}, now).find((r) => r.id === 'dm-owl')?.time).toBe('Yesterday');
     const morning = new Date(2026, 11, 10, 8);
     expect(
-      dmRows(dir, { 'dm-owl': [newMessage('me', 'Good morning', morning)] }, {}, morning)
+      dmRows(
+        dir,
+        { 'dm-owl': [newMessage('me', 'Good morning', morning)] },
+        {},
+        new Date(2026, 11, 10, 8, 1),
+      )
         .slice(0, 3)
         .map((row) => row.id),
     ).toEqual(['dm-owl', 'dm-bunny', 'dm-bear']);

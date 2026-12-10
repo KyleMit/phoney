@@ -391,27 +391,31 @@ export function dmRows(
   unread: UnreadMap,
   now = new Date(),
 ): DmRow[] {
-  return dir.dms
-    .map((id) => {
-      const ch = dir.byId[id]!;
-      const messages = sentMessages(sent, id);
-      const last = lastMessage(ch, messages);
-      const date = last && (last.at === undefined ? seedDmDate(ch, last, now) : new Date(last.at));
-      const displayedAt = date?.getTime() ?? -Infinity;
-      // Seed clocks are illustrative. A future seed should never outrank a post sent now.
-      const at = messages?.length ? displayedAt : Math.min(displayedAt, now.getTime() - 1);
-      return {
-        at,
-        displayedAt,
-        row: {
-          id,
-          member: dmMember(ch)!,
-          sub: last ? (last.who === 'me' ? 'You: ' : '') + last.text : '👋 Say hi',
-          time: date && last ? (daysAgo(date, now) === 0 ? last.time : dayLabel(date, now)) : '',
-          unread: unreadCount(unread, id),
-        },
-      };
-    })
-    .sort((a, b) => b.at - a.at || b.displayedAt - a.displayedAt)
-    .map(({ row }) => row);
+  const rows = dir.dms.map((id) => {
+    const ch = dir.byId[id]!;
+    const messages = sentMessages(sent, id);
+    const last = lastMessage(ch, messages);
+    const date = last && (last.at === undefined ? seedDmDate(ch, last, now) : new Date(last.at));
+    return {
+      at: date?.getTime() ?? -Infinity,
+      actual: Boolean(messages?.length),
+      today: Boolean(date && daysAgo(date, now) === 0),
+      row: {
+        id,
+        member: dmMember(ch)!,
+        sub: last ? (last.who === 'me' ? 'You: ' : '') + last.text : '👋 Say hi',
+        time: date && last ? (daysAgo(date, now) === 0 ? last.time : dayLabel(date, now)) : '',
+        unread: unreadCount(unread, id),
+      },
+    };
+  });
+  const currentTime = now.getTime();
+  const firstActualToday = rows.reduce(
+    (first, row) => (row.actual && row.today ? Math.min(first, row.at) : first),
+    currentTime,
+  );
+  // Illustrative clocks that haven't happened yet sort behind conversations active today.
+  const sortTime = (row: (typeof rows)[number]) =>
+    !row.actual && row.at > currentTime ? firstActualToday - 1 : row.at;
+  return rows.sort((a, b) => sortTime(b) - sortTime(a) || b.at - a.at).map(({ row }) => row);
 }
