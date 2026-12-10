@@ -1,5 +1,6 @@
 /** Auto-replies: who answers, when, and with what. Pure (randomness via Math.random). */
 import { pick, randInt } from '@/lib/random';
+import { rollDie } from './effects';
 import { PEOPLE, type ChatId, type PersonId } from './data/people';
 import {
   ANIMAL_MIX,
@@ -11,6 +12,7 @@ import {
   REPLY_STICKERS,
 } from './data/replies';
 import {
+  diceMsg,
   emojiOnly,
   gifMsg,
   stickerMsg,
@@ -53,6 +55,7 @@ export function planReply(chat: ChatId): ReplyPlan {
 export function makeReply(chat: ChatId, who: PersonId | null, sent: Sent | null): NewChatMsg {
   if (sent?.type === 'wave') return waveMsg('them', who);
   const r = Math.random();
+  if (sent?.type === 'dice' && r < 0.6) return diceMsg('them', rollDie(), who);
   if (sent && emojiOnly(sent.text) && r < 0.55) {
     return textMsg('them', pick([...EMOJI_REPLIES, sent.text! + sent.text!]), who);
   }

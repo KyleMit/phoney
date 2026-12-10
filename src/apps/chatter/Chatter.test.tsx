@@ -5,7 +5,7 @@ import { AppVisibleContext, PhoneContext } from '@/shell/phone/context';
 import { fakePhone, renderApp } from '@/test/renderApp';
 import Chatter from './index';
 import { seedThreads } from './data/chats';
-import { threadsStore } from './store';
+import { menuStore, mutedStore, threadsStore } from './store';
 
 type Phone = ReturnType<typeof fakePhone>['phone'];
 
@@ -469,10 +469,122 @@ describe('Chatter', () => {
     click(screen.getByLabelText('Effects'));
     click(screen.getByText('Balloons'));
     expect(phone.sound).toHaveBeenLastCalledWith('success');
-    expect(screen.getByTestId('effect').children).toHaveLength(16);
+    expect(screen.getByTestId('effect').children).toHaveLength(18);
     expect(screen.getAllByTestId('msg').at(-1)).toHaveTextContent('🎈🎈🎈');
-    tick(4800);
+    tick(5900);
     expect(screen.queryByTestId('effect')).toBeNull();
+    const previous = screen.getAllByTestId('msg').length;
+    click(screen.getByRole('button', { name: 'Sent with balloons · Replay' }));
+    expect(screen.getByTestId('effect').children).toHaveLength(18);
+    expect(screen.getAllByTestId('msg')).toHaveLength(previous);
+  });
+
+  it('sends standalone confetti and persists its replay tag', () => {
+    const { phone } = renderApp(Chatter);
+    openChat('mom');
+    typeAndSend(phone, '🎉');
+    expect(screen.getByTestId('effect').children).toHaveLength(80);
+    expect(screen.getByRole('button', { name: 'Sent with confetti · Replay' })).toBeInTheDocument();
+    expect(
+      JSON.parse(localStorage.getItem('phoney:chatter.threads')!).d.mom.msgs.at(-1),
+    ).toMatchObject({
+      type: 'text',
+      text: '🎉',
+      effect: 'confetti',
+    });
+  });
+
+  it('tags a stand-alone quick emoji while preserving its quote', () => {
+    const saved = threadsStore.get();
+    threadsStore.set({ ...saved, mom: { ...saved.mom, quick: '🎈' } });
+    renderApp(Chatter);
+    openChat('mom');
+    const original = within(thread()).getByText('Good morning sunshine ☀️');
+    const replyTo = Number(original.closest<HTMLElement>('[data-msg-id]')?.dataset.msgId);
+    fireEvent.pointerDown(original, { ...pointer, clientX: 100, clientY: 100 });
+    fireEvent.pointerMove(original, { ...pointer, clientX: 165, clientY: 100 });
+    fireEvent.pointerUp(original, { ...pointer, clientX: 165, clientY: 100 });
+    expect(screen.getByText('Replying to Mommy')).toBeInTheDocument();
+    click(screen.getByLabelText('Quick reaction'));
+
+    expect(screen.getByTestId('effect').children).toHaveLength(18);
+    expect(threadsStore.get().mom.msgs.at(-1)).toMatchObject({
+      type: 'text',
+      text: '🎈',
+      effect: 'balloons',
+      replyTo,
+    });
+    expect(screen.queryByText('Replying to Mommy')).toBeNull();
+  });
+
+  it('rolls once and settles on the saved face', () => {
+    renderApp(Chatter);
+    openChat('dad');
+    click(screen.getByLabelText('Effects'));
+    click(screen.getByRole('button', { name: 'Roll dice' }));
+    expect(screen.getByLabelText('Rolling dice')).toBeInTheDocument();
+    tick(960);
+    expect(screen.getByText('Rolled a 6')).toBeInTheDocument();
+    expect(
+      JSON.parse(localStorage.getItem('phoney:chatter.threads')!).d.dad.msgs.at(-1),
+    ).toMatchObject({
+      type: 'dice',
+      value: 6,
+    });
+  });
+
+  it.each([
+    { setting: 'enabled', notif: true, muted: false, receive: [['recv']] },
+    { setting: 'disabled', notif: false, muted: false, receive: [] },
+    { setting: 'muted', notif: true, muted: true, receive: [] },
+  ])('uses notification policy for incoming dice when $setting', ({ notif, muted, receive }) => {
+    vi.mocked(Math.random).mockReturnValue(0.5);
+    menuStore.set({ ...menuStore.get(), notif });
+    if (muted) mutedStore.set({ dad: 'forever' });
+    const { phone } = renderApp(Chatter);
+    openChat('dad');
+    click(screen.getByLabelText('Effects'));
+    click(screen.getByRole('button', { name: 'Roll dice' }));
+    phone.sound.mockClear();
+
+    tick(960);
+    expect(phone.sound.mock.calls).toEqual([['tap'], ['tap'], ['tap']]);
+    phone.sound.mockClear();
+    tick(2040);
+    expect(threadsStore.get().dad.msgs.at(-1)).toMatchObject({ type: 'dice', from: 'them' });
+    expect(screen.getByLabelText('Rolling dice')).toBeInTheDocument();
+    tick(960);
+    expect(screen.queryByLabelText('Rolling dice')).not.toBeInTheDocument();
+    expect(phone.sound.mock.calls).toEqual(receive);
+    expect(phone.notify).not.toHaveBeenCalled();
+  });
+
+  it('settles an interrupted die without restarting its bounce sounds on return', () => {
+    const { phone } = fakePhone();
+    const ui = (visible: boolean) => (
+      <PhoneContext.Provider value={phone}>
+        <AppVisibleContext.Provider value={visible}>
+          <Chatter phone={phone} sb={0} />
+        </AppVisibleContext.Provider>
+      </PhoneContext.Provider>
+    );
+    const { rerender } = render(ui(true));
+    openChat('dad');
+    click(screen.getByLabelText('Effects'));
+    click(screen.getByRole('button', { name: 'Roll dice' }));
+    expect(screen.getByLabelText('Rolling dice')).toBeInTheDocument();
+    phone.sound.mockClear();
+    tick(400);
+    expect(phone.sound.mock.calls).toEqual([['tap']]);
+
+    rerender(ui(false));
+    expect(screen.getByLabelText('Rolled a 6')).toBeInTheDocument();
+    tick(100);
+    rerender(ui(true));
+    expect(screen.getByLabelText('Rolled a 6')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Rolling dice')).not.toBeInTheDocument();
+    tick(960);
+    expect(phone.sound.mock.calls).toEqual([['tap']]);
   });
 
   it('re-folds the revealed tools on the next keystroke', () => {

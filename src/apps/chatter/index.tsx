@@ -9,6 +9,7 @@ import { ChatterContext } from './context';
 import { ListScreen, type ListHandle } from './components/ListScreen';
 import { ComposeScreen } from './components/ComposeScreen';
 import { ThreadScreen, type ThreadHandle } from './components/ThreadScreen';
+import { THEMES, VANISH_THEME } from './data/themes';
 import { EffectOverlay } from './components/EffectOverlay';
 import { StoryViewer, type StoryViewerHandle } from './components/StoryViewer';
 import { ScreenStack, type ScreenMotion } from './components/ScreenStack';
@@ -42,6 +43,8 @@ function Chatter({ phone, sb, intent }: AppProps<ChatterIntent>) {
   const visible = useAppVisible();
   const appScreen: AppScreen =
     route.screen === 'list' && list.searching ? { screen: 'search' } : route;
+  const effectThread =
+    route.screen === 'thread' && c.effect?.chat === route.chat ? c.threads[route.chat] : undefined;
 
   useIntent(intent, act.applyIntent);
   useEffect(() => {
@@ -112,7 +115,16 @@ function Chatter({ phone, sb, intent }: AppProps<ChatterIntent>) {
             );
           }}
         </ScreenStack>
-        {c.effect && <EffectOverlay key={c.effect.key} effect={c.effect} />}
+        {effectThread && c.effect && (
+          <EffectOverlay
+            key={c.effect.key}
+            effect={c.effect}
+            accent={
+              (c.menu.vanish && effectThread.vanish ? VANISH_THEME : THEMES[effectThread.theme])
+                .accent
+            }
+          />
+        )}
         {story && (
           <StoryViewer
             key={story.key}

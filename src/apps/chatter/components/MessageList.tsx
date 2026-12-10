@@ -22,6 +22,8 @@ import { Avatar } from './Avatar';
 import { CallCards } from './CallCards';
 import { VoiceNote } from './VoiceNote';
 import { PhotoThumbnail } from './PhotoThumbnail';
+import { useChatterActions } from '../context';
+import { DiceBubble } from './DiceBubble';
 import styles from './MessageList.module.css';
 
 export type ReactionSurface = 'picker' | 'people';
@@ -142,7 +144,9 @@ interface RowProps {
 const MessageRow = memo(function MessageRow(p: RowProps) {
   const phone = usePhone();
   const { m } = p;
+  const act = useChatterActions();
   const me = m.from === 'me';
+  const effect = m.type === 'text' ? m.effect : undefined;
   const reacts = Object.entries(m.reacts);
   const reactions = reacts
     .filter(([author]) => !p.flying || author !== 'me')
@@ -302,6 +306,15 @@ const MessageRow = memo(function MessageRow(p: RowProps) {
               </button>
             )}
           </div>
+          {effect && (
+            <button
+              type="button"
+              className={styles.replay}
+              onClick={() => act.replayEffect(p.chat, effect)}
+            >
+              Sent with {effect} · <span>Replay</span>
+            </button>
+          )}
         </div>
       </div>
       {p.receipt && <MessageReceipt status={p.receipt} readers={p.readers} />}
@@ -393,11 +406,7 @@ const Bubble = memo(function Bubble({ m, me, voice, searchQuery, fresh, onPhoto 
       );
     }
     case 'dice':
-      return (
-        <div className={`${styles.text} ${tone}`} data-bubble-gradient={me || undefined}>
-          🎲 I rolled a {m.value}!
-        </div>
-      );
+      return <DiceBubble value={m.value} fresh={Boolean(fresh)} me={me} />;
     case 'sticker':
       return <div className={styles.sticker}>{m.emoji}</div>;
     case 'gif':

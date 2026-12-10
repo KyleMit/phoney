@@ -1,8 +1,3 @@
-/*
- * Values from Chatter.dc.html: the balloons / confetti overlay.
- * Each particle's duration and delay are random (effects.ts), set inline.
- */
-
 .overlay {
   position: absolute;
   inset: 0;
@@ -11,35 +6,80 @@
   z-index: 30;
 }
 
-.particle {
+.balloon,
+.confetto {
   position: absolute;
+  top: 100%;
   line-height: 1;
 }
 
-.rise {
-  top: 100%;
-  animation: ch-rise 3s ease-in 0s both;
+.balloon {
+  animation: rise 4s cubic-bezier(0.3, 0.2, 0.6, 1) both;
 }
 
-.fall {
-  top: 0%;
-  animation: ch-fall 3s linear 0s both;
+.sway {
+  display: block;
+  filter: hue-rotate(var(--fx-hue));
+  transform-origin: 50% 86%;
+  animation: sway 1.7s ease-in-out infinite alternate;
 }
 
-@keyframes ch-rise {
-  from {
-    transform: translateY(0);
-  }
+.confetto {
+  left: 50%;
+  animation: paper 3s both;
+}
+
+.staticBurst {
+  position: absolute;
+  bottom: 38%;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 72px;
+  animation: burst 120ms ease-out;
+}
+
+@keyframes rise {
   to {
     transform: translateY(-135cqh);
   }
 }
 
-@keyframes ch-fall {
+@keyframes sway {
   from {
-    transform: translateY(-20cqh) rotate(0deg);
+    transform: translateX(calc(-1 * var(--fx-sway))) rotate(-8deg);
   }
   to {
-    transform: translateY(125cqh) rotate(280deg);
+    transform: translateX(var(--fx-sway)) rotate(8deg);
+  }
+}
+
+@keyframes paper {
+  0% {
+    transform: translate3d(0, 0, 0) rotateX(0) rotateY(0) rotate(0);
+    animation-timing-function: cubic-bezier(0.12, 0.75, 0.3, 1);
+  }
+
+  32% {
+    transform: translate3d(var(--fx-dx), var(--fx-peak), 0) rotateX(calc(0.3 * var(--fx-rx)))
+      rotateY(calc(0.3 * var(--fx-ry))) rotate(calc(0.3 * var(--fx-rz)));
+    animation-timing-function: cubic-bezier(0.45, 0, 0.75, 0.6);
+  }
+
+  100% {
+    transform: translate3d(var(--fx-drift), var(--fx-tail), 0) rotateX(var(--fx-rx))
+      rotateY(var(--fx-ry)) rotate(var(--fx-rz));
+  }
+}
+
+@keyframes burst {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .balloon,
+  .confetto {
+    display: none;
   }
 }

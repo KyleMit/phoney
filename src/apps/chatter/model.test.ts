@@ -72,7 +72,7 @@ describe('preview', () => {
     expect(preview(voiceMsg('me', 3))).toBe('You: 🎤 Voice message');
     expect(preview(stickerMsg('them', '🦄'))).toBe('Sent a sticker 🦄');
     expect(preview(gifMsg('them', { emoji: '🎉', anim: 'none', bg: '#fff' }))).toBe('Sent a GIF');
-    expect(preview(diceMsg('me', 4))).toBe('You: 🎲 Rolled a 4');
+    expect(preview(diceMsg('me', 4))).toBe('🎲 You rolled 4');
     expect(preview(undefined)).toBe('');
   });
 });
