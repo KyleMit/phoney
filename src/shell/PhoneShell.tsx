@@ -438,18 +438,10 @@ export function PhoneShell({ config }: { config: ShellConfig }) {
       toggleQuick: (k: QuickToggle) => a().toggleQuick(k),
       shadeSettings: () => a().shadeSettings(),
       openNotification: (n: PhoneNotification) => a().openNotification(n),
-      openHeadsUp: () => {
-        const n = notesRef.current;
-        if (n) a().openNotification(n);
-      },
       clearNotifications: () => a().clearNotifications(),
       restoreCall: () => a().restoreCall(),
     };
   }, []);
-  const notesRef = useRef(notes.headsUp);
-  useLayoutEffect(() => {
-    notesRef.current = notes.headsUp;
-  });
 
   useSystemBack(on.back);
 
@@ -653,7 +645,17 @@ export function PhoneShell({ config }: { config: ShellConfig }) {
             onClose={on.closeOverlay}
             startSwipe={on.startShadeClose}
           />
-          {notes.headsUp && <HeadsUp n={notes.headsUp} top={sbH + 6} onOpen={on.openHeadsUp} />}
+          {notes.headsUp && (
+            <HeadsUp
+              key={notes.headsUp.id}
+              n={notes.headsUp}
+              top={sbH + 6}
+              scale={frame.scale}
+              leaving={notes.headsUpLeaving}
+              onOpen={on.openNotification}
+              onDismiss={notes.dismissHeadsUp}
+            />
+          )}
           {callShown && (
             <CallScreen
               call={c}
