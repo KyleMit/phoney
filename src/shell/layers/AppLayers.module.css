@@ -43,6 +43,7 @@
 
 .splashShown {
   opacity: 1;
+  pointer-events: auto;
   transition: none;
 }
 
@@ -63,6 +64,8 @@
 
 .closing .splashIcon {
   animation: shrinkSplash 0.38s var(--ease-phone) both;
+  /* The app is paused behind its closing splash. */
+  animation-play-state: running !important;
 }
 
 @keyframes expandFromIcon {

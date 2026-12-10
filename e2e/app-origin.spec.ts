@@ -69,6 +69,10 @@ test('the app grows from its icon at full layout size and collapses to the remea
   expect(closing.duration).toBe(580);
   expect(closing.opacity).toBe('1');
   expect(closing.y).toBeLessThan(start.y - 60);
+  await expect(layer.locator('[data-app-splash-icon]')).toHaveCSS(
+    'animation-play-state',
+    'running',
+  );
   await expect(layer).toBeHidden();
   const destination = await iconBounds(icon);
   expect(closing.x).toBeCloseTo(destination.x, 1);
@@ -128,8 +132,16 @@ test('a previously loaded app still shows its launcher splash for at least 250 m
   await icon.dispatchEvent('click');
   await expect(splash).toHaveCSS('opacity', '1');
   await expect(splash.locator('[data-app-splash-icon] > div')).toHaveCSS('width', '96px');
+  await expect(layer).toHaveCSS('clip-path', 'none');
+  const digit = await layer.getByLabel('7', { exact: true }).boundingBox();
+  if (!digit) throw new Error('Calculator key has no bounds behind the splash');
+  const display = layer.getByTestId('calc-expr');
+  const beforeTap = await display.textContent();
+  await page.touchscreen.tap(digit.x + digit.width / 2, digit.y + digit.height / 2);
+  await expect(display).toHaveText(beforeTap ?? '');
   await page.clock.runFor(249);
   await expect(splash).toHaveCSS('opacity', '1');
   await page.clock.runFor(1);
+  await expect(splash).toHaveCSS('pointer-events', 'none');
   await expect(splash).toHaveCSS('opacity', '0');
 });
