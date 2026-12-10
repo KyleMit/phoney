@@ -46,4 +46,23 @@ describe('layerPlacement', () => {
     expect(p.opacity).toBe(0);
     expect(p.transform).toContain('translateY(-115%)');
   });
+
+  it('adds the pointer offset before scaling only the grabbed card', () => {
+    const s = navReducer(withApps('clock', 'phone'), { type: 'overlay', overlay: 'recents' });
+    const dragging = { ...opts, recentDrag: { id: 'phone' as const, dy: -24 } };
+
+    expect(layerPlacement('phone', s, dragging)).toMatchObject({
+      tracking: true,
+      transform: 'translateX(0px) translateY(calc(-3% + -24px)) scale(0.64)',
+    });
+    expect(layerPlacement('clock', s, dragging)).toMatchObject({
+      tracking: false,
+      transform: 'translateX(-274px) translateY(-3%) scale(0.64)',
+    });
+    const dismissing = navReducer(s, { type: 'dismissStart', id: 'phone' });
+    expect(layerPlacement('phone', dismissing, dragging)).toMatchObject({
+      tracking: false,
+      transform: 'translateX(0px) translateY(-115%) scale(0.64)',
+    });
+  });
 });

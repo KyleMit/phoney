@@ -1,9 +1,9 @@
-import { memo, useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useRef, useState, type Ref } from 'react';
 import type { AppId } from '../phone/types';
 import { usePhone } from '../phone/context';
 import { AppIcon } from '../AppIcon';
 import { Icon } from '../Icon';
-import { useDrag } from '../gestures/useDrag';
+import { useSheetSwipe, type SheetPosition, type SheetSwipe } from '../gestures/sheetSwipe';
 import { APPS } from '@/apps/registry';
 import styles from './AppDrawer.module.css';
 
@@ -19,31 +19,52 @@ function matchingApps(filter: string): readonly AppId[] {
 }
 
 interface Props {
+  ref?: Ref<HTMLDivElement>;
   open: boolean;
   scale: number;
+  position?: SheetPosition;
   /** Bottom inset in px (nav bar + keyboard when the drawer is searching). */
   bottom: number;
   keyboardOpen: boolean;
   onOpen(id: AppId): void;
   /** Swipe down from the top of the list closes the drawer. */
-  onClose(): void;
+  startSwipe(): SheetSwipe | undefined;
 }
 
 export const AppDrawer = memo(function AppDrawer({
+  ref,
   open,
   scale,
+  position,
   bottom,
   keyboardOpen,
   onOpen,
-  onClose,
+  startSwipe,
 }: Props) {
   const phone = usePhone();
   const { closeKeyboard } = phone;
   const [filter, setFilter] = useState('');
+  const [gridPan, setGridPan] = useState<'none' | 'scroll' | 'top'>('none');
   if (!open && filter) setFilter('');
 
   const gridRef = useRef<HTMLDivElement>(null);
+  const itemsRef = useRef<HTMLDivElement>(null);
   const ownsKeyboard = useRef(false);
+  const updateGridPan = (grid: HTMLDivElement) => {
+    setGridPan(
+      grid.scrollHeight <= grid.clientHeight ? 'none' : grid.scrollTop <= 0 ? 'top' : 'scroll',
+    );
+  };
+
+  useEffect(() => {
+    const grid = gridRef.current;
+    const items = itemsRef.current;
+    if (!grid || !items || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(() => updateGridPan(grid));
+    observer.observe(grid);
+    observer.observe(items);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     if (!open) {
@@ -79,21 +100,26 @@ export const AppDrawer = memo(function AppDrawer({
     if (ownsKeyboard.current) phone.setKbValue('');
   };
 
-  const { bind } = useDrag({
+  const { bind } = useSheetSwipe({
     scale,
-    axis: 'both',
-    shouldStart: () => open,
-    onEnd({ dy }) {
-      if (open && dy > 90 && (gridRef.current?.scrollTop ?? 0) <= 0) onClose();
-    },
+    shouldStart: () => open && (gridRef.current?.scrollTop ?? 0) <= 0,
+    startSwipe,
   });
 
   const apps = matchingApps(filter);
+  const trackStyle = position
+    ? {
+        transform: `translateY(${position.height * (1 - position.progress)}px)`,
+        opacity: Math.min(1, position.progress * 2),
+        transition: 'none',
+      }
+    : undefined;
   return (
     <div
+      ref={ref}
       className={open ? `${styles.drawer} ${styles.open}` : styles.drawer}
       {...bind}
-      style={{ bottom }}
+      style={{ bottom, ...trackStyle }}
       inert={!open}
       aria-hidden={!open}
       data-testid="drawer"
@@ -125,15 +151,28 @@ export const AppDrawer = memo(function AppDrawer({
       </div>
       <div
         ref={gridRef}
-        className={apps.length ? styles.grid : `${styles.grid} ${styles.emptyGrid}`}
+        data-testid="drawer-grid"
+        className={[
+          styles.grid,
+          gridPan !== 'none' && styles.gridScrollable,
+          gridPan === 'top' && styles.gridAtTop,
+        ]
+          .filter(Boolean)
+          .join(' ')}
+        onScroll={(e) => updateGridPan(e.currentTarget)}
       >
-        {apps.length === 0 && <div className={styles.empty}>No apps</div>}
-        {apps.map((id) => (
-          <div key={id} className={styles.app} onClick={() => onOpen(id)} data-app={id}>
-            <AppIcon app={id} size={58} />
-            <div className={styles.label}>{APPS[id].name}</div>
-          </div>
-        ))}
+        <div
+          ref={itemsRef}
+          className={apps.length ? styles.items : `${styles.items} ${styles.emptyGrid}`}
+        >
+          {apps.length === 0 && <div className={styles.empty}>No apps</div>}
+          {apps.map((id) => (
+            <div key={id} className={styles.app} onClick={() => onOpen(id)} data-app={id}>
+              <AppIcon app={id} size={58} />
+              <div className={styles.label}>{APPS[id].name}</div>
+            </div>
+          ))}
+        </div>
       </div>
     </div>
   );

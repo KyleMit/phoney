@@ -7,12 +7,12 @@
   z-index: 50;
   background: var(--drawer-bg);
   padding-top: var(--sb-h);
-  transform: translateY(40%);
+  transform: translateY(100%);
   opacity: 0;
   pointer-events: none;
   transition:
-    transform 0.32s var(--ease-phone),
-    opacity 0.25s;
+    transform 0.3s var(--ease-phone),
+    opacity 0.3s var(--ease-phone);
   display: flex;
   flex-direction: column;
 }
@@ -34,6 +34,7 @@
   align-items: center;
   color: #c3cbd0;
   font-size: 17px;
+  touch-action: none;
 }
 
 .searchField,
@@ -90,6 +91,20 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: none;
+}
+
+.gridScrollable {
+  touch-action: pan-y;
+}
+
+.gridAtTop {
+  /* An upward finger can still scroll the list. Reserve the downward pull at the top. */
+  touch-action: pan-down;
+}
+
+.items {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   row-gap: 22px;

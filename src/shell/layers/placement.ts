@@ -2,6 +2,14 @@ import type { AppId } from '../phone/types';
 import type { NavState } from '../nav/navReducer';
 import { NAV_H, RECENTS } from '../layout';
 
+const RECENTS_CARD_Y = -3;
+export const RECENTS_DISMISS_SHIFT = -112;
+
+export interface RecentDrag {
+  id: AppId;
+  dy: number;
+}
+
 export interface LayerPlacement {
   zIndex: number;
   opacity: number;
@@ -10,6 +18,7 @@ export interface LayerPlacement {
   radius: number;
   interactive: boolean;
   shadow: boolean;
+  tracking?: boolean;
   /** Bottom inset in px (nav bar, plus keyboard when open: adjustResize). */
   bottom: number;
 }
@@ -23,7 +32,12 @@ export function recentsStride(phoneWidth: number): number {
 export function layerPlacement(
   id: AppId,
   nav: NavState,
-  o: { keyboardOpen: boolean; keyboardH: number; phoneWidth: number },
+  o: {
+    keyboardOpen: boolean;
+    keyboardH: number;
+    phoneWidth: number;
+    recentDrag?: RecentDrag | null;
+  },
 ): LayerPlacement {
   const idx = nav.running.indexOf(id);
   const base = { radius: 0, shadow: false, bottom: NAV_H, interactive: false };
@@ -31,15 +45,21 @@ export function layerPlacement(
   if (nav.overlay === 'recents') {
     const p = idx - nav.recentsFocus;
     const dismissing = nav.dismissing === id || nav.dismissing === '*';
+    const drag = !dismissing && o.recentDrag?.id === id ? o.recentDrag : null;
     const dx = Math.round(-p * recentsStride(o.phoneWidth));
+    let y = `${RECENTS_CARD_Y}%`;
+    if (dismissing) y = `${RECENTS_CARD_Y + RECENTS_DISMISS_SHIFT}%`;
+    else if (drag) y = `calc(${y} + ${drag.dy}px)`;
+
     return {
       ...base,
       zIndex: 30 - Math.abs(p),
       opacity: dismissing || Math.abs(p) > 2 ? 0 : 1,
       visible: true,
-      transform: `translateX(${dx}px) translateY(${dismissing ? '-115%' : '-3%'}) scale(${RECENTS.scale})`,
+      transform: `translateX(${dx}px) translateY(${y}) scale(${RECENTS.scale})`,
       radius: RECENTS.radius,
       shadow: true,
+      tracking: Boolean(drag),
     };
   }
   if (nav.view === 'app' && nav.active === id) {

@@ -15,6 +15,7 @@ import { usePhone } from '../phone/context';
 import { AppIcon } from '../AppIcon';
 import { Icon } from '../Icon';
 import { useDrag } from '../gestures/useDrag';
+import type { SheetName, SheetSwipe } from '../gestures/sheetSwipe';
 import { useNow } from '@/lib/useNow';
 import { fmtClock, fmtLongDate } from '@/lib/time';
 import { APPS, appName, type AppShortcut } from '@/apps/registry';
@@ -54,6 +55,8 @@ interface LauncherProps {
   shown: boolean;
   interactive: boolean;
   wallpaperOpen: boolean;
+  drawerOpen: boolean;
+  drawerProgress?: number;
   scale: number;
   children: ReactNode;
   onOpenWallpaper(): void;
@@ -62,10 +65,9 @@ interface LauncherProps {
   onSurprise(): void;
   onVoice(): void;
   onSnow(): void;
-  onSwipe(dir: 'up' | 'down'): void;
+  startSwipe(sheet: SheetName): SheetSwipe | undefined;
 }
 
-const SWIPE_MIN_PX = 60;
 const HOLD_MS = 500;
 const DRAG_SLOP = 10;
 const SETTLE_MS = 250;
@@ -210,6 +212,7 @@ export const Launcher = memo(function Launcher({ ref, ...p }: LauncherProps) {
   const pressed = useRef<AppId | undefined>(undefined);
   const wallpaperHeld = useRef(false);
   const dragging = useRef<DraggedTile | null>(null);
+  const sheetSwipe = useRef<SheetSwipe | null | undefined>(undefined);
   const [layout, setLayout] = usePersistentState(launcherLayoutStore);
   const [motion, setMotion] = useState<TileMotion | null>(null);
   const [menu, setMenu] = useState<ShortcutMenu | null>(null);
@@ -234,6 +237,16 @@ export const Launcher = memo(function Launcher({ ref, ...p }: LauncherProps) {
     setMotion({ drag, preview, phase: 'settling', dx: 0, dy: 0 });
   };
 
+  const swipeFor = (dx: number, dy: number) => {
+    if (sheetSwipe.current === undefined) {
+      sheetSwipe.current =
+        p.interactive && Math.abs(dy) >= Math.abs(dx)
+          ? (p.startSwipe(dy < 0 ? 'drawer' : 'shade') ?? null)
+          : null;
+    }
+    return sheetSwipe.current;
+  };
+
   const { bind, cancel } = useDrag<HTMLDivElement>({
     scale: p.scale,
     axis: 'both',
@@ -242,6 +255,7 @@ export const Launcher = memo(function Launcher({ ref, ...p }: LauncherProps) {
     shouldStart: () => p.interactive && !settling && !menu,
     shouldLongPress: (e) => pressedApp(e.target, layout) !== undefined || isWallpaperHit(e.target),
     onStart(e) {
+      sheetSwipe.current = undefined;
       pressed.current = pressedApp(e.target, layout);
     },
     onLongPress() {
@@ -266,12 +280,15 @@ export const Launcher = memo(function Launcher({ ref, ...p }: LauncherProps) {
     },
     onMove({ dx, dy }) {
       const drag = dragging.current;
-      if (!drag) return;
+      if (!drag) {
+        if (!wallpaperHeld.current) swipeFor(dx, dy)?.move(dy);
+        return;
+      }
       drag.moved = true;
       setMenu(null);
       setMotion({ drag, preview: previewAt(drag, dx, dy), phase: 'held', dx, dy });
     },
-    onEnd({ dx, dy }) {
+    onEnd({ dx, dy, vy, isTap, longPressed }) {
       pressed.current = undefined;
       if (wallpaperHeld.current) {
         wallpaperHeld.current = false;
@@ -286,12 +303,13 @@ export const Launcher = memo(function Launcher({ ref, ...p }: LauncherProps) {
         settle(drag, preview);
         return;
       }
-      if (p.interactive && Math.abs(dy) > SWIPE_MIN_PX && Math.abs(dy) > Math.abs(dx) * 1.3) {
-        p.onSwipe(dy < 0 ? 'up' : 'down');
-      }
+      if (!isTap && !longPressed) swipeFor(dx, dy)?.end(dy, vy);
+      sheetSwipe.current = undefined;
     },
     onCancel() {
       pressed.current = undefined;
+      sheetSwipe.current?.cancel();
+      sheetSwipe.current = undefined;
       // The completed hold already opened the picker, even if its release is cancelled.
       wallpaperHeld.current = false;
       const drag = dragging.current;
@@ -320,7 +338,16 @@ export const Launcher = memo(function Launcher({ ref, ...p }: LauncherProps) {
   if (!p.shown) cls += ` ${styles.homeHidden}`;
   if (!p.interactive) cls += ` ${styles.inert}`;
   if (p.wallpaperOpen) cls += ` ${styles.homeWallpaperPreview}`;
+  if (p.drawerOpen) cls += ` ${styles.homeDrawerOpen}`;
   if (settling) cls += ` ${styles.homeSettling}`;
+  const drawerStyle =
+    p.drawerProgress === undefined
+      ? undefined
+      : {
+          opacity: 1 - p.drawerProgress,
+          transform: `scale(${1 - 0.04 * p.drawerProgress})`,
+          transition: 'none',
+        };
 
   const { onPointerDown, ...releaseGuard } = bind;
   return (
@@ -328,6 +355,7 @@ export const Launcher = memo(function Launcher({ ref, ...p }: LauncherProps) {
       <div
         ref={launcherRef}
         className={cls}
+        style={drawerStyle}
         onPointerDown={onPointerDown}
         data-testid="launcher"
         aria-hidden={!p.shown}

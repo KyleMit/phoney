@@ -77,12 +77,13 @@ test('swiping the drawer closed also closes its keyboard', async ({ page }) => {
   await keyboard.locator('[data-k="c"]').tap();
 
   const pill = await search.boundingBox();
-  if (!pill) throw new Error('App search pill has no bounds');
+  const drawerBox = await drawer.boundingBox();
+  if (!pill || !drawerBox) throw new Error('Drawer has no bounds');
   const x = pill.x + pill.width / 2;
   const y = pill.y + pill.height / 2;
   await page.mouse.move(x, y);
   await page.mouse.down();
-  await page.mouse.move(x, y + 140, { steps: 6 });
+  await page.mouse.move(x, y + drawerBox.height * 0.45, { steps: 6 });
   await page.mouse.up();
 
   await expect(drawer).toHaveAttribute('aria-hidden', 'true');

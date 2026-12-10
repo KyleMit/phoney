@@ -32,16 +32,19 @@ test('a swipe on an app tile opens the drawer and a tap opens the app', async ({
   const tile = page.getByTestId('launcher').locator('[data-app="calculator"]');
   await expect(tile).toBeVisible();
   const box = await tile.boundingBox();
-  if (!box) throw new Error('Calculator tile has no bounds');
+  const drawer = page.getByTestId('drawer');
+  const drawerBox = await drawer.boundingBox();
+  if (!box || !drawerBox) throw new Error('Calculator tile or drawer has no bounds');
   const x = box.x + box.width / 2;
+  const y = box.y + box.height - 4;
 
-  // The press and release both land on the tile, where the browser can produce a click.
-  await page.mouse.move(x, box.y + box.height - 4);
+  // Pointer capture keeps the gesture tied to the app tile even past the opening threshold.
+  await page.mouse.move(x, y);
   await page.mouse.down();
-  await page.mouse.move(x, box.y + 4, { steps: 8 });
+  await page.mouse.move(x, y - drawerBox.height * 0.43, { steps: 8 });
   await page.mouse.up();
 
-  await expect(page.getByTestId('drawer')).toHaveAttribute('aria-hidden', 'false');
+  await expect(drawer).toHaveAttribute('aria-hidden', 'false');
   const app = page.locator('[data-app-layer="calculator"]');
   await expect(app).toHaveAttribute('data-app-hidden', '');
 

@@ -1,4 +1,4 @@
-import { memo, useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useRef, useState, type Ref } from 'react';
 import type { IconName } from '../iconNames';
 import type { QuickSettings as Quick, QuickToggle } from '../hooks/useQuickSettings';
 import { MIN_BRIGHTNESS } from '../hooks/useQuickSettings';
@@ -6,6 +6,7 @@ import type { PhoneNotification } from '../hooks/useNotifications';
 import { AppIcon } from '../AppIcon';
 import { Icon } from '../Icon';
 import { useDrag } from '../gestures/useDrag';
+import { useSheetSwipe, type SheetPosition, type SheetSwipe } from '../gestures/sheetSwipe';
 import { useNow } from '@/lib/useNow';
 import { fmtClock, fmtLongDate } from '@/lib/time';
 import { APPS } from '@/apps/registry';
@@ -29,8 +30,10 @@ function tileIcon(key: QuickToggle, icon: IconName, q: Quick): IconName {
 }
 
 interface Props {
+  ref?: Ref<HTMLDivElement>;
   open: boolean;
   scale: number;
+  position?: SheetPosition;
   quick: Quick;
   notifications: readonly PhoneNotification[];
   onToggle(key: QuickToggle): void;
@@ -40,6 +43,7 @@ interface Props {
   onClearNotifications(): void;
   onSettings(): void;
   onClose(): void;
+  startSwipe(): SheetSwipe | undefined;
 }
 
 function ShadeClock() {
@@ -143,7 +147,7 @@ function notificationEdges(element: HTMLDivElement) {
   };
 }
 
-export const QuickSettings = memo(function QuickSettings(p: Props) {
+export const QuickSettings = memo(function QuickSettings({ ref, ...p }: Props) {
   const q = p.quick;
   const notificationsRef = useRef<HTMLDivElement>(null);
   const contentsRef = useRef<HTMLDivElement>(null);
@@ -160,16 +164,15 @@ export const QuickSettings = memo(function QuickSettings(p: Props) {
     return () => observer.disconnect();
   }, []);
 
-  const { bind: shadeDrag } = useDrag({
+  const {
+    bind: { onPointerDown, ...shadeCapture },
+  } = useSheetSwipe({
     scale: p.scale,
-    axis: 'y',
     shouldStart(e) {
       const list = notificationsRef.current;
       return p.open && !(list && list.scrollTop > 0 && list.contains(e.target as Node));
     },
-    onEnd({ dy }) {
-      if (p.open && dy < -50) p.onClose();
-    },
+    startSwipe: p.startSwipe,
   });
 
   const sliderStart = useRef({ x: 0, width: 1 });
@@ -197,54 +200,72 @@ export const QuickSettings = memo(function QuickSettings(p: Props) {
   const pct = Math.round(((q.brightness - MIN_BRIGHTNESS) / (1 - MIN_BRIGHTNESS)) * 100);
 
   return (
-    <>
+    <div className={styles.surface} {...shadeCapture}>
       <div
         className={p.open ? `${styles.scrim} ${styles.scrimOn}` : styles.scrim}
+        style={p.position && { opacity: p.position.progress, transition: 'none' }}
+        data-testid="shade-scrim"
         onClick={p.onClose}
       />
       <div
+        ref={ref}
         className={[styles.shade, p.open && styles.open, !scrollable && styles.shadeNoScroll]
           .filter(Boolean)
           .join(' ')}
-        {...shadeDrag}
+        onPointerDown={onPointerDown}
+        style={
+          p.position && {
+            transform: `translateY(${-1.05 * p.position.height * (1 - p.position.progress)}px)`,
+            transition: 'none',
+          }
+        }
         aria-hidden={!p.open}
         inert={!p.open}
         data-testid="shade"
       >
-        <div className={styles.head}>
-          <ShadeClock />
-          <div className={styles.gear} onClick={p.onSettings}>
-            <Icon name="settings" size={24} />
-          </div>
-        </div>
-        <div className={styles.tiles}>
-          {TILES.map(([key, icon, label]) => (
-            <div key={key} className={styles.tile} onClick={() => p.onToggle(key)} data-tile={key}>
-              <div className={q[key] ? `${styles.tileBtn} ${styles.tileOn}` : styles.tileBtn}>
-                <Icon name={tileIcon(key, icon, q)} size={27} fill />
-              </div>
-              <div className={styles.tileLabel}>{label}</div>
+        <div className={styles.leftGutter} aria-hidden="true" />
+        <div className={styles.rightGutter} aria-hidden="true" />
+        <div className={styles.controls}>
+          <div className={styles.head}>
+            <ShadeClock />
+            <div className={styles.gear} onClick={p.onSettings}>
+              <Icon name="settings" size={24} />
             </div>
-          ))}
-        </div>
-        <div
-          className={styles.brightness}
-          {...brightnessDrag}
-          onPointerDown={(e) => {
-            e.stopPropagation();
-            brightnessDrag.onPointerDown(e);
-          }}
-        >
-          <div className={styles.brightnessFill} style={{ width: `${pct}%` }} />
-          <Icon name="light_mode" size={24} fill className={styles.brightnessIcon} />
-        </div>
-        <div className={styles.notifHead}>
-          <div>Notifications</div>
-          {p.notifications.length > 0 && (
-            <button type="button" className={styles.clearAll} onClick={p.onClearNotifications}>
-              Clear all
-            </button>
-          )}
+          </div>
+          <div className={styles.tiles}>
+            {TILES.map(([key, icon, label]) => (
+              <div
+                key={key}
+                className={styles.tile}
+                onClick={() => p.onToggle(key)}
+                data-tile={key}
+              >
+                <div className={q[key] ? `${styles.tileBtn} ${styles.tileOn}` : styles.tileBtn}>
+                  <Icon name={tileIcon(key, icon, q)} size={27} fill />
+                </div>
+                <div className={styles.tileLabel}>{label}</div>
+              </div>
+            ))}
+          </div>
+          <div
+            className={styles.brightness}
+            {...brightnessDrag}
+            onPointerDown={(e) => {
+              e.stopPropagation();
+              brightnessDrag.onPointerDown(e);
+            }}
+          >
+            <div className={styles.brightnessFill} style={{ width: `${pct}%` }} />
+            <Icon name="light_mode" size={24} fill className={styles.brightnessIcon} />
+          </div>
+          <div className={styles.notifHead}>
+            <div>Notifications</div>
+            {p.notifications.length > 0 && (
+              <button type="button" className={styles.clearAll} onClick={p.onClearNotifications}>
+                Clear all
+              </button>
+            )}
+          </div>
         </div>
         <div
           ref={notificationsRef}
@@ -274,8 +295,10 @@ export const QuickSettings = memo(function QuickSettings(p: Props) {
             ))}
           </div>
         </div>
-        <div className={styles.handle} onClick={p.onClose} />
+        <div className={styles.footer}>
+          <div className={styles.handle} onClick={p.onClose} />
+        </div>
       </div>
-    </>
+    </div>
   );
 });

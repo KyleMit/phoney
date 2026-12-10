@@ -34,11 +34,16 @@
   gap: 8px;
   transition:
     left 0.32s var(--ease-phone),
-    opacity 0.25s;
+    opacity 0.25s,
+    transform 0.34s var(--ease-phone);
   pointer-events: none;
   font-size: 15px;
   font-weight: 600;
   color: #ffffff;
+}
+
+.labelTracking {
+  transition: none;
 }
 
 .empty {
