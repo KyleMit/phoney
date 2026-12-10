@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { seedThreads } from './data/chats';
 import { DEFAULT_MENU } from './data/list';
+import { threadsReducer } from './threads';
 import {
   isMenu,
   isMessage,
@@ -119,7 +120,7 @@ describe('stores', () => {
         type: 'text',
         from: 'me',
         who: null,
-        reacts: { dad: '💜' },
+        reacts: { me: '💜' },
         text: 'Keep this',
         at: new Date(2026, 11, 8, 17, 12).getTime(),
       },
@@ -146,6 +147,34 @@ describe('stores', () => {
     ]);
     expect(bear).toEqual(seedThreads().bear);
     expect(JSON.parse(localStorage.getItem(threadsStore.key)!)).toEqual({ v: 2, d: { dad } });
+  });
+
+  it("keeps a known seed reaction's author and allows unknown group reactions to be cleared", () => {
+    const { mom, family } = seedThreads();
+    save('chatter.threads', {
+      mom: {
+        ...mom,
+        msgs: [
+          {
+            id: 3,
+            type: 'text',
+            from: 'me',
+            who: null,
+            react: '💜',
+            text: 'Yes!! We went down the big slide',
+          },
+        ],
+      },
+      family: {
+        ...family,
+        msgs: [{ id: 8, type: 'text', from: 'me', who: null, react: '👍', text: 'See you soon' }],
+      },
+    });
+    const migrated = threadsStore.get();
+    expect(migrated.mom.msgs[0]).toMatchObject({ reacts: { mom: '💜' } });
+    expect(migrated.family.msgs[0]).toMatchObject({ reacts: { me: '👍' } });
+    const toggled = threadsReducer(migrated, { type: 'react', chat: 'family', id: 8, emoji: '👍' });
+    expect(toggled.family.msgs[0]).toMatchObject({ reacts: {} });
   });
 
   it('migrates active old mutes and checks expiry against the current time', () => {

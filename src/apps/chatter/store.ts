@@ -106,7 +106,14 @@ function migrateV1Thread(chat: ChatId, value: unknown): Thread | undefined {
 
     const { react, ...msg } = old;
     if (!isStr(react)) return;
-    const reactor = old.from === 'me' ? chat : 'me';
+    // V1 had no author. Keep the known seed author, and let the user remove
+    // any other old reaction as they could before the migration.
+    const seed = SEED_THREADS[chat].msgs.find((m) => m.id === old.id);
+    const known =
+      seed?.type === 'text' && msg.type === 'text' && seed.text === msg.text
+        ? Object.entries(seed.reacts).find(([, emoji]) => emoji === react)?.[0]
+        : undefined;
+    const reactor = known ?? 'me';
     const candidate = { ...msg, at: 0, reacts: react ? { [reactor]: react } : {} };
     if (!isMessage(candidate)) return;
     msgs.push(candidate);
