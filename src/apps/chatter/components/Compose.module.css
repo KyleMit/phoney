@@ -82,6 +82,7 @@
 }
 
 .suggest {
+  box-sizing: border-box;
   width: 100%;
   border: 0;
   font: inherit;

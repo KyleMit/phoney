@@ -4,6 +4,8 @@ import type { KeyboardOptions } from '@/shell/phone/types';
 import { AppVisibleContext, PhoneContext } from '@/shell/phone/context';
 import { fakePhone, renderApp } from '@/test/renderApp';
 import Chatter from './index';
+import { seedThreads } from './data/chats';
+import { threadsStore } from './store';
 
 type Phone = ReturnType<typeof fakePhone>['phone'];
 
@@ -351,7 +353,7 @@ describe('Chatter', () => {
   });
 
   it('archives conversations and restores them from Menu', () => {
-    renderApp(Chatter);
+    const { pressBack } = renderApp(Chatter);
     fireEvent.contextMenu(screen.getByTestId('chat-row-dad'), { button: 2 });
     expect(screen.getByRole('dialog', { name: 'Chat actions' })).toBeInTheDocument();
     click(screen.getByRole('button', { name: 'Archive' }));
@@ -359,11 +361,29 @@ describe('Chatter', () => {
     click(screen.getByLabelText('menu'));
     click(screen.getByRole('button', { name: 'Archived chats' }));
     expect(screen.getByTestId('chat-row-dad')).toBeInTheDocument();
+    openChat('dad');
+    expect(pressBack('chatter')).toBe(true);
+    expect(screen.getByLabelText('Back from archived chats')).toBeInTheDocument();
     click(screen.getByRole('button', { name: 'Unarchive Daddy' }));
     expect(screen.getByText('No archived chats')).toBeInTheDocument();
     click(screen.getByLabelText('Back from archived chats'));
     click(screen.getByLabelText('chats'));
     expect(screen.getByTestId('chat-row-dad')).toBeInTheDocument();
+  });
+
+  it('handles the action sheet before search Back and gives its buttons focus', () => {
+    const { phone, pressBack } = renderApp(Chatter);
+    click(screen.getByTestId('chat-search'));
+    act(() => kb(phone).onChange?.('grand'));
+    const row = screen.getByTestId('chat-row-grandma');
+    row.focus();
+    fireEvent.keyDown(row, { key: 'F10', shiftKey: true });
+    const dialog = screen.getByRole('dialog', { name: 'Chat actions' });
+    expect(within(dialog).getByRole('button', { name: 'Pin' })).toHaveFocus();
+    expect(pressBack('chatter')).toBe(true);
+    expect(dialog).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Clear search' })).toBeInTheDocument();
+    expect(screen.queryByTestId('chat-row-mom')).not.toBeInTheDocument();
   });
 
   it('keeps new alerts highlighted until you leave and anchors a reaction alert', () => {
@@ -376,6 +396,21 @@ describe('Chatter', () => {
     ).not.toBeNull();
     expect(pressBack('chatter')).toBe(true);
     expect(screen.queryByLabelText('New')).not.toBeInTheDocument();
+  });
+
+  it('keeps an alert usable with a saved copy of the older fixture', () => {
+    const threads = seedThreads();
+    threads.dad.msgs = threads.dad.msgs.map((m) =>
+      m.type === 'text' && m.text === 'Bubbles!!' ? { ...m, reacts: { me: '👍' } } : m,
+    );
+    threadsStore.set(threads);
+    renderApp(Chatter);
+    click(screen.getByLabelText('alerts'));
+    click(screen.getByRole('button', { name: /Daddy reacted/ }));
+    expect(threadsStore.get().dad.msgs.at(-1)).toMatchObject({
+      text: 'Bubbles!!',
+      reacts: { me: '👍', dad: '❤️' },
+    });
   });
 
   it('opens a chat from an intent, adding their message', () => {

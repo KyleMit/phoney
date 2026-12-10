@@ -37,6 +37,7 @@
 .searchField,
 .tab,
 .sheetRow {
+  box-sizing: border-box;
   font: inherit;
   color: inherit;
   background: none;
@@ -45,6 +46,8 @@
 
 .headBtn,
 .back {
+  box-sizing: border-box;
+  padding: 0;
   width: 48px;
   height: 48px;
   flex: none;

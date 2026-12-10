@@ -1,4 +1,4 @@
-import { useId, useRef, type ReactNode } from 'react';
+import { useId, useLayoutEffect, useRef, type KeyboardEvent, type ReactNode } from 'react';
 import { useSheetSwipe, completesSheetSwipe, sheetProgress } from '@/shell/gestures/sheetSwipe';
 import styles from './BottomSheet.module.css';
 
@@ -6,12 +6,44 @@ interface Props {
   title: string;
   children: ReactNode;
   onClose(): void;
+  returnFocus?: HTMLElement | null;
 }
 
-export function BottomSheet({ title, children, onClose }: Props) {
+export function BottomSheet({ title, children, onClose, returnFocus }: Props) {
   const id = useId();
   const layer = useRef<HTMLDivElement>(null);
   const sheet = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const panel = sheet.current;
+    if (!panel) return;
+    const previous =
+      returnFocus ??
+      (document.activeElement instanceof HTMLElement ? document.activeElement : null);
+    (panel.querySelector<HTMLElement>('button:not([disabled])') ?? panel).focus({
+      preventScroll: true,
+    });
+    return () => {
+      requestAnimationFrame(() => {
+        if (
+          previous?.isConnected &&
+          !panel.isConnected &&
+          document.activeElement === document.body
+        ) {
+          previous.focus({ preventScroll: true });
+        }
+      });
+    };
+  }, [returnFocus]);
+  const containFocus = (event: KeyboardEvent) => {
+    if (event.key !== 'Tab' || !sheet.current) return;
+    const buttons = sheet.current.querySelectorAll<HTMLElement>('button:not([disabled])');
+    const target = event.shiftKey ? buttons[buttons.length - 1] : buttons[0];
+    const edge = event.shiftKey ? buttons[0] : buttons[buttons.length - 1];
+    if (!target || document.activeElement === edge) {
+      event.preventDefault();
+      target?.focus();
+    }
+  };
   const reset = () => {
     layer.current?.style.removeProperty('--sheet-progress');
     sheet.current?.style.removeProperty('transition');
@@ -26,6 +58,7 @@ export function BottomSheet({ title, children, onClose }: Props) {
       const height = panel.offsetHeight;
       return {
         move(dy) {
+          panel.style.animation = 'none';
           panel.style.transition = 'none';
           layer.current?.style.setProperty(
             '--sheet-progress',
@@ -56,6 +89,8 @@ export function BottomSheet({ title, children, onClose }: Props) {
         role="dialog"
         aria-modal="true"
         aria-labelledby={id}
+        tabIndex={-1}
+        onKeyDown={containFocus}
       >
         <div className={styles.handleArea} {...bind} aria-hidden="true">
           <div className={styles.handle} />

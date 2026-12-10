@@ -43,6 +43,7 @@ export type Route =
 export interface ListState {
   tab: Tab;
   peopleSeen: boolean;
+  archive: boolean;
   searching: boolean;
   q: string;
   /** The search keyboard is open (caret shows). */
@@ -87,6 +88,7 @@ const COMPOSE: Route = { screen: 'compose' };
 export const LIST_START: ListState = {
   tab: 'chats',
   peopleSeen: false,
+  archive: false,
   searching: false,
   q: '',
   qFocus: false,
@@ -230,6 +232,7 @@ export function createActions(
       ...l,
       tab: next,
       peopleSeen: l.peopleSeen || next === 'people',
+      archive: false,
       searching: false,
       q: '',
       qFocus: false,
@@ -243,7 +246,10 @@ export function createActions(
 
   return {
     openChat: (chat: ChatId) => openThread(chat),
-    openAlert: (chat: ChatId, focusId?: number) => openThread(chat, { focusId }),
+    openAlert(chat: ChatId, focusId: number) {
+      dispatch({ type: 'reconcileAlert', chat, id: focusId });
+      openThread(chat, { focusId });
+    },
     toList,
     goBack() {
       phone.sound('nav');
@@ -261,6 +267,9 @@ export function createActions(
     },
     /** Back from another tab: no sound, like the prototype. */
     resetTab: () => changeTab('chats'),
+    setArchive(archive: boolean) {
+      s.setList((list) => ({ ...list, archive }));
+    },
     startSearch(q: string) {
       phone.sound('tap');
       phone.openKeyboard({
@@ -424,6 +433,7 @@ export function createActions(
       s.setStory(null);
       timers.clear(effectTimer);
       s.setEffect(null);
+      s.setList((list) => ({ ...list, archive: false }));
       openThread(it.chat, { intentSeq: it.seq });
       if (typeof it.msg === 'string' && it.msg) addMsg(it.chat, textMsg('them', it.msg), true);
     },

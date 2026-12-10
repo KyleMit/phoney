@@ -23,6 +23,7 @@
 .personOpen,
 .wave,
 .menuRow {
+  box-sizing: border-box;
   font: inherit;
   color: inherit;
   background: none;
@@ -86,6 +87,7 @@
 /* ---------- alerts ---------- */
 
 .alert {
+  box-sizing: border-box;
   width: 100%;
   border: 0;
   font: inherit;

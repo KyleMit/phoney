@@ -27,7 +27,7 @@ interface Props {
   muteNow: number;
   typing: Partial<Record<ChatId, PersonId>>;
   archive: boolean;
-  onActions(id: ChatId): void;
+  onActions(id: ChatId, target: HTMLButtonElement | null): void;
 }
 
 export function ChatsTab({
@@ -208,7 +208,7 @@ interface RowProps {
   typing?: PersonId;
   query: string;
   onOpen(id: ChatId): void;
-  onActions(id: ChatId): void;
+  onActions(id: ChatId, target: HTMLButtonElement | null): void;
 }
 
 const ChatRow = memo(function ChatRow({
@@ -222,12 +222,13 @@ const ChatRow = memo(function ChatRow({
   onActions,
 }: RowProps) {
   const p = PEOPLE[id];
+  const row = useRef<HTMLButtonElement>(null);
   const { bind } = useDrag<HTMLButtonElement>({
     scale: 1,
     axis: 'y',
     slop: 8,
     longPressMs: 450,
-    onLongPress: () => onActions(id),
+    onLongPress: () => onActions(id, row.current),
   });
   const last = lastChatMsg(thread);
   const sent = last?.from === 'me' ? last.id : 0;
@@ -236,11 +237,17 @@ const ChatRow = memo(function ChatRow({
   return (
     <button
       type="button"
+      ref={row}
       className={`${styles.row} ${ink.press} ${thread.unread ? styles.unread : ''}`}
       onClick={() => onOpen(id)}
       onContextMenu={(event) => {
         event.preventDefault();
-        if (event.button === 2) onActions(id);
+        if (event.button === 2) onActions(id, event.currentTarget);
+      }}
+      onKeyDown={(event) => {
+        if (event.key !== 'ContextMenu' && !(event.shiftKey && event.key === 'F10')) return;
+        event.preventDefault();
+        onActions(id, event.currentTarget);
       }}
       data-testid={`chat-row-${id}`}
       {...bind}

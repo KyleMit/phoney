@@ -44,3 +44,24 @@ test('holding a conversation opens chat actions without opening the thread', asy
   await page.getByRole('button', { name: 'Unarchive Daddy' }).click();
   await expect(page.getByText('No archived chats')).toBeVisible();
 });
+
+test('Menu switches and the first-recipient chip fit at a narrow width', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto('/?lock=0');
+  await openApp(page, 'Chatter');
+  const app = page.locator('[data-app-layer="chatter"]');
+  await app.getByLabel('menu', { exact: true }).click();
+  const track = app
+    .getByRole('switch', { name: 'Active status' })
+    .locator(':scope > div[aria-hidden]');
+  await expect(track).toBeVisible();
+  const appBounds = (await app.boundingBox())!;
+  const trackBounds = (await track.boundingBox())!;
+  expect(trackBounds.x + trackBounds.width).toBeLessThan(appBounds.x + appBounds.width);
+
+  await app.getByRole('button', { name: 'New message' }).click();
+  const chip = app.getByText('↵ Open', { exact: true });
+  await expect(chip).toBeVisible();
+  const chipBounds = (await chip.boundingBox())!;
+  expect(chipBounds.x + chipBounds.width).toBeLessThan(appBounds.x + appBounds.width);
+});

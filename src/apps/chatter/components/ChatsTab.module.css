@@ -3,6 +3,7 @@
 /* ---------- search ---------- */
 
 .search {
+  box-sizing: border-box;
   width: calc(100% - 32px);
   margin: 6px 16px 12px;
   height: 44px;
@@ -245,6 +246,7 @@
 .search {
   cursor: pointer;
   color: #65676b;
+  font-size: 17px;
 }
 
 .resultHeading {

@@ -17,6 +17,7 @@ export type ThreadAction =
   | { type: 'react'; chat: ChatId; id: number; emoji: string }
   /** Their reaction on my latest message. */
   | { type: 'reactLast'; chat: ChatId; emoji: string; who?: PersonId }
+  | { type: 'reconcileAlert'; chat: ChatId; id: number }
   | { type: 'set'; chat: ChatId; patch: Partial<Omit<Thread, 'msgs'>> };
 
 export function nextId(msgs: readonly Message[]): number {
@@ -60,6 +61,24 @@ export function threadsReducer(s: Threads, a: ThreadAction): Threads {
         const m = t.msgs[i];
         if (!m || m.type === 'date') return t;
         return withMsg(t, i, { ...m, reacts: { ...m.reacts, [a.who ?? a.chat]: a.emoji } });
+      });
+    case 'reconcileAlert':
+      return update(s, a.chat, (t) => {
+        const i = t.msgs.findIndex((m) => m.id === a.id);
+        const m = t.msgs[i];
+        if (m?.type !== 'text') return t;
+        // Older saved copies have the same seed IDs but predate the alert targets.
+        if (a.chat === 'dad' && m.from === 'me' && m.text === 'Bubbles!!' && !m.reacts.dad) {
+          return withMsg(t, i, { ...m, reacts: { ...m.reacts, dad: '❤️' } });
+        }
+        if (
+          a.chat === 'playgroup' &&
+          m.who === 'bunny' &&
+          m.text === 'Who wants to play tag tomorrow?'
+        ) {
+          return withMsg(t, i, { ...m, text: '@Me Want to play tag tomorrow?' });
+        }
+        return t;
       });
     case 'set':
       return update(s, a.chat, (t) => ({ ...t, ...a.patch }));

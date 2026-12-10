@@ -31,9 +31,9 @@ function Chatter({ phone, sb, intent }: AppProps<ChatterIntent>) {
     if (story) viewer.current?.back();
     else if (route.screen === 'thread' && thread.current?.back()) return true;
     else if (route.screen !== 'list') act.toList();
+    else if (listRef.current?.back()) return true;
     else if (list.searching && list.q) act.clearSearch();
     else if (list.searching) act.stopSearch();
-    else if (listRef.current?.back()) return true;
     else if (list.tab !== 'chats') act.resetTab();
     else return false;
     return true;

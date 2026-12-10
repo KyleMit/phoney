@@ -40,21 +40,24 @@ export const ListScreen = memo(function ListScreen(p: Props) {
   const act = useChatterActions();
   const phone = usePhone();
   const body = useRef<HTMLDivElement>(null);
-  const [archive, setArchive] = useState(false);
-  const [overlay, setOverlay] = useState<{ type: 'actions' | 'mute'; chat: ChatId } | null>(null);
-  const { tab, searching, q, qFocus } = p.list;
+  const [overlay, setOverlay] = useState<{
+    type: 'actions' | 'mute';
+    chat: ChatId;
+    opener: HTMLButtonElement | null;
+  } | null>(null);
+  const { tab, searching, archive, q, qFocus } = p.list;
 
   useImperativeHandle(
     p.ref,
     () => ({
       back() {
         if (overlay) setOverlay(null);
-        else if (archive) setArchive(false);
+        else if (archive) act.setArchive(false);
         else return false;
         return true;
       },
     }),
-    [archive, overlay],
+    [act, archive, overlay],
   );
 
   const chooseTab = (next: Tab) => {
@@ -72,9 +75,10 @@ export const ListScreen = memo(function ListScreen(p: Props) {
     act.setTab(next);
   };
   const openActions = useCallback(
-    (chat: ChatId) => {
+    (chat: ChatId, target: HTMLButtonElement | null) => {
+      phone.closeKeyboard();
       phone.vibrate(10);
-      setOverlay({ type: 'actions', chat });
+      setOverlay({ type: 'actions', chat, opener: target });
     },
     [phone],
   );
@@ -88,7 +92,7 @@ export const ListScreen = memo(function ListScreen(p: Props) {
 
   return (
     <div className={styles.screen} inert={!!p.storyOrder}>
-      <div className={styles.header} style={{ paddingTop: p.sb }}>
+      <div className={styles.header} style={{ paddingTop: p.sb }} inert={!!overlay}>
         {searching ? (
           <div className={styles.searchHeader}>
             <button
@@ -120,7 +124,7 @@ export const ListScreen = memo(function ListScreen(p: Props) {
               <button
                 type="button"
                 className={`${styles.back} ${ink.press} ${ink.round}`}
-                onClick={() => setArchive(false)}
+                onClick={() => act.setArchive(false)}
                 aria-label="Back from archived chats"
               >
                 <Icon name="arrow_back" size={26} />
@@ -144,7 +148,7 @@ export const ListScreen = memo(function ListScreen(p: Props) {
           </div>
         )}
       </div>
-      <div className={styles.body} ref={body}>
+      <div className={styles.body} ref={body} inert={!!overlay}>
         {(tab === 'chats' || archive) && (
           <ChatsTab
             list={p.list}
@@ -161,10 +165,12 @@ export const ListScreen = memo(function ListScreen(p: Props) {
         )}
         {!archive && tab === 'people' && <PeopleTab waved={p.waved} active={p.menu.active} />}
         {!archive && tab === 'alerts' && <AlertsTab read={p.alertsRead} />}
-        {!archive && tab === 'menu' && <MenuTab menu={p.menu} onArchive={() => setArchive(true)} />}
+        {!archive && tab === 'menu' && (
+          <MenuTab menu={p.menu} onArchive={() => act.setArchive(true)} />
+        )}
       </div>
       {!searching && !archive && (
-        <nav className={styles.nav} aria-label="Chatter tabs">
+        <nav className={styles.nav} aria-label="Chatter tabs" inert={!!overlay}>
           {TABS.map((t) => {
             const selected = tab === t.tab;
             return (
@@ -198,7 +204,11 @@ export const ListScreen = memo(function ListScreen(p: Props) {
         </nav>
       )}
       {overlay?.type === 'actions' && selection && (
-        <BottomSheet title="Chat actions" onClose={() => setOverlay(null)}>
+        <BottomSheet
+          title="Chat actions"
+          onClose={() => setOverlay(null)}
+          returnFocus={overlay.opener}
+        >
           {(
             [
               [
@@ -216,7 +226,7 @@ export const ListScreen = memo(function ListScreen(p: Props) {
                   if (muted) {
                     act.setMute(overlay.chat);
                     setOverlay(null);
-                  } else setOverlay({ type: 'mute', chat: overlay.chat });
+                  } else setOverlay({ ...overlay, type: 'mute' });
                 },
               ],
               [
@@ -250,7 +260,11 @@ export const ListScreen = memo(function ListScreen(p: Props) {
         </BottomSheet>
       )}
       {overlay?.type === 'mute' && (
-        <MuteSheet chat={overlay.chat} onClose={() => setOverlay(null)} />
+        <MuteSheet
+          chat={overlay.chat}
+          onClose={() => setOverlay(null)}
+          returnFocus={overlay.opener}
+        />
       )}
     </div>
   );

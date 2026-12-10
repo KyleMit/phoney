@@ -10,10 +10,18 @@ const durations = [
   ['Until I turn it back on', 'forever'],
 ] as const;
 
-export function MuteSheet({ chat, onClose }: { chat: ChatId; onClose(): void }) {
+export function MuteSheet({
+  chat,
+  onClose,
+  returnFocus,
+}: {
+  chat: ChatId;
+  onClose(): void;
+  returnFocus?: HTMLElement | null;
+}) {
   const act = useChatterActions();
   return (
-    <BottomSheet title="Mute notifications" onClose={onClose}>
+    <BottomSheet title="Mute notifications" onClose={onClose} returnFocus={returnFocus}>
       <p className={styles.muteExplainer}>You’ll still get messages. This chat will stay quiet.</p>
       {durations.map(([label, duration]) => (
         <button
