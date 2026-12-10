@@ -9,6 +9,9 @@ describe('parseShellConfig', () => {
       statusBar: false,
       sounds: false,
     }));
-  it('ignores unknown wallpapers', () =>
-    expect(parseShellConfig('?wallpaper=Nope').wallpaper).toBe('Geometric'));
+  it('retains an explicit Geometric override', () =>
+    expect(parseShellConfig('?wallpaper=Geometric').wallpaper).toBe('Geometric'));
+  it.each(['Nope', 'constructor', '__proto__'])('ignores the unknown wallpaper %s', (wallpaper) =>
+    expect(parseShellConfig(`?wallpaper=${wallpaper}`).wallpaper).toBeUndefined(),
+  );
 });

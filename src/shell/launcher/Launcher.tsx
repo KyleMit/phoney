@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
   type CSSProperties,
+  type ReactNode,
   type Ref,
 } from 'react';
 import type { AppId, LauncherId } from '../phone/types';
@@ -36,10 +37,10 @@ import styles from './Launcher.module.css';
 export const WallpaperView = memo(function WallpaperView({ wp }: { wp: Wallpaper }) {
   return (
     <>
-      <div className={styles.wallA} style={{ background: wp.a }} />
-      <div className={styles.wallB} style={{ background: wp.b }} />
-      <div className={styles.wallLine} style={{ background: wp.line }} />
-      <div className={styles.wallC} style={{ background: wp.c }} />
+      <span className={styles.wallA} style={{ background: wp.a }} />
+      <span className={styles.wallB} style={{ background: wp.b }} />
+      <span className={styles.wallLine} style={{ background: wp.line }} />
+      <span className={styles.wallC} style={{ background: wp.c }} />
     </>
   );
 });
@@ -52,7 +53,11 @@ interface LauncherProps {
   ref?: Ref<LauncherHandle>;
   shown: boolean;
   interactive: boolean;
+  wallpaperOpen: boolean;
   scale: number;
+  children: ReactNode;
+  onOpenWallpaper(): void;
+  onCloseWallpaper(): void;
   onOpen(id: LauncherId): void;
   onSearch(): void;
   onSurprise(): void;
@@ -94,6 +99,13 @@ function pressedApp(target: EventTarget, layout: LauncherLayout): AppId | undefi
   const id = target.closest('[data-app]')?.getAttribute('data-app');
   const match = layout.grid.find((app) => app === id) ?? layout.dock.find((app) => app === id);
   return match === 'drawer' ? undefined : match;
+}
+
+function isWallpaperHit(target: EventTarget): boolean {
+  return (
+    target instanceof Element &&
+    !target.closest(`[data-app], .${styles.searchPill}, .${styles.widget}`)
+  );
 }
 
 function previewAt(drag: DraggedTile, dx: number, dy: number): LauncherLayout {
@@ -197,6 +209,7 @@ export const Launcher = memo(function Launcher({ ref, ...p }: LauncherProps) {
   const phone = usePhone();
   const launcherRef = useRef<HTMLDivElement>(null);
   const pressed = useRef<AppId | undefined>(undefined);
+  const wallpaperHeld = useRef(false);
   const dragging = useRef<DraggedTile | null>(null);
   const [layout, setLayout] = usePersistentState(launcherLayoutStore);
   const [motion, setMotion] = useState<TileMotion | null>(null);
@@ -228,14 +241,20 @@ export const Launcher = memo(function Launcher({ ref, ...p }: LauncherProps) {
     slop: DRAG_SLOP,
     longPressMs: HOLD_MS,
     shouldStart: () => p.interactive && !settling && !menu,
-    shouldLongPress: (e) => pressedApp(e.target, layout) !== undefined,
+    shouldLongPress: (e) => pressedApp(e.target, layout) !== undefined || isWallpaperHit(e.target),
     onStart(e) {
       pressed.current = pressedApp(e.target, layout);
     },
     onLongPress() {
       const launcher = launcherRef.current;
       const id = pressed.current;
-      if (!launcher || !id || !p.interactive) return;
+      if (!launcher || !p.interactive) return;
+      if (!id) {
+        wallpaperHeld.current = true;
+        phone.vibrate(15);
+        p.onOpenWallpaper();
+        return;
+      }
       const from = findLauncherSlot(layout, id);
       const geometry = measureLauncherGeometry(launcher, p.scale);
       if (!from || !geometry) return;
@@ -255,6 +274,10 @@ export const Launcher = memo(function Launcher({ ref, ...p }: LauncherProps) {
     },
     onEnd({ dx, dy }) {
       pressed.current = undefined;
+      if (wallpaperHeld.current) {
+        wallpaperHeld.current = false;
+        return;
+      }
       const drag = dragging.current;
       if (drag) {
         const moved = drag.moved || Math.hypot(dx, dy) > DRAG_SLOP;
@@ -270,6 +293,10 @@ export const Launcher = memo(function Launcher({ ref, ...p }: LauncherProps) {
     },
     onCancel() {
       pressed.current = undefined;
+      if (wallpaperHeld.current) {
+        wallpaperHeld.current = false;
+        if (p.wallpaperOpen) p.onCloseWallpaper();
+      }
       const drag = dragging.current;
       if (drag && p.interactive) settle(drag, drag.base);
       else dragging.current = null;
@@ -278,8 +305,8 @@ export const Launcher = memo(function Launcher({ ref, ...p }: LauncherProps) {
   });
 
   useLayoutEffect(() => {
-    if (!p.interactive) cancel();
-  }, [cancel, p.interactive]);
+    if (!p.interactive && !p.wallpaperOpen) cancel();
+  }, [cancel, p.interactive, p.wallpaperOpen]);
 
   useImperativeHandle(ref, () => ({
     dismissCustomization() {
@@ -295,81 +322,92 @@ export const Launcher = memo(function Launcher({ ref, ...p }: LauncherProps) {
   let cls = styles.home;
   if (!p.shown) cls += ` ${styles.homeHidden}`;
   if (!p.interactive) cls += ` ${styles.inert}`;
+  if (p.wallpaperOpen) cls += ` ${styles.homeWallpaperPreview}`;
   if (settling) cls += ` ${styles.homeSettling}`;
 
+  const { onPointerDown, ...releaseGuard } = bind;
   return (
-    <div ref={launcherRef} className={cls} {...bind} data-testid="launcher" aria-hidden={!p.shown}>
-      <div className={styles.gap1} />
-      <div className={styles.searchPill}>
-        <div className={styles.searchHit} onClick={p.onSearch}>
-          <Icon name="search" size={28} />
-          <span>Search</span>
+    <div className={styles.surface} {...releaseGuard}>
+      <div
+        ref={launcherRef}
+        className={cls}
+        onPointerDown={onPointerDown}
+        data-testid="launcher"
+        aria-hidden={!p.shown}
+      >
+        <div className={styles.gap1} />
+        <div className={styles.searchPill}>
+          <div className={styles.searchHit} onClick={p.onSearch}>
+            <Icon name="search" size={28} />
+            <span>Search</span>
+          </div>
+          <div className={styles.pillBtn} onClick={p.onSurprise}>
+            <Icon name="auto_awesome" size={26} />
+          </div>
+          <div className={styles.pillBtn} onClick={p.onVoice}>
+            <Icon name="mic" size={26} fill />
+          </div>
         </div>
-        <div className={styles.pillBtn} onClick={p.onSurprise}>
-          <Icon name="auto_awesome" size={26} />
-        </div>
-        <div className={styles.pillBtn} onClick={p.onVoice}>
-          <Icon name="mic" size={26} fill />
-        </div>
-      </div>
-      <div className={styles.gap2} />
-      <div className={styles.widget}>
-        <div className={styles.weather} onClick={p.onSnow}>
-          <Icon name="weather_snowy" size={58} />
-          <div className={styles.weatherText}>
-            <div className={styles.temp}>36°</div>
-            <div className={styles.place}>
-              <Icon name="location_on" size={16} />
-              <span>Home</span>
+        <div className={styles.gap2} />
+        <div className={styles.widget}>
+          <div className={styles.weather} onClick={p.onSnow}>
+            <Icon name="weather_snowy" size={58} />
+            <div className={styles.weatherText}>
+              <div className={styles.temp}>36°</div>
+              <div className={styles.place}>
+                <Icon name="location_on" size={16} />
+                <span>Home</span>
+              </div>
             </div>
           </div>
+          <WidgetClock onOpen={() => p.onOpen('clock')} />
         </div>
-        <WidgetClock onOpen={() => p.onOpen('clock')} />
+        <div className={styles.gap3} />
+        <div className={styles.grid} data-launcher-zone="grid">
+          {visibleLayout.grid.map((id) => (
+            <AppTile key={id} id={id} onOpen={p.onOpen} motion={motion} grid />
+          ))}
+        </div>
+        <div className={styles.gapFill} />
+        <div className={styles.dock} data-launcher-zone="dock">
+          {visibleLayout.dock.map((id) => (
+            <AppTile key={id} id={id} onOpen={p.onOpen} motion={motion} />
+          ))}
+        </div>
+        {menu && (
+          <>
+            <div
+              className={styles.shortcutBackdrop}
+              aria-hidden="true"
+              onClick={() => setMenu(null)}
+              data-testid="shortcut-backdrop"
+            />
+            <div
+              className={styles.shortcutMenu}
+              role="dialog"
+              aria-label={`${appName(menu.id)} shortcuts`}
+              style={menu.style}
+            >
+              {menu.shortcuts.map(({ label, icon, intent }, index) => (
+                <button
+                  ref={index === 0 ? focusFirstShortcut : undefined}
+                  key={label}
+                  className={styles.shortcut}
+                  type="button"
+                  onClick={() => {
+                    setMenu(null);
+                    phone.open(menu.id, intent);
+                  }}
+                >
+                  <Icon name={icon} size={24} fill />
+                  {label}
+                </button>
+              ))}
+            </div>
+          </>
+        )}
       </div>
-      <div className={styles.gap3} />
-      <div className={styles.grid} data-launcher-zone="grid">
-        {visibleLayout.grid.map((id) => (
-          <AppTile key={id} id={id} onOpen={p.onOpen} motion={motion} grid />
-        ))}
-      </div>
-      <div className={styles.gapFill} />
-      <div className={styles.dock} data-launcher-zone="dock">
-        {visibleLayout.dock.map((id) => (
-          <AppTile key={id} id={id} onOpen={p.onOpen} motion={motion} />
-        ))}
-      </div>
-      {menu && (
-        <>
-          <div
-            className={styles.shortcutBackdrop}
-            aria-hidden="true"
-            onClick={() => setMenu(null)}
-            data-testid="shortcut-backdrop"
-          />
-          <div
-            className={styles.shortcutMenu}
-            role="dialog"
-            aria-label={`${appName(menu.id)} shortcuts`}
-            style={menu.style}
-          >
-            {menu.shortcuts.map(({ label, icon, intent }, index) => (
-              <button
-                ref={index === 0 ? focusFirstShortcut : undefined}
-                key={label}
-                className={styles.shortcut}
-                type="button"
-                onClick={() => {
-                  setMenu(null);
-                  phone.open(menu.id, intent);
-                }}
-              >
-                <Icon name={icon} size={24} fill />
-                {label}
-              </button>
-            ))}
-          </div>
-        </>
-      )}
+      {p.children}
     </div>
   );
 });

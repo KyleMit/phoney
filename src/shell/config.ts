@@ -6,13 +6,13 @@ export interface ShellConfig {
   statusBar: boolean;
   /** Master switch for all sound and vibration (the shade's Sound tile also mutes). */
   sounds: boolean;
-  wallpaper: WallpaperName;
+  /** A valid URL override, when supplied. */
+  wallpaper?: WallpaperName;
 }
 
 export const DEFAULT_CONFIG: ShellConfig = {
   statusBar: true,
   sounds: true,
-  wallpaper: 'Geometric',
 };
 
 const off = (v: string | null) => v === '0' || v === 'false' || v === 'off';
@@ -23,6 +23,6 @@ export function parseShellConfig(search: string): ShellConfig {
   return {
     statusBar: !off(q.get('statusBar')),
     sounds: !off(q.get('sounds')),
-    wallpaper: isWallpaperName(wp) ? wp : DEFAULT_CONFIG.wallpaper,
+    ...(isWallpaperName(wp) && { wallpaper: wp }),
   };
 }
