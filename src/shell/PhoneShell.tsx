@@ -431,8 +431,9 @@ export function PhoneShell({ config }: { config: ShellConfig }) {
           <AppDrawer
             open={ov === 'drawer'}
             scale={frame.scale}
+            bottom={NAV_H + (ov === 'drawer' && kbOpen ? kbH : 0)}
+            keyboardOpen={ov === 'drawer' && kbOpen}
             onOpen={on.openApp}
-            onSearch={on.searchType}
             onClose={on.closeOverlay}
           />
           {ov === 'search' && search && (

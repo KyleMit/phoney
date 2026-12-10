@@ -4,7 +4,6 @@
   left: 0;
   right: 0;
   top: 0;
-  bottom: var(--nav-h);
   z-index: 50;
   background: var(--drawer-bg);
   padding-top: var(--sb-h);
@@ -25,6 +24,7 @@
 }
 
 .search {
+  --search-padding: 18px;
   margin: 18px 16px 6px;
   height: 50px;
   flex: none;
@@ -32,10 +32,58 @@
   background: rgba(255, 255, 255, 0.1);
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 0 18px;
   color: #c3cbd0;
   font-size: 16px;
+}
+
+.searchField,
+.clearSearch {
+  display: flex;
+  align-items: center;
+  align-self: stretch;
+  padding: 0 var(--search-padding);
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  border-radius: inherit;
+}
+
+.searchField {
+  flex: 1;
+  min-width: 0;
+  gap: 12px;
+  text-align: left;
+}
+
+.searchText {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  white-space: pre;
+}
+
+.filter {
+  color: #ffffff;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.caret {
+  flex: none;
+  width: 2px;
+  height: 24px;
+  margin-left: 1px;
+  background: #8ab4f8;
+  animation: blink 1s step-end infinite;
+}
+
+.caret + span {
+  margin-left: 4px;
+}
+
+.clearSearch {
+  flex: none;
 }
 
 .grid {
@@ -47,6 +95,17 @@
   row-gap: 26px;
   padding: 20px 8px;
   align-content: start;
+}
+
+.emptyGrid {
+  padding-top: 40px;
+}
+
+.empty {
+  grid-column: 1 / -1;
+  color: #c3cbd0;
+  font-size: 15px;
+  text-align: center;
 }
 
 .app {
@@ -64,4 +123,15 @@
   font-size: 13px;
   color: #eceff1;
   text-align: center;
+}
+
+@keyframes blink {
+  0%,
+  49% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0;
+  }
 }
