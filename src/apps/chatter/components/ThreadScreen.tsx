@@ -169,13 +169,14 @@ export const ThreadScreen = memo(function ThreadScreen(p: Props) {
       ?.scrollIntoView?.({ block: 'center' });
   }, [p.alertFocusId, scroll.ref]);
   const [freshAfter] = useState(() => Math.max(p.freshAfter, lastChatMsg(thread)?.id ?? 0));
+  const timelineVersion = useMemo(() => [thread.msgs, calls], [thread.msgs, calls]);
   const onTimelineScroll = useTimelineLayout(
     scroll.ref,
     lastChatMsg(thread)?.id ?? 0,
     Boolean(p.typing),
     timeId,
     thread.seenId,
-    thread.msgs,
+    timelineVersion,
   );
   const find = (id: number | undefined) =>
     thread.msgs.find((msg): msg is ChatMsg => msg.id === id && msg.type !== 'date');
