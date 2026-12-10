@@ -50,6 +50,7 @@ export const WallpaperView = memo(function WallpaperView({ wp }: { wp: Wallpaper
 export interface LauncherHandle {
   dismissCustomization(): boolean;
   iconLayout(id: AppId): PhoneRect | undefined;
+  searchPill(): HTMLDivElement | null;
 }
 
 type OpenApp = (id: LauncherId, intent?: object, icon?: HTMLElement) => void;
@@ -219,6 +220,7 @@ function WidgetClock({ onOpen }: { onOpen(): void }) {
 export const Launcher = memo(function Launcher({ ref, ...p }: LauncherProps) {
   const phone = usePhone();
   const launcherRef = useRef<HTMLDivElement>(null);
+  const searchPillRef = useRef<HTMLDivElement>(null);
   const getIcon = (id: AppId) =>
     launcherRef.current?.querySelector<HTMLElement>(`[data-app="${id}"] [data-app-icon]`);
   const pressed = useRef<AppId | undefined>(undefined);
@@ -336,6 +338,7 @@ export const Launcher = memo(function Launcher({ ref, ...p }: LauncherProps) {
   }, [cancel, p.interactive, p.wallpaperOpen]);
 
   useImperativeHandle(ref, () => ({
+    searchPill: () => searchPillRef.current,
     dismissCustomization() {
       const wasCustomizing = Boolean(menu || dragging.current);
       cancel();
@@ -388,17 +391,32 @@ export const Launcher = memo(function Launcher({ ref, ...p }: LauncherProps) {
         aria-hidden={!p.shown}
       >
         <div className={styles.gap1} />
-        <div className={styles.searchPill}>
-          <div className={styles.searchHit} onClick={p.onSearch}>
+        <div
+          ref={searchPillRef}
+          className={styles.searchPill}
+          data-testid="search-pill"
+          inert={!p.interactive}
+        >
+          <button type="button" className={styles.searchHit} onClick={p.onSearch}>
             <Icon name="search" size={28} />
             <span>Search</span>
-          </div>
-          <div className={styles.pillBtn} onClick={p.onSurprise}>
+          </button>
+          <button
+            type="button"
+            className={styles.pillBtn}
+            onClick={p.onSurprise}
+            aria-label="Surprise search"
+          >
             <Icon name="auto_awesome" size={26} />
-          </div>
-          <div className={styles.pillBtn} onClick={p.onVoice}>
+          </button>
+          <button
+            type="button"
+            className={styles.pillBtn}
+            onClick={p.onVoice}
+            aria-label="Voice search"
+          >
             <Icon name="mic" size={26} fill />
-          </div>
+          </button>
         </div>
         <div className={styles.gap2} />
         <div className={styles.widget}>
