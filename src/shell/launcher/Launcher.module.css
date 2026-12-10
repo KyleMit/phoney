@@ -52,6 +52,11 @@
   transform: scale(0.96);
 }
 
+.homeLocked {
+  opacity: 0;
+  transform: scale(1.06);
+}
+
 .inert {
   pointer-events: none;
 }

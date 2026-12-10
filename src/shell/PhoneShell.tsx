@@ -44,6 +44,8 @@ import { StatusBar } from './chrome/StatusBar';
 import { NavBar } from './chrome/NavBar';
 import { HeadsUp, ScreenFilters, Toast } from './chrome/Overlays';
 import { CallScreen } from './call/CallScreen';
+import { LockScreen } from './lock/LockScreen';
+import { useLockScreen } from './lock/useLockScreen';
 import {
   completesSheetSwipe,
   sheetProgress,
@@ -111,6 +113,8 @@ export function PhoneShell({ config }: { config: ShellConfig }) {
   const soundOn = config.sounds && quick.sound;
   const engine = useSoundEngine(soundOn);
   const [nav, dispatch] = useReducer(navReducer, initialNav);
+  const lock = useLockScreen(config.lock);
+  const lockPresent = lock.locked || lock.leaving;
   const kb = useKeyboardHost();
   const toast = useToast();
   const notes = useNotifications();
@@ -137,7 +141,7 @@ export function PhoneShell({ config }: { config: ShellConfig }) {
   const drawerRef = useRef<HTMLDivElement>(null);
   const shadeRef = useRef<HTMLDivElement>(null);
   const activeSheetSwipe = useRef<{ context: string } | null>(null);
-  const swipeContext = `${nav.view}:${nav.active}:${nav.overlay}:${callShown}:${kb.state.open}`;
+  const swipeContext = `${nav.view}:${nav.active}:${nav.overlay}:${callShown}:${kb.state.open}:${lock.cycle}`;
   if (sheetMotion && sheetMotion.context !== swipeContext) setSheetMotion(null);
   if (recentDrag && nav.overlay !== 'recents') setRecentDrag(null);
 
@@ -172,6 +176,17 @@ export function PhoneShell({ config }: { config: ShellConfig }) {
   }, []);
 
   const actions = {
+    unlock() {
+      if (!lock.locked) return;
+      sound('swipe');
+      lock.unlock();
+    },
+    isAppActive(id: AppId) {
+      return !lock.locked && frontApp(nav) === id;
+    },
+    openFromApp(id: LauncherId, intent?: object) {
+      if (!lock.locked) actions.openApp(id, intent);
+    },
     openApp(id: LauncherId, intent?: object, origin?: PhoneRect) {
       if (id === 'drawer') return actions.openOverlay('drawer');
       if (!(id in APPS)) return;
@@ -186,6 +201,7 @@ export function PhoneShell({ config }: { config: ShellConfig }) {
       actions.openApp(id, intent, icon && phone ? phoneRect(icon, phone, frame.scale) : undefined);
     },
     goHome() {
+      if (lock.locked) return;
       if (nav.overlay === 'search' && nav.view === 'home') updateSearchOrigin();
       kb.close();
       minimizeOpenCall();
@@ -214,12 +230,14 @@ export function PhoneShell({ config }: { config: ShellConfig }) {
       });
     },
     home() {
+      if (lockPresent) return;
       sound('nav');
       vibrate(10);
       if (launcherRef.current?.dismissCustomization()) return;
       actions.goHome();
     },
     back() {
+      if (lockPresent) return;
       sound('nav');
       vibrate(10);
       if (launcherRef.current?.dismissCustomization()) return;
@@ -244,6 +262,7 @@ export function PhoneShell({ config }: { config: ShellConfig }) {
       }
     },
     recents() {
+      if (lockPresent) return;
       sound('nav');
       vibrate(10);
       if (nav.overlay === 'recents') {
@@ -372,7 +391,7 @@ export function PhoneShell({ config }: { config: ShellConfig }) {
       toast.show('Settings are locked 🔒');
     },
     notify(n: NotificationRequest) {
-      if (frontApp(nav) === n.app) return;
+      if (actions.isAppActive(n.app)) return;
       notes.push(n, !quick.dnd);
       if (!quick.dnd) {
         sound('notify');
@@ -380,6 +399,7 @@ export function PhoneShell({ config }: { config: ShellConfig }) {
       }
     },
     openNotification(n: PhoneNotification) {
+      actions.unlock();
       notes.remove(n.id);
       dispatch({ type: 'overlay', overlay: null });
       actions.openApp(n.app, n.intent);
@@ -417,6 +437,7 @@ export function PhoneShell({ config }: { config: ShellConfig }) {
         a().openIcon(id, intent, icon),
       openDrawerApp: (id: AppId, icon?: HTMLElement) => a().openIcon(id, undefined, icon),
       appMotionEnd: (seq: number) => dispatch({ type: 'appMotionEnd', seq }),
+      unlock: () => a().unlock(),
       home: () => a().home(),
       back: () => a().back(),
       recents: () => a().recents(),
@@ -445,16 +466,11 @@ export function PhoneShell({ config }: { config: ShellConfig }) {
 
   useSystemBack(on.back);
 
-  const navRef = useRef(nav);
-  useLayoutEffect(() => {
-    navRef.current = nav;
-  });
-
   /** Share one services object across apps, refreshing it when the top inset changes. */
   const services = useMemo<PhoneServices>(
     () => ({
       sbH,
-      open: (id, intent) => actionsRef.current.openApp(id, intent),
+      open: (id, intent) => actionsRef.current.openFromApp(id, intent),
       home: () => actionsRef.current.goHome(),
       registerBack: (id, fn) => {
         backFns.current[id] = fn;
@@ -472,7 +488,7 @@ export function PhoneShell({ config }: { config: ShellConfig }) {
       playTune: (id, onEnd) => engine.playTune(id, onEnd),
       stopTune: () => engine.stopTune(),
       setTone: (id, t) => setTones((ts) => (ts[id] === t ? ts : { ...ts, [id]: t })),
-      isActive: (id) => frontApp(navRef.current) === id,
+      isActive: (id) => actionsRef.current.isAppActive(id),
     }),
     [sbH, kb.open, kb.close, kb.setValue, engine, toast.show],
   );
@@ -481,6 +497,7 @@ export function PhoneShell({ config }: { config: ShellConfig }) {
 
   const kbH = KEYBOARD_H[kb.state.variant];
   const kbOpen = kb.state.open;
+  const kbShown = kbOpen && !lockPresent;
   const ov = nav.overlay;
   const wallpaperOpen = ov === 'wallpaper' && !callShown;
   const keepSearch = ov === 'search' || (!ov && nav.view === 'home' && !callShown);
@@ -488,31 +505,33 @@ export function PhoneShell({ config }: { config: ShellConfig }) {
   if (search && !keepSearch) setSearch(null);
 
   let tone: StatusTone = 'light';
-  if (!callShown && ov === 'search') tone = 'dark';
-  else if (!callShown && !ov && nav.view === 'app' && nav.active)
+  if (!lockPresent && !callShown && ov === 'search') tone = 'dark';
+  else if (!lockPresent && !callShown && !ov && nav.view === 'app' && nav.active)
     tone = tones[nav.active] ?? APPS[nav.active].tone;
 
   let navBg = 'transparent';
   let navFg = '#ffffff';
-  if (kbOpen && !callShown) {
-    navBg = kb.bg;
-    navFg = kb.bg === DARK_KEYBOARD_BG ? '#e8eaed' : '#3c4043';
-  } else if (wallpaperOpen) {
-    navBg = 'var(--shade-bg)';
-  } else if (
-    callShown ||
-    ov === 'recents' ||
-    ov === 'drawer' ||
-    ov === 'shade' ||
-    nav.view === 'home'
-  ) {
-    navBg = ov === 'drawer' ? 'rgba(22,26,29,.95)' : 'transparent';
-  } else if (ov === 'search') {
-    navBg = '#ffffff';
-    navFg = '#3c4043';
-  } else if (nav.active) {
-    navBg = APPS[nav.active].nav;
-    navFg = APPS[nav.active].navFg ?? '#3c4043';
+  if (!lockPresent) {
+    if (kbShown && !callShown) {
+      navBg = kb.bg;
+      navFg = kb.bg === DARK_KEYBOARD_BG ? '#e8eaed' : '#3c4043';
+    } else if (wallpaperOpen) {
+      navBg = 'var(--shade-bg)';
+    } else if (
+      callShown ||
+      ov === 'recents' ||
+      ov === 'drawer' ||
+      ov === 'shade' ||
+      nav.view === 'home'
+    ) {
+      navBg = ov === 'drawer' ? 'rgba(22,26,29,.95)' : 'transparent';
+    } else if (ov === 'search') {
+      navBg = '#ffffff';
+      navFg = '#3c4043';
+    } else if (nav.active) {
+      navBg = APPS[nav.active].nav;
+      navFg = APPS[nav.active].navFg ?? '#3c4043';
+    }
   }
 
   const wallpaper = config.wallpaper ?? savedWallpaper;
@@ -537,98 +556,114 @@ export function PhoneShell({ config }: { config: ShellConfig }) {
           data-screen-label="Phoney"
         >
           <WallpaperView wp={wp} />
-          <Launcher
-            ref={launcherRef}
-            shown={nav.view === 'home'}
-            interactive={nav.view === 'home' && !ov && !callShown}
-            wallpaperOpen={wallpaperOpen}
-            drawerOpen={ov === 'drawer'}
-            drawerProgress={sheetMotion?.sheet === 'drawer' ? sheetMotion.progress : undefined}
-            scale={frame.scale}
-            onOpenWallpaper={on.openWallpaper}
-            onOpen={on.openIcon}
-            onSearch={on.searchType}
-            onSurprise={on.searchSurprise}
-            onVoice={on.searchVoice}
-            onSnow={on.letItSnow}
-            startSwipe={on.startLauncherSwipe}
-          >
-            <WallpaperSheet
-              open={wallpaperOpen}
+          <div className={styles.underLock} inert={lockPresent}>
+            <Launcher
+              ref={launcherRef}
+              shown={nav.view === 'home'}
+              interactive={nav.view === 'home' && !ov && !callShown && !lockPresent}
+              locked={lock.locked}
+              wallpaperOpen={wallpaperOpen}
+              drawerOpen={ov === 'drawer'}
+              drawerProgress={sheetMotion?.sheet === 'drawer' ? sheetMotion.progress : undefined}
               scale={frame.scale}
-              selected={wallpaper}
-              onSelect={on.selectWallpaper}
-              onClose={on.closeWallpaper}
-            />
-          </Launcher>
-          {snow > 0 && <Snowfall key={snow} />}
-          <RecentsScrim open={ov === 'recents'} />
-          <CallLogContext.Provider value={call.log}>
-            <AppLayers
-              nav={nav}
-              keyboardOpen={kbOpen}
-              keyboardH={kbH}
-              phoneWidth={frame.width}
-              phone={services}
-              sb={sbH}
-              recentDrag={recentDrag}
-              onMotionEnd={on.appMotionEnd}
-            />
-          </CallLogContext.Provider>
-          {ov === 'recents' && (
-            <Recents
-              running={nav.running}
-              focus={nav.recentsFocus}
-              dismissing={nav.dismissing}
-              phoneWidth={frame.width}
-              phoneHeight={frame.height}
+              onOpenWallpaper={on.openWallpaper}
+              onOpen={on.openIcon}
+              onSearch={on.searchType}
+              onSurprise={on.searchSurprise}
+              onVoice={on.searchVoice}
+              onSnow={on.letItSnow}
+              startSwipe={on.startLauncherSwipe}
+            >
+              <WallpaperSheet
+                open={wallpaperOpen}
+                scale={frame.scale}
+                selected={wallpaper}
+                onSelect={on.selectWallpaper}
+                onClose={on.closeWallpaper}
+              />
+            </Launcher>
+            {snow > 0 && <Snowfall key={snow} />}
+            <RecentsScrim open={ov === 'recents'} />
+            <CallLogContext.Provider value={call.log}>
+              <AppLayers
+                nav={nav}
+                keyboardOpen={kbOpen}
+                keyboardH={kbH}
+                phoneWidth={frame.width}
+                phone={services}
+                sb={sbH}
+                recentDrag={recentDrag}
+                onMotionEnd={on.appMotionEnd}
+              />
+            </CallLogContext.Provider>
+            {ov === 'recents' && (
+              <Recents
+                running={nav.running}
+                focus={nav.recentsFocus}
+                dismissing={nav.dismissing}
+                phoneWidth={frame.width}
+                phoneHeight={frame.height}
+                scale={frame.scale}
+                recentDrag={recentDrag}
+                onDrag={setRecentDrag}
+                onOpen={on.openApp}
+                onDismiss={on.dismissRecent}
+                onStep={on.recentsStep}
+                onClose={on.closeOverlay}
+                onCloseAll={on.closeAll}
+              />
+            )}
+            <AppDrawer
+              ref={drawerRef}
+              open={ov === 'drawer'}
               scale={frame.scale}
-              recentDrag={recentDrag}
-              onDrag={setRecentDrag}
-              onOpen={on.openApp}
-              onDismiss={on.dismissRecent}
-              onStep={on.recentsStep}
-              onClose={on.closeOverlay}
-              onCloseAll={on.closeAll}
+              position={sheetMotion?.sheet === 'drawer' ? sheetMotion : undefined}
+              bottom={NAV_H + (ov === 'drawer' && kbOpen ? kbH : 0)}
+              keyboardOpen={ov === 'drawer' && kbOpen}
+              onOpen={on.openDrawerApp}
+              startSwipe={on.startDrawerClose}
             />
-          )}
-          <AppDrawer
-            ref={drawerRef}
-            open={ov === 'drawer'}
-            scale={frame.scale}
-            position={sheetMotion?.sheet === 'drawer' ? sheetMotion : undefined}
-            bottom={NAV_H + (ov === 'drawer' && kbOpen ? kbH : 0)}
-            keyboardOpen={ov === 'drawer' && kbOpen}
-            onOpen={on.openDrawerApp}
-            startSwipe={on.startDrawerClose}
-          />
-          {search && keepSearch && (
-            <SearchScreen
-              key={search.seq}
-              request={search}
-              origin={search.origin}
-              closing={ov !== 'search'}
-              bottom={NAV_H + (ov === 'search' && kbOpen ? kbH : 0)}
-              keyboardOpen={ov === 'search' && kbOpen}
-              onClose={on.closeOverlay}
-              onExited={finishSearch}
-            />
-          )}
-          <div
-            className={kbOpen ? `${styles.kbDock} ${styles.kbOpen}` : styles.kbDock}
-            style={{ height: kbH, background: kb.bg }}
-            data-testid="keyboard"
-            aria-hidden={!kbOpen}
-          >
-            <Keyboard
-              variant={kb.state.variant}
-              enter={kb.state.enter}
-              capNext={kb.state.cap}
-              openSeq={kb.state.seq}
-              startMode={kb.state.startMode}
-              onAction={kb.onAction}
-            />
+            {search && keepSearch && (
+              <SearchScreen
+                key={search.seq}
+                request={search}
+                origin={search.origin}
+                closing={ov !== 'search'}
+                bottom={NAV_H + (ov === 'search' && kbOpen ? kbH : 0)}
+                keyboardOpen={ov === 'search' && kbOpen}
+                onClose={on.closeOverlay}
+                onExited={finishSearch}
+              />
+            )}
+            <div
+              className={kbShown ? `${styles.kbDock} ${styles.kbOpen}` : styles.kbDock}
+              style={{ height: kbH, background: kb.bg }}
+              data-testid="keyboard"
+              aria-hidden={!kbShown}
+            >
+              <Keyboard
+                variant={kb.state.variant}
+                enter={kb.state.enter}
+                capNext={kb.state.cap}
+                openSeq={kb.state.seq}
+                startMode={kb.state.startMode}
+                onAction={kb.onAction}
+              />
+            </div>
           </div>
+          {lockPresent && (
+            <LockScreen
+              key={lock.cycle}
+              wallpaper={wp}
+              notifications={notes.list}
+              height={frame.height}
+              scale={frame.scale}
+              leaving={lock.leaving}
+              startShadeSwipe={showStatusBar ? undefined : on.startStatusSwipe}
+              onUnlock={on.unlock}
+              onOpenNotification={on.openNotification}
+            />
+          )}
           <QuickSettings
             ref={shadeRef}
             open={ov === 'shade'}
@@ -681,7 +716,7 @@ export function PhoneShell({ config }: { config: ShellConfig }) {
           <NavBar
             bg={navBg}
             fg={navFg}
-            keyboardOpen={kbOpen}
+            keyboardOpen={kbShown}
             onRecents={on.recents}
             onHome={on.home}
             onBack={on.back}

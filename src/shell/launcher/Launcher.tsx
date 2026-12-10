@@ -59,6 +59,7 @@ interface LauncherProps {
   ref?: Ref<LauncherHandle>;
   shown: boolean;
   interactive: boolean;
+  locked: boolean;
   wallpaperOpen: boolean;
   drawerOpen: boolean;
   drawerProgress?: number;
@@ -369,9 +370,10 @@ export const Launcher = memo(function Launcher({ ref, ...p }: LauncherProps) {
   if (!p.interactive) cls += ` ${styles.inert}`;
   if (p.wallpaperOpen) cls += ` ${styles.homeWallpaperPreview}`;
   if (p.drawerOpen) cls += ` ${styles.homeDrawerOpen}`;
+  if (p.locked) cls += ` ${styles.homeLocked}`;
   if (settling) cls += ` ${styles.homeSettling}`;
   const drawerStyle =
-    p.drawerProgress === undefined
+    p.locked || p.drawerProgress === undefined
       ? undefined
       : {
           opacity: 1 - p.drawerProgress,
@@ -388,7 +390,7 @@ export const Launcher = memo(function Launcher({ ref, ...p }: LauncherProps) {
         style={drawerStyle}
         onPointerDown={onPointerDown}
         data-testid="launcher"
-        aria-hidden={!p.shown}
+        aria-hidden={!p.shown || p.locked}
       >
         <div className={styles.gap1} />
         <div
