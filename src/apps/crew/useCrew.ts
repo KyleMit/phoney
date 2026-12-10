@@ -118,6 +118,7 @@ export function useCrew(phone: PhoneServices, intent: Intent<CrewIntent> | undef
       const t = text.trim();
       if (!ch || ch.readOnly || !t) return;
       const m = newMessage('me', t);
+      if (viewing(cid)) setHighlight(null);
       setSent((s) => appendSent(s, cid, m));
       phone.sound('pop');
       // A burst of sends gets one reply in each conversation.
@@ -242,10 +243,6 @@ export function useCrew(phone: PhoneServices, intent: Intent<CrewIntent> | undef
     };
   }, [phone, timers, setSent, setMine, setAdded, setStarred, setMuted, setOpen, setUnread]);
 
-  useEffect(() => {
-    if (visible && chan && phone.isActive('crew')) actions.read(chan);
-  }, [actions, chan, phone, visible]);
-
   useBackHandler('crew', () => {
     if (sheet) actions.closeSheet();
     else if (picking) setPicking(null);
@@ -261,6 +258,13 @@ export function useCrew(phone: PhoneServices, intent: Intent<CrewIntent> | undef
       actions.show(it.chan, false, it.msg);
     }
   });
+
+  useEffect(() => {
+    // The intent effect can have switched conversations in this same commit.
+    if (visible && chan && live.current.chan === chan && phone.isActive('crew')) {
+      actions.read(chan);
+    }
+  }, [actions, chan, phone, visible]);
 
   useStatusTone('crew', chan || tab !== 'home' ? 'dark' : 'light');
 

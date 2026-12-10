@@ -142,6 +142,20 @@ describe('Crew', () => {
     expect(within(section('starred')).getByText('random').parentElement).not.toHaveClass('unread');
   });
 
+  it('resumes normal scrolling when an attachment is sent directly after a jump', () => {
+    const { sendIntent } = renderApp(Crew);
+    sendIntent({ chan: 'general', msg: 'general:1', seq: 1 });
+    const messages = screen.getByTestId('crew-messages');
+    const pin = vi.fn();
+    Object.defineProperties(messages, {
+      scrollHeight: { value: 900 },
+      scrollTop: { set: pin },
+    });
+    tap('Add to message');
+    click('Photo');
+    expect(pin).toHaveBeenLastCalledWith(900);
+  });
+
   it('clears a background unread after returning to and leaving the retained channel', () => {
     vi.useFakeTimers();
     const { phone, pressBack } = renderApp(Crew);
