@@ -1,5 +1,4 @@
-import type { IconName } from '@/shell/iconNames';
-import type { QuickLabel, SheetId } from '../types';
+import type { SheetId } from '../types';
 
 export const WORKSPACE = { name: 'toybox', e: '🧸' };
 
@@ -12,63 +11,12 @@ export const STATUSES: readonly { e: string; label: string }[] = [
   { e: '🚀', label: 'Adventure' },
 ];
 
-/** The cards along the top of Home; each opens a sheet of the same name. */
-export const QUICK_CARDS: readonly { icon: IconName; label: QuickLabel; sub: string }[] = [
-  { icon: 'stacks', label: 'Catch up', sub: '7 new' },
-  { icon: 'forum', label: 'Threads', sub: 'Caught up' },
-  { icon: 'task_alt', label: 'To-dos', sub: '1 item' },
-  { icon: 'bookmark', label: 'Saved', sub: '6 items' },
-];
-
-/** A row that opens a channel (or, with `chan: null`, just closes its sheet). */
-export interface ShortcutRow {
-  e: string;
-  label: string;
-  sub: string;
-  chan: string | null;
-}
-
-export const QUICK_SHEETS: Readonly<Record<QuickLabel, readonly ShortcutRow[]>> = {
-  'Catch up': [
-    { e: '🐰', label: 'Bunny in #art-club', sub: 'Look at my rainbow painting!', chan: 'art-club' },
-    { e: '🐼', label: 'Panda in #snacks', sub: 'Apple slices and cheese 🍎', chan: 'snacks' },
-  ],
-  Threads: [{ e: '✅', label: 'You’re all caught up', sub: 'Nice work!', chan: null }],
-  'To-dos': [{ e: '🧹', label: 'Clean up toys', sub: 'Due Friday', chan: 'announcements' }],
-  Saved: [
-    { e: '🔭', label: 'Telescope day', sub: '#show-and-tell', chan: 'show-and-tell' },
-    { e: '☔', label: 'Puddle jumping', sub: '#outside-time', chan: 'outside-time' },
-  ],
-};
-
-/** The Activity tab. */
-export const ACTIVITY: readonly (ShortcutRow & { chan: string })[] = [
-  {
-    e: '🐰',
-    label: 'Bunny mentioned you in #art-club',
-    sub: '“@you come see my painting!”',
-    chan: 'art-club',
-  },
-  {
-    e: '🦊',
-    label: 'Fox reacted 👍 in #outside-time',
-    sub: 'Bring your boots! 🥾',
-    chan: 'outside-time',
-  },
-  {
-    e: '🐼',
-    label: 'Panda posted in #snacks',
-    sub: 'Today’s snack: apple slices and cheese 🍎🧀',
-    chan: 'snacks',
-  },
-];
-
 /** The More tab: each row opens a sheet, shows a toast, or toggles notifications (that row shows On/Off). */
 export type MoreAction = { sheet: SheetId } | { toast: string } | 'notifications';
 
 export const MORE_ITEMS: readonly { e: string; title: string; sub: string; action: MoreAction }[] =
   [
-    { e: '🔖', title: 'Saved items', sub: '6 items', action: { sheet: 'q-Saved' } },
+    { e: '🔖', title: 'Saved items', sub: 'Saved messages', action: { sheet: 'q-Saved' } },
     {
       e: '📁',
       title: 'Files',

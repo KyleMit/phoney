@@ -2,19 +2,29 @@ import { memo, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'r
 import { Icon } from '@/shell/Icon';
 import { useTimeouts } from '@/lib/timers';
 import { MEMBERS } from '../data/members';
-import { channelEntries, channelMeta, channelName, dmMember, isDivider } from '../model';
-import type { Channel, Message, MessageAnchor, MineMap } from '../types';
+import { READ_ONLY_REACTS } from '../data/replies';
+import {
+  channelEntries,
+  channelMeta,
+  channelName,
+  dmMember,
+  isDivider,
+  lastMessage,
+} from '../model';
+import { continuesGroup } from '../timeline';
+import type { Channel, MemberId, Message, MessageAnchor, MineMap, ReactionEffect } from '../types';
 import type { CrewActions } from '../useCrew';
 import { Composer } from './Composer';
-import { DayDivider, MessageRow } from './MessageRow';
+import { DayDivider, MessageRow, TypingRow } from './MessageRow';
+import { ReactionMotion } from './ReactionPills';
 import styles from './ChannelView.module.css';
 
 interface Props {
   channel: Channel;
   sent: readonly Message[] | undefined;
   mine: MineMap;
-  /** Message whose reaction picker is open. */
-  picking: string | null;
+  reactionEffects: Readonly<Record<string, ReactionEffect>>;
+  typing?: MemberId;
   autoFocus: boolean;
   muted: boolean;
   status: string;
@@ -25,7 +35,7 @@ interface Props {
 
 /** A channel or DM: header, messages, and the composer (or the read-only bar). Keyed by channel. */
 export const ChannelView = memo(function ChannelView(p: Props) {
-  const { channel: ch, sent, mine, picking, actions: a } = p;
+  const { channel: ch, sent, mine, reactionEffects, typing, actions: a } = p;
   const highlight = p.highlight?.chan === ch.id ? p.highlight : null;
   const entries = useMemo(() => channelEntries(ch, sent), [ch, sent]);
   // Messages that arrive while the channel is open pop in.
@@ -85,12 +95,14 @@ export const ChannelView = memo(function ChannelView(p: Props) {
     pin();
     const timer = timers.set(pin, 250);
     return () => timers.clear(timer);
-  }, [anchored, lastId, pin, timers]);
+  }, [anchored, lastId, typing, pin, timers]);
 
   useLayoutEffect(() => cancelFocusPin, [cancelFocusPin]);
 
   const send = useCallback((text: string) => a.send(ch.id, text), [a, ch.id]);
   const attach = useCallback(() => a.openSheet('attach'), [a]);
+  const openReaction = useCallback((id: string) => a.openReaction(ch.id, id), [a, ch.id]);
+  const newest = ch.readOnly ? lastMessage(ch, sent) : undefined;
 
   return (
     <>
@@ -140,7 +152,7 @@ export const ChannelView = memo(function ChannelView(p: Props) {
         </div>
       </div>
       <div ref={scrollRef} className={styles.scroll} data-testid="crew-messages">
-        {entries.map((e) =>
+        {entries.map((e, index) =>
           isDivider(e) ? (
             <DayDivider key={e.id} text={e.div} />
           ) : (
@@ -148,24 +160,30 @@ export const ChannelView = memo(function ChannelView(p: Props) {
               key={e.id}
               msg={e}
               mine={mine[e.id]}
+              effect={reactionEffects[e.id]}
               status={e.who === 'me' ? p.status : undefined}
-              picking={picking === e.id}
+              continuation={continuesGroup(entries[index - 1], e)}
+              groupContinues={continuesGroup(e, entries[index + 1])}
               fresh={!seen.has(e.id)}
               flash={highlight?.msg === e.id ? highlight.seq : undefined}
               onReact={a.react}
-              onPick={a.togglePicker}
+              onPick={openReaction}
               onCard={a.openCard}
             />
           ),
         )}
+        {typing && <TypingRow who={typing} />}
       </div>
       {ch.readOnly ? (
-        <div className={styles.readOnly}>
-          <div className={styles.readOnlyText}>Only some people can post.</div>
-          <div className={styles.help} onClick={a.readOnlyHelp} aria-label="Who can post">
-            <Icon name="help" size={28} />
-          </div>
-        </div>
+        newest && (
+          <ReadOnlyReactions
+            key={newest.id}
+            message={newest.id}
+            mine={mine[newest.id]}
+            effect={reactionEffects[newest.id]}
+            onReact={a.react}
+          />
+        )
       ) : (
         <Composer
           placeholder={`Message ${member ? member.name : `#${ch.id}`}`}
@@ -178,3 +196,44 @@ export const ChannelView = memo(function ChannelView(p: Props) {
     </>
   );
 });
+
+function ReadOnlyReactions({
+  message,
+  mine,
+  effect,
+  onReact,
+}: {
+  message: string;
+  mine: readonly string[] | undefined;
+  effect?: ReactionEffect;
+  onReact(mid: string, emoji: string): void;
+}) {
+  const [initialSeq] = useState(effect?.seq);
+  const animate = effect?.seq === initialSeq ? undefined : effect;
+  return (
+    <div className={styles.readOnly}>
+      <div className={styles.readOnlyText}>
+        <span aria-hidden="true">📣</span> Only grown-ups post here
+      </div>
+      <div className={styles.readOnlyChoices}>
+        {READ_ONLY_REACTS.map((emoji) => (
+          <button
+            key={emoji}
+            type="button"
+            className={styles.readOnlyReaction}
+            onClick={() => onReact(message, emoji)}
+            aria-label={`React ${emoji}`}
+            aria-pressed={mine?.includes(emoji) ?? false}
+          >
+            <ReactionMotion
+              className={styles.readOnlyVisual}
+              effect={animate?.emoji === emoji ? animate : undefined}
+            >
+              {emoji}
+            </ReactionMotion>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}

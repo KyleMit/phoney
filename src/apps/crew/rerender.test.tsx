@@ -39,7 +39,8 @@ describe('Crew re-renders', () => {
     const before = rowRenders();
     const row = screen.getByText('Hi').closest<HTMLElement>('[data-testid="crew-msg"]')!;
     fireEvent.click(within(row).getByLabelText('Add reaction'));
-    fireEvent.click(within(row).getByText('❤️'));
-    expect(rowRenders()).toBe(before + 2); // picker open, then the reaction
+    expect(rowRenders()).toBe(before);
+    fireEvent.click(within(screen.getByTestId('crew-sheet')).getByRole('button', { name: /❤️/ }));
+    expect(rowRenders()).toBe(before + 1); // Only the reacting message updates.
   });
 });

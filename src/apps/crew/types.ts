@@ -84,11 +84,11 @@ export type SectionsOpen = Record<SectionKey, boolean>;
 export const TABS = ['home', 'dms', 'activity', 'search', 'more'] as const;
 export type Tab = (typeof TABS)[number];
 
-export type QuickLabel = 'Catch up' | 'Threads' | 'To-dos' | 'Saved';
+export type QuickLabel = 'Catch up' | 'To-dos' | 'Saved';
 
 /** Which bottom sheet is open (prototype `sheet`). */
 export type SheetId =
-  'ws' | 'recent' | 'status' | 'compose' | 'attach' | 'info' | 'add' | `q-${QuickLabel}`;
+  'ws' | 'recent' | 'status' | 'compose' | 'attach' | 'info' | 'react' | 'add' | `q-${QuickLabel}`;
 
 /** What notifications (or other apps) can open Crew with. */
 export interface CrewIntent {
@@ -101,4 +101,23 @@ export interface MessageAnchor {
   chan: string;
   msg: string;
   seq: number;
+}
+
+export interface ActivityItem {
+  id: string;
+  kind: 'reply' | 'react' | 'post';
+  who: MemberId;
+  chan: string;
+  msg: string;
+  text: string;
+  emoji?: string;
+  at: number;
+  seen: boolean;
+}
+
+export interface ReactionEffect {
+  emoji: string;
+  kind: 'add' | 'remove';
+  seq: number;
+  previous?: { n: number; mine: boolean; index?: number };
 }

@@ -1,9 +1,20 @@
-import { ATTACHMENTS, QUICK_SHEETS } from '../data/workspace';
+import { ATTACHMENTS } from '../data/workspace';
 import { channelTitle, type Directory } from '../model';
-import type { Channel, QuickLabel, SheetId } from '../types';
+import type {
+  Channel,
+  Message,
+  MineMap,
+  QuickLabel,
+  SectionsOpen,
+  SentMap,
+  SheetId,
+  UnreadMap,
+} from '../types';
 import type { CrewActions } from '../useCrew';
 import { HomeSheetContent } from './HomeSheets';
 import { InfoSheet } from './InfoSheet';
+import { QuickSheetContent } from './QuickSheets';
+import { ReactionSheet } from './ReactionSheet';
 import { SheetFrame } from './SheetFrame';
 import styles from './Sheet.module.css';
 
@@ -11,6 +22,13 @@ interface Props {
   sheet: SheetId;
   dir: Directory;
   channel: Channel | undefined;
+  message?: Message;
+  sent: SentMap;
+  mine: MineMap;
+  unread: UnreadMap;
+  open: SectionsOpen;
+  done: readonly string[];
+  saved: readonly { channel: Channel; message: Message }[];
   canLeave: boolean;
   starred: readonly string[];
   muted: readonly string[];
@@ -59,6 +77,22 @@ export function CrewSheet(p: Props) {
         </SheetFrame>
       );
     }
+    case 'react': {
+      const message = p.message;
+      return (
+        <SheetFrame {...frame} label="React to message">
+          {message && (
+            <ReactionSheet
+              message={message}
+              mine={p.mine[message.id]}
+              saved={p.saved.some((entry) => entry.message.id === message.id)}
+              onReact={(emoji) => actions.react(message.id, emoji)}
+              onSave={() => actions.toggleSaved(message.id)}
+            />
+          )}
+        </SheetFrame>
+      );
+    }
     case 'attach':
       return (
         <SheetFrame {...frame} title="Add to message">
@@ -80,23 +114,8 @@ export function CrewSheet(p: Props) {
     default: {
       const label = sheet.slice(2) as QuickLabel;
       return (
-        <SheetFrame {...frame} title={label}>
-          {QUICK_SHEETS[label].map((row) => (
-            <button
-              type="button"
-              className={styles.row}
-              key={row.label}
-              onClick={() => (row.chan ? actions.openChan(row.chan) : actions.closeSheet())}
-            >
-              <span className={styles.rowE} aria-hidden="true">
-                {row.e}
-              </span>
-              <span className={styles.rowText}>
-                <span className={styles.rowLabel}>{row.label}</span>
-                <span className={styles.rowSub}>{row.sub}</span>
-              </span>
-            </button>
-          ))}
+        <SheetFrame {...frame} title={label === 'Catch up' ? undefined : label} label={label}>
+          <QuickSheetContent {...p} label={label} />
         </SheetFrame>
       );
     }

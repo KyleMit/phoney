@@ -1,5 +1,6 @@
-import { act, fireEvent, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { AppVisibleContext, PhoneContext } from '@/shell/phone/context';
 import type { KeyboardOptions } from '@/shell/phone/types';
 import { fakePhone, renderApp } from '@/test/renderApp';
 import Crew from './index';
@@ -12,7 +13,9 @@ const finishSheet = () => act(() => vi.advanceTimersByTime(250));
 const section = (key: string) => screen.getByTestId(`crew-section-${key}`);
 /** The message row containing `text`. */
 const msgRow = (text: string) =>
-  screen.getByText(text).closest<HTMLElement>('[data-testid="crew-msg"]')!;
+  within(screen.getByTestId('crew-messages'))
+    .getByText(text)
+    .closest<HTMLElement>('[data-testid="crew-msg"]')!;
 
 /** The options of the last openKeyboard call. */
 function keyboard(phone: ReturnType<typeof fakePhone>['phone']): KeyboardOptions {
@@ -60,8 +63,10 @@ describe('Crew', () => {
     act(() => vi.advanceTimersByTime(1400));
     expect(within(msgRow('Hello crew')).getByLabelText('👍 1')).toBeInTheDocument();
     expect(phone.sound).toHaveBeenLastCalledWith('tap');
+    expect(screen.getByLabelText('Bear is typing')).toBeInTheDocument();
 
     act(() => vi.advanceTimersByTime(1800));
+    expect(screen.queryByLabelText('Bear is typing')).toBeNull();
     expect(within(msgRow('Love it! 🙌')).getByText('Bear')).toBeInTheDocument();
     expect(phone.sound).toHaveBeenLastCalledWith('recv');
     expect(phone.notify).not.toHaveBeenCalled();
@@ -198,20 +203,25 @@ describe('Crew', () => {
     );
   });
 
-  it('adds, counts and removes reactions, and remembers them', () => {
+  it('opens the reaction sheet, saves messages, and counts and removes reactions', () => {
+    vi.useFakeTimers();
     const { phone, pressBack } = renderApp(Crew);
     click('general');
-    const row = msgRow('Who brought the bubbles? 🫧');
+    const text = 'Who brought the bubbles? 🫧';
+    const row = msgRow(text);
     fireEvent.click(within(row).getByLabelText('Add reaction'));
-    expect(screen.getByTestId('crew-picker')).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: 'React to message' })).toBeInTheDocument();
     expect(pressBack('crew')).toBe(true);
-    expect(screen.queryByTestId('crew-picker')).toBeNull();
+    finishSheet();
+    expect(screen.queryByTestId('crew-sheet')).toBeNull();
 
-    fireEvent.click(within(row).getByLabelText('Add reaction'));
-    fireEvent.click(within(screen.getByTestId('crew-picker')).getByText('🎉'));
+    fireEvent.click(within(row).getByText(text));
+    fireEvent.click(within(sheet()).getByRole('button', { name: 'Save' }));
+    expect(saved('saved')[0]).toBe('general:2');
+    fireEvent.click(within(sheet()).getByRole('button', { name: /🎉/ }));
     expect(phone.sound).toHaveBeenLastCalledWith('pop');
     expect(phone.vibrate).toHaveBeenLastCalledWith(10);
-    expect(screen.queryByTestId('crew-picker')).toBeNull();
+    finishSheet();
     expect(within(row).getByLabelText('🎉 1')).toHaveAttribute('aria-pressed', 'true');
 
     fireEvent.click(within(row).getByLabelText('🙋 3'));
@@ -220,8 +230,131 @@ describe('Crew', () => {
 
     fireEvent.click(within(row).getByLabelText('🎉 1'));
     expect(phone.sound).toHaveBeenLastCalledWith('tap');
-    expect(within(row).queryByLabelText('🎉 1')).toBeNull();
     expect(saved('reactions')).toEqual({ 'general:2': ['🙋'] });
+    act(() => vi.advanceTimersByTime(700));
+    expect(within(row).queryByLabelText('🎉 1')).toBeNull();
+    pressBack('crew');
+    expect(screen.getByText('3 saved')).toBeInTheDocument();
+    click('Saved');
+    fireEvent.click(within(sheet()).getByText(text));
+    expect(within(msgRow(text)).getByTestId('crew-message-flash')).toBeInTheDocument();
+  });
+
+  it('counts and clears real unreads and persists a checked to-do', () => {
+    vi.useFakeTimers();
+    const { phone, pressBack, unmount } = renderApp(Crew);
+    expect(screen.getByText('4 new')).toBeVisible();
+    click('Catch up');
+    fireEvent.click(within(sheet()).getByRole('button', { name: 'Done' }));
+    expect(phone.sound).toHaveBeenLastCalledWith('pop');
+    expect(saved('unread')['art-club']).toBeUndefined();
+    expect(screen.getByText('2 new')).toBeVisible();
+    pressBack('crew');
+    finishSheet();
+
+    click('To-dos');
+    fireEvent.click(within(sheet()).getByRole('button', { name: 'Complete clean up toys' }));
+    expect(phone.sound).toHaveBeenLastCalledWith('success');
+    expect(saved('todos')).toEqual(['cleanup']);
+    unmount();
+    renderApp(Crew);
+    expect(screen.getByText('All done')).toBeVisible();
+  });
+
+  it('clears the Activity badge for a visit and persists seen status when it ends', () => {
+    vi.useFakeTimers();
+    vi.spyOn(Math, 'random').mockReturnValue(0);
+    const { phone, pressBack } = renderApp(Crew);
+    click('general');
+    post(phone, 'Hello Activity');
+    act(() => vi.advanceTimersByTime(3200));
+    pressBack('crew');
+    const tabs = () => within(screen.getByRole('navigation', { name: 'Crew tabs' }));
+    const activity = () => tabs().getByRole('button', { name: /Activity/ });
+    expect(within(activity()).getByLabelText('2 unread')).toBeInTheDocument();
+    fireEvent.click(activity());
+    expect(within(activity()).queryByLabelText('2 unread')).toBeNull();
+    expect(screen.getByText('Bear replied in #general')).toBeInTheDocument();
+    expect(screen.getByText('You: Hello Activity')).toBeInTheDocument();
+    expect(saved('activity').filter((item: { seen: boolean }) => !item.seen)).toHaveLength(2);
+    fireEvent.click(tabs().getByRole('button', { name: 'Home' }));
+    expect(saved('activity').every((item: { seen: boolean }) => item.seen)).toBe(true);
+  });
+
+  it('records exposed Activity rows even if Crew unmounts before the next render', () => {
+    vi.useFakeTimers();
+    const { phone, unmount, pressBack } = renderApp(Crew);
+    click('general');
+    post(phone, 'Read this');
+    pressBack('crew');
+    click('Activity');
+    act(() => vi.advanceTimersByTime(3200));
+    expect(screen.getAllByLabelText('Unseen')).toHaveLength(2);
+    unmount();
+    expect(saved('activity').every((item: { seen: boolean }) => item.seen)).toBe(true);
+  });
+
+  it('captures new Activity that became visible after the shade closed', () => {
+    vi.useFakeTimers();
+    const { phone, pressBack } = renderApp(Crew);
+    click('general');
+    post(phone, 'Read after closing shade');
+    pressBack('crew');
+    click('Activity');
+    phone.isActive.mockReturnValue(false);
+    act(() => vi.advanceTimersByTime(3200));
+    phone.isActive.mockReturnValue(true);
+    fireEvent.click(
+      within(screen.getByRole('navigation', { name: 'Crew tabs' })).getByRole('button', {
+        name: 'Home',
+      }),
+    );
+    expect(saved('activity').every((item: { seen: boolean }) => item.seen)).toBe(true);
+  });
+
+  it('remembers Activity after the shade closes and the phone goes Home', () => {
+    vi.useFakeTimers();
+    const { phone, pressBack } = fakePhone();
+    const ui = (visible: boolean) => (
+      <PhoneContext.Provider value={phone}>
+        <AppVisibleContext.Provider value={visible}>
+          <Crew phone={phone} sb={0} />
+        </AppVisibleContext.Provider>
+      </PhoneContext.Provider>
+    );
+    const { rerender } = render(ui(true));
+    click('general');
+    post(phone, 'Read before pressing phone Home');
+    pressBack('crew');
+    click('Activity');
+    phone.isActive.mockReturnValue(false);
+    act(() => vi.advanceTimersByTime(3200));
+    expect(saved('activity').filter((item: { seen: boolean }) => !item.seen)).toHaveLength(2);
+    phone.isActive.mockReturnValue(true);
+    act(() => vi.advanceTimersByTime(500));
+    phone.isActive.mockReturnValue(false);
+    rerender(ui(false));
+    expect(saved('activity').every((item: { seen: boolean }) => item.seen)).toBe(true);
+  });
+
+  it('preserves activity that arrives while Crew is covered and opens via notification', () => {
+    vi.useFakeTimers();
+    const { phone, pressBack, sendIntent } = renderApp(Crew);
+    click('general');
+    post(phone, 'Activity behind Home');
+    pressBack('crew');
+    click('Activity');
+    phone.isActive.mockReturnValue(false);
+    act(() => vi.advanceTimersByTime(3200));
+    const reply = saved('sent').general.at(-1);
+    phone.isActive.mockReturnValue(true);
+    sendIntent({ chan: 'general', msg: reply.id, seq: 1 });
+    pressBack('crew');
+    const tab = within(screen.getByRole('navigation', { name: 'Crew tabs' })).getByRole('button', {
+      name: /Activity/,
+    });
+    expect(within(tab).getByLabelText('2 unread')).toBeInTheDocument();
+    expect(saved('activity').filter((item: { seen: boolean }) => !item.seen)).toHaveLength(2);
   });
 
   it('Back closes the sheet, then the channel, then the tab, then leaves', () => {
@@ -286,13 +419,15 @@ describe('Crew', () => {
     expect(saved('channels')).toHaveLength(1);
   });
 
-  it('#announcements is read-only; its link card toasts', () => {
+  it('#announcements lets the child react with no composer', () => {
     const { phone } = renderApp(Crew);
     click('announcements');
     expect(screen.queryByTestId('crew-composer')).toBeNull();
-    expect(screen.getByText('Only some people can post.')).toBeInTheDocument();
-    tap('Who can post');
-    expect(phone.toast).toHaveBeenLastCalledWith('Only grown-ups can post here 📣');
+    expect(screen.getByText('Only grown-ups post here', { exact: false })).toBeInTheDocument();
+    const newest = msgRow('set the channel topic: Be kind, share toys, and have fun 🌈');
+    fireEvent.click(screen.getByRole('button', { name: 'React 🎉' }));
+    expect(within(newest).getByLabelText('🎉 1')).toHaveAttribute('aria-pressed', 'true');
+    expect(phone.toast).not.toHaveBeenCalled();
     click('Toy Cleanup Party · Fri 3:00 PM');
     expect(phone.toast).toHaveBeenLastCalledWith('Toy Cleanup Party · Fri 3:00 PM');
   });
@@ -300,7 +435,7 @@ describe('Crew', () => {
   it('searches channels, DMs and messages', () => {
     const { phone, pressBack } = renderApp(Crew);
     click('Search');
-    expect(screen.getByText('#art-club')).toBeInTheDocument(); // recent
+    expect(screen.getByText('art-club')).toBeInTheDocument(); // recent
     fireEvent.click(screen.getByTestId('crew-search'));
     expect(keyboard(phone)).toMatchObject({ enter: 'search', max: 30, value: '' });
     act(() => keyboard(phone).onChange!('moon'));

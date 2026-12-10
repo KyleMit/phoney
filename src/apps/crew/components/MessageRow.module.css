@@ -1,4 +1,4 @@
-/* A message (avatar, name, text, link card, reactions, picker) and the day pill. Values from Crew.dc.html. */
+/* Messages, typing and the day pill. */
 
 .divider {
   position: relative;
@@ -26,12 +26,21 @@
   font-weight: 900;
 }
 
-.msg {
+.msg,
+.typing {
   position: relative;
   isolation: isolate;
   display: flex;
   gap: 12px;
   padding: 10px 16px 4px;
+}
+
+.continuation {
+  padding: 6px 16px 4px 70px;
+}
+
+.groupContinues {
+  padding-bottom: 0;
 }
 
 /* A message that arrives while the channel is open. */
@@ -76,32 +85,55 @@
 }
 
 .text {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
   font-size: 17px;
   line-height: 1.4;
   margin-top: 2px;
+  text-align: start;
   white-space: pre-wrap;
   word-break: break-word;
+}
+
+.continuation .text {
+  margin-top: 0;
 }
 
 /* ---------- link card ---------- */
 
 .card {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
   margin-top: 8px;
+  padding: 0;
   border: 1.5px solid #e2e2e2;
   border-radius: 14px;
   overflow: hidden;
+  background: #ffffff;
+  color: inherit;
+  text-align: start;
+  font: inherit;
 }
 
 .cardHead {
+  display: block;
   padding: 12px 14px;
 }
 
 .cardTitle {
+  display: block;
   font-size: 16px;
   font-weight: 900;
 }
 
 .cardSrc {
+  display: block;
   font-size: 14px;
   color: #616061;
   margin-top: 3px;
@@ -115,67 +147,43 @@
   font-size: 80px;
 }
 
-/* ---------- reactions ---------- */
+/* ---------- typing indicator ---------- */
 
-.reacts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 8px;
-}
-
-.react {
-  height: 34px;
-  padding: 0 12px;
-  border-radius: 17px;
+.typingPill {
+  height: 40px;
+  padding: 0 16px;
+  border-radius: 20px;
   background: #f4f4f4;
-  border: 1.5px solid transparent;
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 15px;
-  font-weight: 700;
-  color: #1d1c1d;
 }
 
-.reactMine {
-  background: #e8f2fb;
-  border-color: #1264a3;
-  color: #1264a3;
+.typingDot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #8a898a;
+  animation: cr-typing-dot 900ms ease-in-out infinite;
 }
 
-.reactE {
-  font-size: 18px;
+.typingDot:nth-child(2) {
+  animation-delay: 150ms;
 }
 
-.addReact {
-  height: 34px;
-  width: 46px;
-  border-radius: 17px;
-  background: #f4f4f4;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+.typingDot:nth-child(3) {
+  animation-delay: 300ms;
 }
 
-.picker {
-  display: inline-flex;
-  gap: 4px;
-  margin-top: 8px;
-  padding: 6px 8px;
-  border-radius: 22px;
-  background: #ffffff;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.16);
-  animation: cr-pop 0.2s ease-out;
-}
-
-.pick {
-  width: 38px;
-  height: 38px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 24px;
+@keyframes cr-typing-dot {
+  0%,
+  60%,
+  100% {
+    transform: translateY(0);
+  }
+  30% {
+    transform: translateY(-6px);
+  }
 }
 
 @keyframes cr-pop {
@@ -213,6 +221,11 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .fresh,
+  .typingDot {
+    animation: none;
+  }
+
   .flash {
     animation-duration: 150ms;
   }

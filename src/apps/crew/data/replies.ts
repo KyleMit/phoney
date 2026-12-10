@@ -14,3 +14,6 @@ export const PICKS: readonly string[] = ['👍', '❤️', '😂', '🎉', '😮
 
 /** Someone reacts to your message with one of these first. */
 export const AUTO_REACTS: readonly string[] = ['👍', '❤️', '🎉', '🙌'];
+
+export const QUICK_SENDS = ['👋', '❤️', '😂', '🎉', '🐶'] as const;
+export const READ_ONLY_REACTS = ['❤️', '🎉', '👍'] as const;

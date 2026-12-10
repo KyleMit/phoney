@@ -1,8 +1,16 @@
 import { memo, useMemo } from 'react';
 import { Icon } from '@/shell/Icon';
-import { QUICK_CARDS, WORKSPACE } from '../data/workspace';
-import { homeSections, type Directory, type Section, type SidebarItem } from '../model';
-import type { SectionKey, SectionsOpen, SheetId, UnreadMap } from '../types';
+import { QUICK_CARDS } from '../data/quick';
+import { WORKSPACE } from '../data/workspace';
+import {
+  allIds,
+  homeSections,
+  unreadCount,
+  type Directory,
+  type Section,
+  type SidebarItem,
+} from '../model';
+import type { QuickLabel, SectionKey, SectionsOpen, SheetId, UnreadMap } from '../types';
 import styles from './Home.module.css';
 
 /** Workspace, recent places and your status. */
@@ -49,6 +57,8 @@ interface Props {
   open: SectionsOpen;
   unread: UnreadMap;
   muted: readonly string[];
+  todoCount: number;
+  savedCount: number;
   onOpen(id: string): void;
   onToggle(k: SectionKey): void;
   onSheet(id: SheetId): void;
@@ -61,18 +71,33 @@ export const HomeTab = memo(function HomeTab(p: Props) {
     () => homeSections(dir, starred, open, unread),
     [dir, starred, open, unread],
   );
+  const counts: Record<QuickLabel, number> = {
+    'Catch up': allIds(dir).reduce((total, id) => total + unreadCount(unread, id), 0),
+    'To-dos': p.todoCount,
+    Saved: p.savedCount,
+  };
   return (
     <div className={styles.card}>
       <div className={styles.quick}>
-        {QUICK_CARDS.map((q) => (
-          <div key={q.label} className={styles.q} onClick={() => p.onSheet(`q-${q.label}`)}>
-            <Icon name={q.icon} size={26} />
-            <div>
-              <div className={styles.qLabel}>{q.label}</div>
-              <div className={styles.qSub}>{q.sub}</div>
-            </div>
-          </div>
-        ))}
+        {QUICK_CARDS.map((q) => {
+          const count = counts[q.label];
+          return (
+            <button
+              type="button"
+              key={q.label}
+              className={styles.q}
+              onClick={() => p.onSheet(`q-${q.label}`)}
+            >
+              <span className={styles.qIcon} style={{ backgroundColor: q.bg, color: q.color }}>
+                <Icon name={q.icon} size={28} fill />
+              </span>
+              <span>
+                <span className={styles.qLabel}>{q.label}</span>
+                <span className={styles.qSub}>{count > 0 ? `${count} ${q.suffix}` : q.empty}</span>
+              </span>
+            </button>
+          );
+        })}
       </div>
       <div className={styles.rule} />
       {sections.map((s) => (

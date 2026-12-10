@@ -3,7 +3,8 @@ import { memo } from 'react';
 import type { AppProps } from '@/shell/phone/types';
 import { Icon } from '@/shell/Icon';
 import type { CrewIntent, Tab } from './types';
-import { sentMessages, unreadCount } from './model';
+import { findMessage, sentMessages, unreadCount } from './model';
+import { TODOS } from './data/quick';
 import { useCrew } from './useCrew';
 import { HomeHeader, HomeTab } from './components/HomeTab';
 import { ActivityTab, DmsTab, MoreTab } from './components/ListTabs';
@@ -13,10 +14,9 @@ import { ChannelView } from './components/ChannelView';
 import { CrewSheet } from './components/Sheet';
 import styles from './Crew.module.css';
 
-const TITLES: Record<Exclude<Tab, 'home'>, string> = {
+const TITLES: Record<Exclude<Tab, 'home' | 'search'>, string> = {
   dms: 'Direct messages',
   activity: 'Activity',
-  search: 'Search',
   more: 'More',
 };
 
@@ -28,6 +28,12 @@ function Crew({ phone, sb, intent }: AppProps<CrewIntent>) {
   const sheet = crew.sheet;
   const sheetChannel = sheet?.channel;
   const dmUnread = dir.dms.reduce((total, id) => total + unreadCount(crew.unread, id), 0);
+  const activityUnread = tab === 'activity' ? 0 : crew.activity.filter((item) => !item.seen).length;
+  const todoCount = TODOS.filter((todo) => !crew.done.includes(todo.id)).length;
+  const reactionMessage =
+    sheetChannel && sheet?.message
+      ? findMessage(sheetChannel, crew.sent, sheet.message)
+      : undefined;
 
   return (
     <div className={styles.root}>
@@ -38,7 +44,8 @@ function Crew({ phone, sb, intent }: AppProps<CrewIntent>) {
             channel={channel}
             sent={sentMessages(crew.sent, channel.id)}
             mine={crew.mine}
-            picking={crew.picking}
+            reactionEffects={crew.reactionEffects}
+            typing={Object.hasOwn(crew.typing, channel.id) ? crew.typing[channel.id] : undefined}
             autoFocus={crew.autoFocus && !sheet}
             muted={crew.muted.includes(channel.id)}
             status={crew.status}
@@ -48,44 +55,58 @@ function Crew({ phone, sb, intent }: AppProps<CrewIntent>) {
           />
         ) : (
           <>
-            {tab === 'home' ? (
-              <HomeHeader sb={sb} status={crew.status} onSheet={a.openSheet} />
+            {tab === 'search' ? (
+              <SearchTab
+                sb={sb}
+                q={crew.q}
+                setQ={crew.setQ}
+                dir={dir}
+                sent={crew.sent}
+                recent={crew.recent}
+                onOpen={a.openChan}
+                onMessage={a.openMessage}
+              />
             ) : (
-              <div className={styles.head} style={{ paddingTop: sb }}>
-                <div className={styles.headTitle}>{TITLES[tab]}</div>
-              </div>
+              <>
+                {tab === 'home' ? (
+                  <HomeHeader sb={sb} status={crew.status} onSheet={a.openSheet} />
+                ) : (
+                  <div className={styles.head} style={{ paddingTop: sb }}>
+                    <div className={styles.headTitle}>{TITLES[tab]}</div>
+                  </div>
+                )}
+                <div className={tab === 'home' ? `${styles.body} ${styles.bodyHome}` : styles.body}>
+                  {tab === 'home' && (
+                    <HomeTab
+                      dir={dir}
+                      starred={crew.starred}
+                      open={crew.open}
+                      unread={crew.unread}
+                      muted={crew.muted}
+                      todoCount={todoCount}
+                      savedCount={crew.savedItems.length}
+                      onOpen={a.openChan}
+                      onToggle={a.toggleSection}
+                      onSheet={a.openSheet}
+                    />
+                  )}
+                  {tab === 'dms' && (
+                    <DmsTab dir={dir} sent={crew.sent} unread={crew.unread} onOpen={a.openChan} />
+                  )}
+                  {tab === 'activity' && (
+                    <ActivityTab dir={dir} items={crew.activity} onMessage={a.openMessage} />
+                  )}
+                  {tab === 'more' && (
+                    <MoreTab
+                      notif={crew.notif}
+                      savedCount={crew.savedItems.length}
+                      onSheet={a.openSheet}
+                      onToggleNotif={a.toggleNotif}
+                    />
+                  )}
+                </div>
+              </>
             )}
-            <div className={tab === 'home' ? `${styles.body} ${styles.bodyHome}` : styles.body}>
-              {tab === 'home' && (
-                <HomeTab
-                  dir={dir}
-                  starred={crew.starred}
-                  open={crew.open}
-                  unread={crew.unread}
-                  muted={crew.muted}
-                  onOpen={a.openChan}
-                  onToggle={a.toggleSection}
-                  onSheet={a.openSheet}
-                />
-              )}
-              {tab === 'dms' && (
-                <DmsTab dir={dir} sent={crew.sent} unread={crew.unread} onOpen={a.openChan} />
-              )}
-              {tab === 'activity' && <ActivityTab onOpen={a.openChan} />}
-              {tab === 'search' && (
-                <SearchTab
-                  q={crew.q}
-                  setQ={crew.setQ}
-                  dir={dir}
-                  sent={crew.sent}
-                  recent={crew.recent}
-                  onOpen={a.openChan}
-                />
-              )}
-              {tab === 'more' && (
-                <MoreTab notif={crew.notif} onSheet={a.openSheet} onToggleNotif={a.toggleNotif} />
-              )}
-            </div>
             {(tab === 'home' || tab === 'dms') && (
               <button
                 type="button"
@@ -96,7 +117,7 @@ function Crew({ phone, sb, intent }: AppProps<CrewIntent>) {
                 <Icon name="edit_square" size={32} />
               </button>
             )}
-            <TabBar tab={tab} dmUnread={dmUnread} onTab={a.goTab} />
+            <TabBar tab={tab} dmUnread={dmUnread} activityUnread={activityUnread} onTab={a.goTab} />
           </>
         )}
       </div>
@@ -106,6 +127,13 @@ function Crew({ phone, sb, intent }: AppProps<CrewIntent>) {
           sheet={sheet.id}
           dir={dir}
           channel={sheetChannel}
+          message={reactionMessage}
+          sent={crew.sent}
+          mine={crew.mine}
+          unread={crew.unread}
+          open={crew.open}
+          done={crew.done}
+          saved={crew.savedItems}
           canLeave={sheetChannel?.custom === true}
           starred={crew.starred}
           muted={crew.muted}

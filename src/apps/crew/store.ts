@@ -4,11 +4,21 @@
  * toggle still live in memory.
  */
 import { createStore, type Store } from '@/lib/storage';
+import { ACTIVITY_SEED } from './data/activity';
+import { DEFAULT_SAVED } from './data/quick';
 import { DEFAULT_STARRED, RECENT_IDS, SEED_CHANNELS } from './data/channels';
 import { MEMBERS } from './data/members';
 import { STATUSES } from './data/workspace';
 import { channelSlug, seedUnread } from './model';
-import type { AddedChannel, Message, MineMap, SectionsOpen, SentMap, UnreadMap } from './types';
+import type {
+  ActivityItem,
+  AddedChannel,
+  Message,
+  MineMap,
+  SectionsOpen,
+  SentMap,
+  UnreadMap,
+} from './types';
 
 const isRecord = (x: unknown): x is Record<string, unknown> =>
   typeof x === 'object' && x !== null && !Array.isArray(x);
@@ -146,4 +156,42 @@ export const statusStore = createStore<string>('crew.status', {
   version: 1,
   defaults: STATUSES[0]!.e,
   validate: (value) => STATUSES.some((status) => status.e === value),
+});
+
+export const doneStore = createStore<string[]>('crew.todos', {
+  version: 1,
+  defaults: [],
+  validate: isIdList,
+});
+
+export const savedStore = createStore<string[]>('crew.saved', {
+  version: 1,
+  defaults: [...DEFAULT_SAVED],
+  validate: isIdList,
+});
+
+function isActivityItem(value: unknown): value is ActivityItem {
+  return (
+    isRecord(value) &&
+    typeof value.id === 'string' &&
+    (value.kind === 'post' || value.kind === 'react' || value.kind === 'reply') &&
+    typeof value.who === 'string' &&
+    Object.hasOwn(MEMBERS, value.who) &&
+    typeof value.chan === 'string' &&
+    typeof value.msg === 'string' &&
+    typeof value.text === 'string' &&
+    (value.emoji === undefined || typeof value.emoji === 'string') &&
+    typeof value.at === 'number' &&
+    Math.abs(value.at) <= 8.64e15 &&
+    typeof value.seen === 'boolean'
+  );
+}
+
+export const MAX_ACTIVITY = 50;
+
+export const activityStore = createStore<readonly ActivityItem[]>('crew.activity', {
+  version: 1,
+  defaults: ACTIVITY_SEED,
+  validate: (value) =>
+    Array.isArray(value) && value.length <= MAX_ACTIVITY && value.every(isActivityItem),
 });

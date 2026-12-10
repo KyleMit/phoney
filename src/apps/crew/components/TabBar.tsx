@@ -15,33 +15,38 @@ const TAB_ITEMS: readonly { k: Tab; icon: IconName; label: string }[] = [
 export const TabBar = memo(function TabBar({
   tab,
   dmUnread,
+  activityUnread,
   onTab,
 }: {
   tab: Tab;
   dmUnread: number;
+  activityUnread: number;
   onTab(t: Tab): void;
 }) {
   return (
     <nav className={styles.tabs} aria-label="Crew tabs">
-      {TAB_ITEMS.map((t) => (
-        <button
-          type="button"
-          aria-current={t.k === tab ? 'page' : undefined}
-          key={t.k}
-          className={t.k === tab ? `${styles.tab} ${styles.tabOn}` : styles.tab}
-          onClick={() => onTab(t.k)}
-        >
-          <div className={styles.tabPill}>
-            <Icon name={t.icon} size={28} fill={t.k === tab} />
-            {t.k === 'dms' && dmUnread > 0 && (
-              <span className={styles.tabBadge} aria-label={`${dmUnread} unread`}>
-                {dmUnread}
-              </span>
-            )}
-          </div>
-          <span className={styles.tabLabel}>{t.label}</span>
-        </button>
-      ))}
+      {TAB_ITEMS.map((t) => {
+        const count = t.k === 'dms' ? dmUnread : t.k === 'activity' ? activityUnread : 0;
+        return (
+          <button
+            type="button"
+            aria-current={t.k === tab ? 'page' : undefined}
+            key={t.k}
+            className={t.k === tab ? `${styles.tab} ${styles.tabOn}` : styles.tab}
+            onClick={() => onTab(t.k)}
+          >
+            <div className={styles.tabPill}>
+              <Icon name={t.icon} size={28} fill={t.k === tab} />
+              {count > 0 && (
+                <span className={styles.tabBadge} aria-label={`${count} unread`}>
+                  {count}
+                </span>
+              )}
+            </div>
+            <span className={styles.tabLabel}>{t.label}</span>
+          </button>
+        );
+      })}
     </nav>
   );
 });
