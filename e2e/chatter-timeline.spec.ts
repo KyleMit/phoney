@@ -103,7 +103,7 @@ test('the full emoji keyboard reacts only while the picker is open', async ({ pa
   await expect(thread.getByRole('button', { name: 'Show 2 reactions' })).toContainText('🌞');
 });
 
-test('outgoing gradients stay pinned to the viewport while the list scrolls', async ({ page }) => {
+async function seedLongThread(page: Page) {
   await page.addInitScript(() => {
     const now = Date.now();
     localStorage.setItem(
@@ -136,6 +136,28 @@ test('outgoing gradients stay pinned to the viewport while the list scrolls', as
       }),
     );
   });
+}
+
+test('keyboard reflow keeps the emoji picker open in a long timeline', async ({ page }) => {
+  await seedLongThread(page);
+  await openMom(page);
+  const thread = page.getByTestId('thread');
+  const message = await thread.evaluate((view) => {
+    const middle = view.getBoundingClientRect().top + view.clientHeight * 0.4;
+    const rows = Array.from(view.querySelectorAll<HTMLElement>('[data-msg-id]'));
+    return rows.find((row) => row.getBoundingClientRect().top > middle)?.dataset.msgId;
+  });
+
+  const row = thread.locator(`[data-msg-id="${message}"]`);
+  await hold(page, row.locator('[data-msg-anchor]'));
+  await page.getByRole('button', { name: 'More reactions' }).tap();
+  const keyboard = page.getByTestId('keyboard');
+  await keyboard.getByText('🌞', { exact: true }).tap();
+  await expect(row.getByRole('button', { name: 'Show 1 reaction' })).toHaveText('🌞');
+});
+
+test('outgoing gradients stay pinned to the viewport while the list scrolls', async ({ page }) => {
+  await seedLongThread(page);
   await openMom(page);
   const thread = page.getByTestId('thread');
   const slot = () =>

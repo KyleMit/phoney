@@ -312,7 +312,9 @@ export const ThreadScreen = memo(function ThreadScreen(p: Props) {
           onScroll={() => {
             onTimelineScroll();
             scroll.onScroll();
-            if (overlay) dismissReaction();
+            // The reversed history can scroll as WebKit fits the emoji keyboard.
+            // Its scrim still dismisses on deliberate touch, wheel, or click.
+            if (overlay && reactionKeyboard.current === null) dismissReaction();
           }}
           onTouchStart={scroll.cancelJump}
           onWheel={scroll.cancelJump}

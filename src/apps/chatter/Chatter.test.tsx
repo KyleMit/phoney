@@ -267,6 +267,8 @@ describe('Chatter', () => {
     phone.closeKeyboard.mockClear();
 
     fireEvent.scroll(thread());
+    expect(phone.closeKeyboard).not.toHaveBeenCalled();
+    fireEvent.wheel(screen.getByTestId('reaction-scrim'));
     expect(phone.closeKeyboard).toHaveBeenCalledOnce();
     expect(screen.queryByRole('dialog', { name: 'React to message' })).toBeNull();
     act(() => session.onChange?.('🎈'));
