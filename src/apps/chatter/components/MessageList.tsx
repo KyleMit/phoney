@@ -4,7 +4,7 @@ import { useDrag } from '@/shell/gestures/useDrag';
 import { usePhone } from '@/shell/phone/context';
 import { PEOPLE, type ChatId, type PersonId } from '../data/people';
 import type { VoicePlayer } from '../voicePlayback';
-import { isBig, sameSender, type ChatMsg, type Thread } from '../model';
+import { isBig, sameSender, type ChatMsg, type PhotoMsg, type Thread } from '../model';
 import { lastSent } from '../threads';
 import {
   localScale,
@@ -18,6 +18,7 @@ import {
 } from '../timeline';
 import { Avatar } from './Avatar';
 import { VoiceNote } from './VoiceNote';
+import { PhotoThumbnail } from './PhotoThumbnail';
 import styles from './MessageList.module.css';
 
 export type ReactionSurface = 'picker' | 'people';
@@ -37,6 +38,7 @@ interface ListProps {
   onReactOverlay(id: number, anchor: HTMLElement, mode: ReactionSurface): void;
   onReply(id: number): void;
   onQuote(id: number): void;
+  onPhoto(photo: PhotoMsg, source: HTMLElement): void;
 }
 
 const REPLY_THRESHOLD = 56;
@@ -87,6 +89,7 @@ export const MessageList = memo(function MessageList(p: ListProps) {
               onReactOverlay={p.onReactOverlay}
               onReply={p.onReply}
               onQuote={p.onQuote}
+              onPhoto={p.onPhoto}
             />
           </Fragment>
         );
@@ -114,6 +117,7 @@ interface RowProps {
   onReactOverlay(id: number, anchor: HTMLElement, mode: ReactionSurface): void;
   onReply(id: number): void;
   onQuote(id: number): void;
+  onPhoto(photo: PhotoMsg, source: HTMLElement): void;
 }
 
 const MessageRow = memo(function MessageRow(p: RowProps) {
@@ -153,7 +157,7 @@ const MessageRow = memo(function MessageRow(p: RowProps) {
     shouldStart(e) {
       return !(
         e.target instanceof Element &&
-        e.target.closest('button, [data-voice-control], [data-play-note]')
+        e.target.closest('button:not([data-photo-thumb]), [data-voice-control], [data-play-note]')
       );
     },
     onStart(e) {
@@ -248,7 +252,7 @@ const MessageRow = memo(function MessageRow(p: RowProps) {
                   .filter(Boolean)
                   .join(' ')}
               >
-                <Bubble m={m} me={me} voice={p.voice} />
+                <Bubble m={m} me={me} voice={p.voice} fresh={p.fresh} onPhoto={p.onPhoto} />
               </div>
             </div>
             {reactions.length > 0 && (
@@ -313,9 +317,11 @@ interface BubbleProps {
   m: ChatMsg;
   me: boolean;
   voice: VoicePlayer;
+  fresh?: boolean;
+  onPhoto?(photo: PhotoMsg, source: HTMLElement): void;
 }
 
-const Bubble = memo(function Bubble({ m, me, voice }: BubbleProps) {
+const Bubble = memo(function Bubble({ m, me, voice, fresh, onPhoto }: BubbleProps) {
   const tone = me ? styles.out : styles.in;
   switch (m.type) {
     case 'text':
@@ -360,12 +366,7 @@ const Bubble = memo(function Bubble({ m, me, voice }: BubbleProps) {
         </div>
       );
     case 'photo':
-      return (
-        <div className={styles.photo} style={{ background: m.bg }}>
-          <span className={styles.photoEmoji}>{m.emoji}</span>
-          <span className={styles.photoEmoji2}>{m.emoji2}</span>
-        </div>
-      );
+      return <PhotoThumbnail photo={m} className={styles.photo} fresh={fresh} onOpen={onPhoto} />;
     case 'voice':
       return (
         <VoiceNote

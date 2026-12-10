@@ -15,7 +15,7 @@ import { Icon } from '@/shell/Icon';
 import { PEOPLE, type ChatId, type PersonId } from '../data/people';
 import { THEMES, type ChatTheme, type ThemeId } from '../data/themes';
 import type { TrayKind } from '../data/effects';
-import { chatStatus, lastChatMsg, type ChatMsg, type Thread } from '../model';
+import { chatStatus, lastChatMsg, type ChatMsg, type PhotoMsg, type Thread } from '../model';
 import type { CamState } from '../actions';
 import type { MuteUntil } from '../store';
 import { MuteSheet } from './MuteSheet';
@@ -34,7 +34,10 @@ import {
   type ReactionAnchor,
 } from './ReactionOverlay';
 import { Composer, EffectsTray, type Sheet } from './Composer';
-import { CameraSheet, GallerySheet, InfoSheet } from './Sheets';
+import { InfoSheet } from './Sheets';
+import { CameraSheet, type CameraHandle } from './CameraSheet';
+import { GallerySheet } from './GallerySheet';
+import { PhotoViewer, type PhotoAction, type PhotoViewerHandle } from './PhotoViewer';
 import styles from './Thread.module.css';
 
 /** The root asks the open thread to handle Back first (sheet, picker, tray, recording). */
@@ -91,8 +94,11 @@ export const ThreadScreen = memo(function ThreadScreen(p: Props) {
   const [replyId, setReplyId] = useState<number>();
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const [mutePicker, setMutePicker] = useState(false);
+  const camera = useRef<CameraHandle>(null);
   const voice = useChatterVoicePlayer();
   const { recording, start, stop, discard, take } = useVoiceRecorder();
+  const [photo, setPhoto] = useState<{ message: PhotoMsg; source: HTMLElement } | null>(null);
+  const viewer = useRef<PhotoViewerHandle>(null);
   const scroll = useThreadScroll(thread.msgs, Boolean(p.typing));
   const [focusId] = useState(
     () => p.alertFocusId ?? (p.focusNewest ? lastChatMsg(thread)?.id : undefined),
@@ -141,6 +147,14 @@ export const ThreadScreen = memo(function ThreadScreen(p: Props) {
   }, [phone]);
 
   const back = useCallback(() => {
+    if (photo) {
+      viewer.current?.close();
+      return true;
+    }
+    if (sheet === 'camera' || sheet === 'gallery') {
+      if (sheet !== 'camera' || !camera.current?.retake()) setSheet(null);
+      return true;
+    }
     if (mutePicker) setMutePicker(false);
     else if (sheet) setSheet(null);
     else if (overlay) dismissReaction();
@@ -149,7 +163,7 @@ export const ThreadScreen = memo(function ThreadScreen(p: Props) {
     else if (recording) cancelRec();
     else return false;
     return true;
-  }, [mutePicker, sheet, overlay, dismissReaction, tray, replyId, recording, cancelRec]);
+  }, [photo, mutePicker, sheet, overlay, dismissReaction, tray, replyId, recording, cancelRec]);
   useImperativeHandle(p.ref, () => ({ back }), [back]);
 
   const onTap = useCallback(
@@ -170,6 +184,33 @@ export const ThreadScreen = memo(function ThreadScreen(p: Props) {
     },
     [dismissReaction],
   );
+  const openPhoto = useCallback(
+    (message: PhotoMsg, source: HTMLElement) => {
+      phone.closeKeyboard();
+      phone.sound('open');
+      setOverlay(null);
+      setTray('closed');
+      setPhoto({ message, source });
+    },
+    [phone],
+  );
+  const closePhoto = (action?: PhotoAction) => {
+    setPhoto(null);
+    if (!photo) return;
+    const { message, source } = photo;
+    if (action === 'react' && source.isConnected) {
+      onReactOverlay(
+        message.id,
+        source.closest<HTMLElement>('[data-msg-anchor]') ?? source,
+        'picker',
+      );
+    } else if (action === 'reply') {
+      onReply(message.id);
+    } else {
+      source.focus({ preventScroll: true });
+    }
+  };
+
   const clearReply = useCallback(() => setReplyId(undefined), []);
   const onQuote = useCallback(
     (id: number) => {
@@ -292,9 +333,11 @@ export const ThreadScreen = memo(function ThreadScreen(p: Props) {
     [act, chat, stop, voice],
   );
 
-  const sendPhoto = (i: number) => {
+  const sendPhotos = (indices: readonly number[]) => {
     setSheet(null);
-    act.sendPhoto(chat, i, replyId);
+    indices.forEach((index, position) => {
+      act.sendPhoto(chat, index, position === 0 ? replyId : undefined);
+    });
     clearReply();
   };
   const onTray = useCallback(
@@ -349,6 +392,7 @@ export const ThreadScreen = memo(function ThreadScreen(p: Props) {
               onReactOverlay={onReactOverlay}
               onReply={onReply}
               onQuote={onQuote}
+              onPhoto={openPhoto}
             />
           </div>
         </div>
@@ -395,6 +439,16 @@ export const ThreadScreen = memo(function ThreadScreen(p: Props) {
         />
       )}
       {flight && <ReactionFlight flight={flight} onLand={landReaction} />}
+      {photo && (
+        <PhotoViewer
+          ref={viewer}
+          photo={photo.message}
+          source={photo.source}
+          chat={chat}
+          sb={p.sb}
+          onClose={closePhoto}
+        />
+      )}
       {sheet === 'info' && (
         <InfoSheet
           chat={chat}
@@ -412,12 +466,14 @@ export const ThreadScreen = memo(function ThreadScreen(p: Props) {
       {sheet === 'info' && mutePicker && (
         <MuteSheet chat={chat} onClose={() => setMutePicker(false)} />
       )}
-      {sheet === 'gallery' && <GallerySheet onPick={sendPhoto} onClose={closeSheet} />}
+      {sheet === 'gallery' && <GallerySheet onSend={sendPhotos} onClose={closeSheet} />}
       {sheet === 'camera' && (
         <CameraSheet
+          ref={camera}
           sb={p.sb}
+          chat={chat}
           cam={p.cam}
-          onShoot={sendPhoto}
+          onSend={(i) => sendPhotos([i])}
           onGallery={() => openSheet('gallery')}
           onClose={closeSheet}
         />

@@ -433,17 +433,65 @@ describe('Chatter', () => {
     expect(phone.sound).not.toHaveBeenCalledWith('babble');
   });
 
-  it('takes a photo with the camera and sends it', () => {
-    const { phone } = renderApp(Chatter);
+  it('previews camera captures and sends only after explicit confirmation', () => {
+    const { phone, pressBack } = renderApp(Chatter);
     openChat('auntie');
+    const before = screen.getAllByTestId('msg').length;
     click(screen.getByLabelText('Camera'));
     expect(phone.setTone).toHaveBeenLastCalledWith('chatter', 'light');
     click(screen.getByLabelText('Take photo'));
     expect(phone.sound).toHaveBeenLastCalledWith('shutter');
+    expect(screen.getByTestId('camera').querySelector('[data-shutter]')).toHaveAttribute(
+      'data-shutter',
+      'blink',
+    );
+    tick(120);
+    expect(screen.getAllByTestId('msg')).toHaveLength(before);
+    expect(screen.getByText('Retake')).toBeInTheDocument();
+    expect(pressBack('chatter')).toBe(true);
+    expect(screen.getByLabelText('Take photo')).toBeInTheDocument();
+    expect(screen.queryByText('Retake')).not.toBeInTheDocument();
+
+    click(screen.getByLabelText('Flash'));
+    click(screen.getByLabelText('Take photo'));
+    expect(screen.getByTestId('camera').querySelector('[data-shutter]')).toHaveAttribute(
+      'data-shutter',
+      'flash',
+    );
     tick(450);
+    click(screen.getByRole('button', { name: 'Send to Auntie' }));
     expect(screen.queryByTestId('camera')).toBeNull();
     expect(phone.setTone).toHaveBeenLastCalledWith('chatter', 'dark');
     expect(screen.getAllByTestId('msg').at(-1)).toHaveTextContent('🐶⚽');
+  });
+
+  it('selects gallery photos in tap order and does not send until asked', () => {
+    renderApp(Chatter);
+    openChat('mom');
+    const before = screen.getAllByTestId('msg').length;
+    const original = within(thread()).getByText('Good morning sunshine ☀️');
+    const replyTo = Number(original.closest<HTMLElement>('[data-msg-id]')?.dataset.msgId);
+    fireEvent.pointerDown(original, { ...pointer, clientX: 100, clientY: 100 });
+    fireEvent.pointerMove(original, { ...pointer, clientX: 165, clientY: 100 });
+    fireEvent.pointerUp(original, { ...pointer, clientX: 165, clientY: 100 });
+    expect(screen.getByText('Replying to Mommy')).toBeInTheDocument();
+    click(screen.getByLabelText('Gallery'));
+    const gallery = within(screen.getByTestId('gallery'));
+    click(gallery.getByRole('button', { name: 'Photo 2' }));
+    click(gallery.getByRole('button', { name: 'Photo 1' }));
+    expect(gallery.getByRole('button', { name: 'Photo 2' })).toHaveTextContent('1');
+    expect(gallery.getByRole('button', { name: 'Photo 1' })).toHaveTextContent('2');
+    expect(screen.getAllByTestId('msg')).toHaveLength(before);
+
+    click(gallery.getByRole('button', { name: 'Send 2' }));
+    const photos = screen.getAllByTestId('msg').slice(before);
+    expect(photos).toHaveLength(2);
+    expect(photos[0]).toHaveTextContent('🏖️🐚');
+    expect(photos[1]).toHaveTextContent('🐶⚽');
+    const saved = JSON.parse(localStorage.getItem('phoney:chatter.threads')!).d.mom.msgs;
+    expect(saved.at(-2).replyTo).toBe(replyTo);
+    expect(saved.at(-1).replyTo).toBeUndefined();
+    expect(screen.queryByText('Replying to Mommy')).toBeNull();
   });
 
   it('keeps search separate from Chats, highlights matches and clears the query before exiting', () => {

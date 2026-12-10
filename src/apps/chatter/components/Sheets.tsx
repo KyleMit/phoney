@@ -1,16 +1,10 @@
-import { useState } from 'react';
 import type { IconName } from '@/shell/iconNames';
-import { usePhone } from '@/shell/phone/context';
 import { Icon } from '@/shell/Icon';
-import { useTimeouts } from '@/lib/timers';
 import { PEOPLE, type ChatId } from '../data/people';
 import { THEMES, type ThemeId } from '../data/themes';
-import { SCENES } from '../data/media';
 import { chatStatus, fmtTime } from '../model';
 import type { MuteUntil } from '../store';
-import type { CamState } from '../actions';
 import { useChatterActions } from '../context';
-import { useLightStatusBar } from '../hooks';
 import { Avatar } from './Avatar';
 import styles from './Sheets.module.css';
 
@@ -123,102 +117,6 @@ export function InfoSheet({
           <div className={styles.rowValue}>{r.value}</div>
         </div>
       ))}
-    </div>
-  );
-}
-
-/** Bottom sheet of pretend photos; tapping one sends it. */
-export function GallerySheet({ onPick, onClose }: { onPick(i: number): void; onClose(): void }) {
-  return (
-    <>
-      <div className={styles.scrim} onClick={onClose} />
-      <div className={styles.gallery} data-testid="gallery">
-        <div className={styles.grip} />
-        <div className={styles.galleryTitle}>Gallery</div>
-        <div className={styles.grid}>
-          {SCENES.map((s, i) => (
-            <div
-              key={i}
-              className={styles.tile}
-              style={{ background: s.bg }}
-              onClick={() => onPick(i)}
-            >
-              {s.e}
-            </div>
-          ))}
-        </div>
-      </div>
-    </>
-  );
-}
-
-interface CameraProps {
-  sb: number;
-  cam: CamState;
-  onShoot(i: number): void;
-  onGallery(): void;
-  onClose(): void;
-}
-
-export const FLASH_MS = 450;
-
-/** Pretend camera: a scene in the viewfinder, flip, flash toggle, shutter sends it. */
-export function CameraSheet({ sb, cam, onShoot, onGallery, onClose }: CameraProps) {
-  useLightStatusBar();
-  const phone = usePhone();
-  const act = useChatterActions();
-  const timers = useTimeouts();
-  const [flashing, setFlashing] = useState(false);
-  const scene = SCENES[cam.i]!;
-  const last = cam.last !== null ? SCENES[cam.last] : undefined;
-
-  const shoot = () => {
-    if (flashing) return;
-    phone.sound('shutter');
-    phone.vibrate(25);
-    setFlashing(true);
-    const i = cam.i;
-    timers.set(() => {
-      setFlashing(false);
-      onShoot(i);
-    }, FLASH_MS);
-  };
-
-  return (
-    <div className={styles.camera} style={{ paddingTop: sb }} data-testid="camera">
-      <div className={styles.camTop}>
-        <div className={styles.camBtn} onClick={onClose} aria-label="Close camera">
-          <Icon name="close" size={28} />
-        </div>
-        <div className={styles.camBtn} onClick={act.toggleFlash} aria-label="Flash">
-          <Icon name={cam.flash ? 'flash_on' : 'flash_off'} size={26} fill />
-        </div>
-      </div>
-      <div className={styles.viewfinder} style={{ background: scene.bg }}>
-        <span className={styles.camEmoji}>{scene.e}</span>
-        <span className={styles.camEmoji2}>{scene.e2}</span>
-        <div className={`${styles.gridLine} ${styles.v1}`} />
-        <div className={`${styles.gridLine} ${styles.v2}`} />
-        <div className={`${styles.gridLine} ${styles.h1}`} />
-        <div className={`${styles.gridLine} ${styles.h2}`} />
-        {flashing && <div className={styles.flash} />}
-      </div>
-      <div className={styles.camBottom}>
-        <div
-          className={styles.camLast}
-          style={{ background: last?.bg ?? '#333' }}
-          onClick={onGallery}
-          aria-label="Gallery"
-        >
-          {last?.e}
-        </div>
-        <div className={styles.shutter} onClick={shoot} aria-label="Take photo">
-          <div className={styles.shutterIn} />
-        </div>
-        <div className={styles.flip} onClick={act.flipCam} aria-label="Flip camera">
-          <Icon name="cameraswitch" size={28} />
-        </div>
-      </div>
     </div>
   );
 }

@@ -277,27 +277,7 @@
 }
 
 .photo {
-  position: relative;
-  width: 206px;
-  height: 154px;
   --corner: 18px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-}
-
-.photoEmoji {
-  font-size: 80px;
-  line-height: 1;
-}
-
-.photoEmoji2 {
-  position: absolute;
-  right: 12px;
-  bottom: 10px;
-  font-size: 30px;
-  line-height: 1;
 }
 
 .voice {
