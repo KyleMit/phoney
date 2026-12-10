@@ -273,6 +273,36 @@ export function lastMessage(
   return undefined;
 }
 
+/** The preview shared by lists, links and search. */
+export function messagePreview(message: Message): string {
+  return message.text;
+}
+
+export function findMessage(ch: Channel, sent: SentMap, id: string): Message | undefined {
+  const seeded = ch.msgs.find((entry) => entry.id === id);
+  if (seeded && !isDivider(seeded)) return seeded;
+  return sentMessages(sent, ch.id)?.find((message) => message.id === id);
+}
+
+export function savedMessages(dir: Directory, sent: SentMap, ids: readonly string[]) {
+  if (!ids.length) return [];
+  const matches = new Map<string, { channel: Channel; message: Message }>();
+  const wanted = new Set(ids);
+  for (const channel of Object.values(dir.byId)) {
+    for (const entry of channel.msgs) {
+      if (!isDivider(entry) && wanted.has(entry.id))
+        matches.set(entry.id, { channel, message: entry });
+    }
+    for (const message of sentMessages(sent, channel.id) ?? []) {
+      if (wanted.has(message.id)) matches.set(message.id, { channel, message });
+    }
+  }
+  return ids.flatMap((id) => {
+    const entry = matches.get(id);
+    return entry ? [entry] : [];
+  });
+}
+
 export function sentMessages(map: SentMap, id: string): readonly Message[] | undefined {
   return Object.hasOwn(map, id) ? map[id] : undefined;
 }
@@ -403,7 +433,7 @@ export function dmRows(
       row: {
         id,
         member: dmMember(ch)!,
-        sub: last ? (last.who === 'me' ? 'You: ' : '') + last.text : '👋 Say hi',
+        sub: last ? (last.who === 'me' ? 'You: ' : '') + messagePreview(last) : '👋 Say hi',
         time: date && last ? (daysAgo(date, now) === 0 ? last.time : dayLabel(date, now)) : '',
         unread: unreadCount(unread, id),
       },

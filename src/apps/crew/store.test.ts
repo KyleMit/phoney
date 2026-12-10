@@ -1,5 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
+  activityStore,
+  doneStore,
+  recentStore,
+  savedStore,
+  statusStore,
   isAddedList,
   isIdList,
   isMineMap,
@@ -71,4 +76,29 @@ it('only seeds unreads when there is no stored count map', () => {
   expect(unreadStore.get()).toEqual({ snacks: 1 });
   unreadStore.set({});
   expect(unreadStore.get()).toEqual({});
+});
+
+it('loads the new Crew preference and shortcut stores independently', () => {
+  expect(savedStore.get()).toEqual(['show-and-tell:1', 'outside-time:2']);
+  expect(recentStore.get()).toEqual(['general', 'art-club', 'snacks']);
+  savedStore.set([]);
+  doneStore.set(['cleanup']);
+  recentStore.set(['dm-bear']);
+  statusStore.set('😴');
+  expect(savedStore.get()).toEqual([]);
+  expect(doneStore.get()).toEqual(['cleanup']);
+  expect(recentStore.get()).toEqual(['dm-bear']);
+  expect(statusStore.get()).toBe('😴');
+});
+
+it('keeps recorded activity and ignores corrupted activity envelopes', () => {
+  const [item] = activityStore.get();
+  expect(item).toMatchObject({ chan: 'snacks', msg: 'snacks:1', kind: 'post' });
+  activityStore.set([{ ...item!, seen: false }]);
+  expect(activityStore.get()).toEqual([{ ...item!, seen: false }]);
+  localStorage.setItem(
+    activityStore.key,
+    JSON.stringify({ v: 1, d: [{ ...item, who: 'unknown' }] }),
+  );
+  expect(activityStore.get()).toHaveLength(2);
 });

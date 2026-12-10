@@ -1,6 +1,7 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { usePhone } from '@/shell/phone/context';
 import { Icon } from '@/shell/Icon';
+import { QUICK_SENDS } from '../data/replies';
 import styles from './Composer.module.css';
 
 interface Props {
@@ -25,7 +26,7 @@ export const Composer = memo(function Composer(p: Props) {
   const [focus, setFocus] = useState(false);
   const draftRef = useRef('');
   const focusRef = useRef(false);
-  const fieldRef = useRef<HTMLDivElement>(null);
+  const fieldRef = useRef<HTMLButtonElement>(null);
   const autofocusUsed = useRef(false);
 
   const setDraft = useCallback((v: string) => {
@@ -92,26 +93,49 @@ export const Composer = memo(function Composer(p: Props) {
   const ready = draft.trim() !== '';
   return (
     <div className={styles.composer}>
-      <div className={styles.row}>
-        <div className={styles.attach} onClick={p.onAttach} aria-label="Add to message">
-          <Icon name="add_circle" size={28} />
+      {!focus && (
+        <div className={styles.quick}>
+          {QUICK_SENDS.map((emoji) => (
+            <button
+              type="button"
+              key={emoji}
+              onClick={() => onSend(emoji)}
+              aria-label={`Send ${emoji}`}
+            >
+              {emoji}
+            </button>
+          ))}
         </div>
-        <div
+      )}
+      <div className={styles.row}>
+        <button
+          type="button"
+          className={styles.attach}
+          onClick={p.onAttach}
+          aria-label="Add to message"
+        >
+          <Icon name="add_circle" size={32} />
+        </button>
+        <button
+          type="button"
           ref={fieldRef}
           className={draft ? `${styles.field} ${styles.fieldOn}` : styles.field}
           onClick={focusField}
+          aria-label={draft ? `${p.placeholder}: ${draft}` : p.placeholder}
           data-testid="crew-composer"
         >
           {draft || (focus ? '' : p.placeholder)}
-          {focus && <span className={styles.caret} />}
-        </div>
-        <div
+          {focus && <span className={styles.caret} aria-hidden="true" />}
+        </button>
+        <button
+          type="button"
           className={ready ? `${styles.send} ${styles.sendOn}` : styles.send}
           onClick={() => send(draft)}
           aria-label="Send"
+          disabled={!ready}
         >
-          <Icon name="send" size={24} fill />
-        </div>
+          <Icon name="send" size={26} fill />
+        </button>
       </div>
     </div>
   );
