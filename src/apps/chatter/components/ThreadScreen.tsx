@@ -299,14 +299,8 @@ export const ThreadScreen = memo(function ThreadScreen(p: Props) {
     phone.closeKeyboard();
   }, [phone]);
   const openSheet = useCallback(
-    (s: Sheet) => {
-      const opener = document.activeElement;
-      if (
-        s !== 'info' &&
-        !mediaOpener.current &&
-        opener instanceof HTMLElement &&
-        threadRef.current?.contains(opener)
-      ) {
+    (s: Sheet, opener?: HTMLButtonElement) => {
+      if (opener && !mediaOpener.current) {
         mediaOpener.current = opener;
       }
       phone.closeKeyboard();

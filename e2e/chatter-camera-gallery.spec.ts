@@ -14,9 +14,12 @@ test('camera preview is unsent until confirmation and Back retakes', async ({ pa
   const count = await rows.count();
   const camera = page.getByTestId('camera');
   const take = camera.getByRole('button', { name: 'Take photo' });
+  const flip = camera.getByRole('button', { name: 'Flip camera' });
   await page.getByRole('button', { name: 'Camera', exact: true }).tap();
-  await camera.getByRole('button', { name: 'Flip camera' }).tap();
+  await flip.focus();
+  await flip.press('Enter');
   await expect(camera.getByTestId('camera-scene')).toHaveText('🏖️🐚');
+  await expect(flip).toBeFocused();
   await take.tap();
   await expect(camera.getByRole('button', { name: 'Retake' })).toBeVisible();
   await expect(camera.getByRole('button', { name: 'Send to Daddy' })).toBeFocused();
@@ -35,8 +38,8 @@ test('a short gallery drag settles with focus still inside the gallery', async (
   await openDad(page);
   const open = page.getByRole('button', { name: 'Gallery' });
   const gallery = page.getByTestId('gallery');
-  await open.focus();
-  await open.press('Enter');
+  const scrim = page.getByRole('button', { name: 'Close gallery' });
+  await open.tap();
   await expect(gallery).toBeFocused();
   await page.keyboard.press('Shift+Tab');
   await expect(gallery.getByRole('button', { name: 'Photo 9' })).toBeFocused();
@@ -46,18 +49,22 @@ test('a short gallery drag settles with focus still inside the gallery', async (
   const bounds = (await gallery.boundingBox())!;
   const x = bounds.x + bounds.width / 2;
   const y = bounds.y + 18;
-  await page.mouse.move(x, y);
-  await page.mouse.down();
-  await page.mouse.move(x, y + 30, { steps: 10 });
-  await expect.poll(async () => (await gallery.boundingBox())!.y).toBeGreaterThan(bounds.y + 24);
-  // Release after the gesture's 100 ms velocity window has elapsed.
-  await page.waitForTimeout(120);
-  await page.mouse.up();
-  const replay = await gallery.evaluate((panel) =>
-    panel.getAnimations().some((animation) => 'animationName' in animation),
-  );
-  expect(replay).toBe(false);
-  await expect.poll(async () => (await gallery.boundingBox())!.y).toBeCloseTo(bounds.y, 0);
+  for (let drag = 0; drag < 2; drag += 1) {
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x, y + 30, { steps: 10 });
+    await expect.poll(async () => (await gallery.boundingBox())!.y).toBeGreaterThan(bounds.y + 24);
+    expect(await scrim.evaluate((el) => el.getAnimations().some((a) => 'animationName' in a))).toBe(
+      false,
+    );
+    // Release after the gesture's 100 ms velocity window has elapsed.
+    await page.waitForTimeout(120);
+    await page.mouse.up();
+    expect(
+      await gallery.evaluate((el) => el.getAnimations().some((a) => 'animationName' in a)),
+    ).toBe(false);
+    await expect.poll(async () => (await gallery.boundingBox())!.y).toBeCloseTo(bounds.y, 0);
+  }
   await pressNav(page, 'Back');
   await expect(open).toBeFocused();
 });

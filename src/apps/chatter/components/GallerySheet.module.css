@@ -51,6 +51,10 @@
   animation: none;
 }
 
+.dragging .scrim {
+  animation: none;
+}
+
 .closing .sheet,
 .dragging .sheet,
 .settled .sheet {

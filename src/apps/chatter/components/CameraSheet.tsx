@@ -172,7 +172,8 @@ export function CameraSheet({ ref, sb, chat, cam, onSend, onGallery, onClose }: 
               className={styles.flip}
               onClick={flip}
               aria-label="Flip camera"
-              disabled={shot !== null || flipping}
+              disabled={shot !== null}
+              aria-disabled={flipping || undefined}
             >
               <Icon name="cameraswitch" size={28} />
             </button>
