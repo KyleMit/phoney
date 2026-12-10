@@ -25,6 +25,7 @@ it.each([
       onClearNotifications={vi.fn()}
       onSettings={vi.fn()}
       onClose={vi.fn()}
+      startSwipe={vi.fn()}
     />,
   );
 

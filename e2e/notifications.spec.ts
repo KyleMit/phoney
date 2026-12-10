@@ -4,13 +4,15 @@ import { openApp, pressNav } from './helpers';
 
 async function openShade(page: Page) {
   const status = await page.getByTestId('status-bar').boundingBox();
-  if (!status) throw new Error('Status bar has no bounds');
-  await page.mouse.move(status.x + status.width / 2, status.y + status.height / 2);
+  const shade = page.getByTestId('shade');
+  const shadeBox = await shade.boundingBox();
+  if (!status || !shadeBox) throw new Error('Shade or status bar has no bounds');
+  const y = status.y + status.height / 2;
+  await page.mouse.move(status.x + status.width / 2, y);
   await page.mouse.down();
-  await page.mouse.move(status.x + status.width / 2, status.y + 120);
+  await page.mouse.move(status.x + status.width / 2, y + shadeBox.height * 0.45);
   await page.mouse.up();
 
-  const shade = page.getByTestId('shade');
   await expect(shade).toHaveAttribute('aria-hidden', 'false');
   await expect
     .poll(() =>
@@ -102,6 +104,18 @@ test('all eight shade notifications are reachable and a sideways swipe removes o
   await expect(timestamps).toHaveCount(7);
   expect(await timestamps.allTextContents()).toEqual(before.slice(0, -1));
   await expect(shade).toHaveAttribute('aria-hidden', 'false');
+  if (browserName === 'chromium') {
+    const shadeBox = await shade.boundingBox();
+    if (!shadeBox) throw new Error('Shade has no bounds');
+    // The list can still scroll. The real side gutter always starts a shade close gesture.
+    await touchSwipeUp(
+      page,
+      Math.round(shadeBox.x + 5),
+      Math.round(shadeBox.y + shadeBox.height * 0.7),
+      shadeBox.height * 0.45,
+    );
+    await expect(shade).toHaveAttribute('aria-hidden', 'true');
+  }
 });
 
 test('a swipe up from the empty notification list closes the shade', async ({
@@ -114,15 +128,17 @@ test('a swipe up from the empty notification list closes the shade', async ({
   await expect(list.getByText('No notifications')).toBeVisible();
   await expect(list).toHaveCSS('touch-action', 'none');
   const bounds = await list.boundingBox();
-  if (!bounds) throw new Error('Notification list has no bounds');
+  const shadeBox = await shade.boundingBox();
+  if (!bounds || !shadeBox) throw new Error('Shade or notification list has no bounds');
   const x = Math.round(bounds.x + bounds.width / 2);
   const y = Math.round(bounds.y + bounds.height / 2);
+  const distance = shadeBox.height * 0.45;
   if (browserName === 'chromium') {
-    await touchSwipeUp(page, x, y, 90);
+    await touchSwipeUp(page, x, y, distance);
   } else {
     await page.mouse.move(x, y);
     await page.mouse.down();
-    await page.mouse.move(x, y - 90, { steps: 6 });
+    await page.mouse.move(x, y - distance, { steps: 6 });
     await page.mouse.up();
   }
 

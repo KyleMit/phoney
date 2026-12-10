@@ -18,6 +18,10 @@
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
 }
 
+.tracking {
+  transition: none;
+}
+
 .crash {
   position: absolute;
   inset: 0;

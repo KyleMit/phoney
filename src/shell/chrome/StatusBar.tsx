@@ -3,7 +3,7 @@ import type { StatusTone } from '../phone/types';
 import type { QuickSettings } from '../hooks/useQuickSettings';
 import { useBattery } from '../hooks/useBattery';
 import { Icon } from '../Icon';
-import { useDrag } from '../gestures/useDrag';
+import { useSheetSwipe, type SheetSwipe } from '../gestures/sheetSwipe';
 import { useNow } from '@/lib/useNow';
 import { fmtClock, fmtDuration } from '@/lib/time';
 import { useElapsed } from '@/lib/useElapsed';
@@ -33,7 +33,7 @@ interface Props {
   callT0: number | null;
   onRestoreCall(): void;
   /** Pull down on the bar opens the shade. */
-  onPullDown(): void;
+  startSwipe(): SheetSwipe | undefined;
 }
 
 export const StatusBar = memo(function StatusBar({
@@ -43,7 +43,7 @@ export const StatusBar = memo(function StatusBar({
   muted,
   callT0,
   onRestoreCall,
-  onPullDown,
+  startSwipe,
 }: Props) {
   const now = useNow();
   const { level, charging } = useBattery();
@@ -53,13 +53,7 @@ export const StatusBar = memo(function StatusBar({
   const batteryFill = q.saver ? '#f59e0b' : charging ? '#5fd38d' : fg;
   const batteryText = light || charging ? '#1f1f1f' : '#ffffff';
 
-  const { bind } = useDrag({
-    scale,
-    axis: 'both',
-    onEnd({ dy }) {
-      if (dy > 20) onPullDown();
-    },
-  });
+  const { bind } = useSheetSwipe({ scale, startSwipe });
 
   return (
     <div className={styles.bar} style={{ color: fg }} {...bind} data-testid="status-bar">

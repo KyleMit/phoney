@@ -35,6 +35,7 @@ import { WallpaperSheet } from './launcher/WallpaperSheet';
 import { WALLPAPERS, wallpaperStore, type WallpaperName } from './launcher/wallpapers';
 import { PICS } from './launcher/searchData';
 import { AppLayers } from './layers/AppLayers';
+import type { RecentDrag } from './layers/placement';
 import { Recents, RecentsScrim } from './layers/Recents';
 import { Keyboard } from './keyboard/Keyboard';
 import { DARK_KEYBOARD_BG } from './keyboard/data/themes';
@@ -43,6 +44,13 @@ import { StatusBar } from './chrome/StatusBar';
 import { NavBar } from './chrome/NavBar';
 import { HeadsUp, ScreenFilters, Toast } from './chrome/Overlays';
 import { CallScreen } from './call/CallScreen';
+import {
+  completesSheetSwipe,
+  sheetProgress,
+  type SheetName,
+  type SheetPosition,
+  type SheetSwipe,
+} from './gestures/sheetSwipe';
 import { APPS } from '@/apps/registry';
 import { pick } from '@/lib/random';
 import { usePersistentState } from '@/lib/usePersistentState';
@@ -52,6 +60,11 @@ const SWIPE_CLICK_GUARD_MS = 350;
 const SNOW_MS = 7500;
 const RECENTS_DISMISS_MS = 260;
 const CLOSE_ALL_MS = 300;
+
+interface SheetMotion extends SheetPosition {
+  sheet: SheetName;
+  context: string;
+}
 
 const QUICK_TOASTS: Partial<Record<QuickToggle, (on: boolean) => string>> = {
   flash: (on) => (on ? 'Flashlight on 🔦' : 'Flashlight off'),
@@ -100,6 +113,8 @@ export function PhoneShell({ config }: { config: ShellConfig }) {
   const [tones, setTones] = useState<Partial<Record<AppId, StatusTone>>>({});
   const [snow, setSnow] = useState(0);
   const [search, setSearch] = useState<SearchRequest | null>(null);
+  const [sheetMotion, setSheetMotion] = useState<SheetMotion | null>(null);
+  const [recentDrag, setRecentDrag] = useState<RecentDrag | null>(null);
   const [savedWallpaper, setSavedWallpaper] = usePersistentState(wallpaperStore);
 
   const sound = useCallback((n: Parameters<PhoneServices['sound']>[0]) => engine.play(n), [engine]);
@@ -110,9 +125,22 @@ export function PhoneShell({ config }: { config: ShellConfig }) {
     [engine],
   );
   const call = useCall({ sound, vibrate });
+  const c = call.call;
+  const callShown = !!c && !c.min;
 
   const backFns = useRef<Partial<Record<AppId, () => boolean>>>({});
   const launcherRef = useRef<LauncherHandle>(null);
+  const drawerRef = useRef<HTMLDivElement>(null);
+  const shadeRef = useRef<HTMLDivElement>(null);
+  const activeSheetSwipe = useRef<{ context: string } | null>(null);
+  const swipeContext = `${nav.view}:${nav.active}:${nav.overlay}:${callShown}:${kb.state.open}`;
+  if (sheetMotion && sheetMotion.context !== swipeContext) setSheetMotion(null);
+  if (recentDrag && nav.overlay !== 'recents') setRecentDrag(null);
+
+  useLayoutEffect(() => {
+    if (activeSheetSwipe.current?.context !== swipeContext) activeSheetSwipe.current = null;
+  }, [swipeContext]);
+
   const [swipeGuard] = useState(() => new SwipeGuard(SWIPE_CLICK_GUARD_MS));
   const seq = useRef(0);
   const snowTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -200,9 +228,47 @@ export function PhoneShell({ config }: { config: ShellConfig }) {
       sound('tap');
       setSavedWallpaper(name);
     },
-    launcherSwipe(dir: 'up' | 'down') {
-      swipeGuard.mark();
-      actions.openOverlay(dir === 'up' ? 'drawer' : 'shade');
+    startSheetSwipe(
+      sheet: SheetName,
+      closing: boolean,
+      fromLauncher = false,
+    ): SheetSwipe | undefined {
+      if (activeSheetSwipe.current || (nav.overlay === sheet) !== closing) return;
+      const height = (sheet === 'drawer' ? drawerRef : shadeRef).current?.offsetHeight;
+      if (!height) return;
+
+      const swipe = { context: swipeContext };
+      activeSheetSwipe.current = swipe;
+      const openingDirection = sheet === 'drawer' ? -1 : 1;
+      const direction = closing ? -openingDirection : openingDirection;
+
+      const cancel = () => {
+        if (activeSheetSwipe.current !== swipe) return;
+        activeSheetSwipe.current = null;
+        setSheetMotion(null);
+      };
+
+      return {
+        move(dy) {
+          if (activeSheetSwipe.current !== swipe) return;
+          const progress = sheetProgress(height, dy, direction);
+          setSheetMotion({
+            sheet,
+            height,
+            context: swipe.context,
+            progress: closing ? 1 - progress : progress,
+          });
+        },
+        end(dy, vy) {
+          if (activeSheetSwipe.current !== swipe) return;
+          cancel();
+          if (!completesSheetSwipe(sheetProgress(height, dy, direction), vy, direction)) return;
+          if (fromLauncher) swipeGuard.mark();
+          if (closing) actionsRef.current.closeOverlay();
+          else actionsRef.current.openOverlay(sheet);
+        },
+        cancel,
+      };
     },
     openSearch(kind: SearchRequest['kind']) {
       if (kind === 'type') sound('tap');
@@ -297,8 +363,10 @@ export function PhoneShell({ config }: { config: ShellConfig }) {
       openWallpaper: () => a().openWallpaper(),
       closeWallpaper: () => a().closeWallpaper(),
       selectWallpaper: (name: WallpaperName) => a().selectWallpaper(name),
-      openShade: () => a().openOverlay('shade'),
-      launcherSwipe: (dir: 'up' | 'down') => a().launcherSwipe(dir),
+      startLauncherSwipe: (sheet: SheetName) => a().startSheetSwipe(sheet, false, true),
+      startStatusSwipe: () => a().startSheetSwipe('shade', false),
+      startShadeClose: () => a().startSheetSwipe('shade', true),
+      startDrawerClose: () => a().startSheetSwipe('drawer', true),
       searchType: () => a().openSearch('type'),
       searchVoice: () => a().openSearch('voice'),
       searchSurprise: () => a().openSearch('word'),
@@ -360,8 +428,6 @@ export function PhoneShell({ config }: { config: ShellConfig }) {
 
   const kbH = KEYBOARD_H[kb.state.variant];
   const kbOpen = kb.state.open;
-  const c = call.call;
-  const callShown = !!c && !c.min;
   const ov = nav.overlay;
   const wallpaperOpen = ov === 'wallpaper' && !callShown;
 
@@ -420,6 +486,8 @@ export function PhoneShell({ config }: { config: ShellConfig }) {
             shown={nav.view === 'home'}
             interactive={nav.view === 'home' && !ov && !callShown}
             wallpaperOpen={wallpaperOpen}
+            drawerOpen={ov === 'drawer'}
+            drawerProgress={sheetMotion?.sheet === 'drawer' ? sheetMotion.progress : undefined}
             scale={frame.scale}
             onOpenWallpaper={on.openWallpaper}
             onOpen={on.openApp}
@@ -427,7 +495,7 @@ export function PhoneShell({ config }: { config: ShellConfig }) {
             onSurprise={on.searchSurprise}
             onVoice={on.searchVoice}
             onSnow={on.letItSnow}
-            onSwipe={on.launcherSwipe}
+            startSwipe={on.startLauncherSwipe}
           >
             <WallpaperSheet
               open={wallpaperOpen}
@@ -447,6 +515,7 @@ export function PhoneShell({ config }: { config: ShellConfig }) {
               phoneWidth={frame.width}
               phone={services}
               sb={sbH}
+              recentDrag={recentDrag}
             />
           </CallLogContext.Provider>
           {ov === 'recents' && (
@@ -457,6 +526,8 @@ export function PhoneShell({ config }: { config: ShellConfig }) {
               phoneWidth={frame.width}
               phoneHeight={frame.height}
               scale={frame.scale}
+              recentDrag={recentDrag}
+              onDrag={setRecentDrag}
               onOpen={on.openApp}
               onDismiss={on.dismissRecent}
               onStep={on.recentsStep}
@@ -465,12 +536,14 @@ export function PhoneShell({ config }: { config: ShellConfig }) {
             />
           )}
           <AppDrawer
+            ref={drawerRef}
             open={ov === 'drawer'}
             scale={frame.scale}
+            position={sheetMotion?.sheet === 'drawer' ? sheetMotion : undefined}
             bottom={NAV_H + (ov === 'drawer' && kbOpen ? kbH : 0)}
             keyboardOpen={ov === 'drawer' && kbOpen}
             onOpen={on.openApp}
-            onClose={on.closeOverlay}
+            startSwipe={on.startDrawerClose}
           />
           {ov === 'search' && search && (
             <SearchScreen
@@ -497,8 +570,10 @@ export function PhoneShell({ config }: { config: ShellConfig }) {
             />
           </div>
           <QuickSettings
+            ref={shadeRef}
             open={ov === 'shade'}
             scale={frame.scale}
+            position={sheetMotion?.sheet === 'shade' ? sheetMotion : undefined}
             quick={quick}
             notifications={notes.list}
             onToggle={on.toggleQuick}
@@ -508,6 +583,7 @@ export function PhoneShell({ config }: { config: ShellConfig }) {
             onClearNotifications={on.clearNotifications}
             onSettings={on.shadeSettings}
             onClose={on.closeOverlay}
+            startSwipe={on.startShadeClose}
           />
           {notes.headsUp && <HeadsUp n={notes.headsUp} top={sbH + 6} onOpen={on.openHeadsUp} />}
           {callShown && (
@@ -529,7 +605,7 @@ export function PhoneShell({ config }: { config: ShellConfig }) {
               muted={!soundOn}
               callT0={c?.min ? c.t0 : null}
               onRestoreCall={on.restoreCall}
-              onPullDown={on.openShade}
+              startSwipe={on.startStatusSwipe}
             />
           )}
           <NavBar

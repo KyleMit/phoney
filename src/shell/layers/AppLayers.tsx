@@ -4,7 +4,7 @@ import { AppVisibleContext } from '../phone/context';
 import type { NavState } from '../nav/navReducer';
 import { APPS, APP_COMPONENTS } from '@/apps/registry';
 import { AppErrorBoundary } from './AppErrorBoundary';
-import { layerPlacement, type LayerPlacement } from './placement';
+import { layerPlacement, type LayerPlacement, type RecentDrag } from './placement';
 import styles from './AppLayers.module.css';
 
 interface LayerProps extends LayerPlacement {
@@ -23,9 +23,12 @@ interface LayerProps extends LayerPlacement {
  */
 const AppLayer = memo(function AppLayer(p: LayerProps) {
   const App = APP_COMPONENTS[p.id];
+  const className = [styles.layer, p.shadow && styles.shadow, p.tracking && styles.tracking]
+    .filter(Boolean)
+    .join(' ');
   return (
     <div
-      className={p.shadow ? `${styles.layer} ${styles.shadow}` : styles.layer}
+      className={className}
       style={{
         bottom: p.bottom,
         zIndex: p.zIndex,
@@ -58,6 +61,7 @@ interface Props {
   keyboardOpen: boolean;
   keyboardH: number;
   phoneWidth: number;
+  recentDrag: RecentDrag | null;
   phone: PhoneServices;
   sb: number;
 }
@@ -68,6 +72,7 @@ export const AppLayers = memo(function AppLayers({
   keyboardOpen,
   keyboardH,
   phoneWidth,
+  recentDrag,
   phone,
   sb,
 }: Props) {
@@ -77,7 +82,7 @@ export const AppLayers = memo(function AppLayers({
         <AppLayer
           key={id}
           id={id}
-          {...layerPlacement(id, nav, { keyboardOpen, keyboardH, phoneWidth })}
+          {...layerPlacement(id, nav, { keyboardOpen, keyboardH, phoneWidth, recentDrag })}
           mounted={nav.running.includes(id)}
           onScreen={nav.view === 'app' && nav.active === id}
           intent={nav.intents[id]}

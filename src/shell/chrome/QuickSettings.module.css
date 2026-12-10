@@ -1,4 +1,8 @@
 /* Quick-settings shade. Ported from Phoney.dc.html. */
+.surface {
+  display: contents;
+}
+
 .scrim {
   position: absolute;
   inset: 0;
@@ -6,7 +10,7 @@
   background: rgba(0, 0, 0, 0.42);
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.25s;
+  transition: opacity 0.3s var(--ease-phone);
 }
 
 .scrimOn {
@@ -24,22 +28,51 @@
   background: var(--shade-bg);
   color: #e8eaed;
   border-radius: 0 0 30px 30px;
-  padding: calc(var(--sb-h) + 14px) 18px 8px;
+  padding: 0 18px;
   transform: translateY(-105%);
-  transition: transform 0.34s var(--ease-phone);
+  transition: transform 0.3s var(--ease-phone);
   box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45);
   display: flex;
   flex-direction: column;
-  gap: 16px;
   box-sizing: border-box;
 }
 
 .shadeNoScroll,
-.head,
-.tiles,
-.notifHead,
-.handle {
+.controls,
+.footer,
+.leftGutter,
+.rightGutter {
   touch-action: none;
+}
+
+.leftGutter,
+.rightGutter {
+  position: absolute;
+  inset-block: 0;
+  width: 18px;
+}
+
+.leftGutter {
+  left: 0;
+}
+
+.rightGutter {
+  right: 0;
+}
+
+.controls {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 16px;
+  padding: calc(var(--sb-h) + 14px) 0 16px;
+}
+
+.footer {
+  display: flex;
+  flex: none;
+  justify-content: center;
+  padding: 18px 0 12px;
 }
 
 .open {
@@ -265,5 +298,4 @@
   flex: none;
   border-radius: 3px;
   background: #5f686e;
-  margin: 2px 0 4px;
 }
