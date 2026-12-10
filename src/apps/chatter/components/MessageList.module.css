@@ -7,6 +7,7 @@
   color: var(--ch-sub);
   margin: 16px 0 8px;
   letter-spacing: 0.3px;
+  text-transform: uppercase;
 }
 
 .row {
@@ -30,10 +31,6 @@
 
 .reacted {
   margin-bottom: 16px;
-}
-
-.fresh {
-  animation: ch-pop 0.3s ease-out;
 }
 
 .sender {
@@ -65,41 +62,134 @@
   min-width: 0;
 }
 
-/* ---------- reaction picker ---------- */
+.anchor {
+  position: relative;
+  touch-action: pan-y;
+  width: fit-content;
+  max-width: 100%;
+  border-radius: 20px;
+}
 
-.picker {
+.rowMe .anchor {
+  margin-left: auto;
+}
+
+.swipeBox {
+  position: relative;
+  transform: translateX(var(--swipe-shift, 0));
+  transition: transform 300ms cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+
+.bubbleWrap[data-swiping] .swipeBox {
+  transition: none;
+}
+
+.swipeArrow {
   position: absolute;
-  bottom: calc(100% + 6px);
-  background: #ffffff;
-  border-radius: 26px;
-  padding: 5px 8px;
-  display: flex;
-  gap: 2px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18);
-  z-index: 6;
-  animation: ch-pop 0.2s ease-out;
+  top: 50%;
+  left: 0;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  transform: translateY(-50%);
+  opacity: var(--swipe-arrow, 0);
+  color: var(--ch-accent);
+  background: var(--ch-field);
+  pointer-events: none;
 }
 
-.pickerMe {
-  right: 0px;
+.rowMe .swipeArrow {
+  right: 0;
+  left: auto;
 }
 
-.pickerThem {
-  left: 0px;
+.bubbleWrap[data-ready] .swipeArrow {
+  color: #fff;
+  background: var(--ch-accent);
 }
 
-.pick {
-  width: 38px;
-  height: 38px;
+.bubbleVisual {
+  transform-origin: bottom left;
+}
+
+.rowMe .bubbleVisual {
+  transform-origin: bottom right;
+}
+
+.bubbleVisual.fresh {
+  animation: bubbleArrival 220ms var(--ease-phone) both;
+}
+
+.bubbleVisual.timed {
+  filter: brightness(0.94);
+}
+
+.bubbleTime {
+  margin: 0 0 4px 38px;
+  color: var(--ch-sub);
+  font-size: 12px;
+}
+
+.rowMe .bubbleTime {
+  margin-left: 0;
+}
+
+.quote {
   display: flex;
   align-items: center;
-  justify-content: center;
-  font-size: 27px;
-  border-radius: 19px;
+  gap: 6px;
+  max-width: 100%;
+  padding: 6px 12px 10px;
+  margin: 0 0 -5px;
+  border: none;
+  border-radius: 14px;
+  background: var(--ch-field);
+  color: var(--ch-sub);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
 }
 
-.pick:active {
-  background: #f0f2f5;
+.rowMe .quote {
+  margin-left: auto;
+}
+
+.quote span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.receipt {
+  min-height: 15px;
+  margin-top: 5px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--ch-sub);
+  font-size: 11.5px;
+}
+
+.reacted .receipt {
+  margin-top: 18px;
+}
+
+.readers {
+  display: flex;
+  align-items: center;
+  padding-left: 6px;
+}
+
+.readers > div {
+  margin-left: -5px;
+  box-shadow: 0 0 0 1px var(--ch-head, white);
+}
+
+.readers > span {
+  margin-left: 3px;
 }
 
 /* ---------- bubbles ---------- */
@@ -107,18 +197,22 @@
 /* Bubble colours: mine / theirs. */
 
 .out {
-  background: var(--ch-out);
+  background-color: var(--ch-out);
+  background-image: linear-gradient(180deg, var(--ch-out-top), var(--ch-out-bottom));
+  background-size: 100% var(--gradient-height, 600px);
+  background-position: 0 calc(var(--gradient-scroll, 0px) - var(--gradient-top, 0px));
+  background-repeat: no-repeat;
   color: #ffffff;
 }
 
 .in {
   background: var(--ch-in);
-  color: #050505;
+  color: var(--ch-in-text, #050505);
 }
 
 .text {
   padding: 9px 14px;
-  border-radius: 20px;
+  --corner: 20px;
   font-size: 16.5px;
   line-height: 1.32;
   white-space: pre-wrap;
@@ -160,7 +254,7 @@
   position: relative;
   width: 164px;
   height: 124px;
-  border-radius: 18px;
+  --corner: 18px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -186,7 +280,7 @@
   position: relative;
   width: 206px;
   height: 154px;
-  border-radius: 18px;
+  --corner: 18px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -213,7 +307,7 @@
   align-items: center;
   gap: 10px;
   padding: 7px 14px 7px 7px;
-  border-radius: 22px;
+  --corner: 20px;
   width: 190px;
   box-sizing: border-box;
 }
@@ -261,6 +355,23 @@
   animation: ch-lit 0.01s linear forwards;
 }
 
+.text,
+.photo,
+.gif,
+.voice {
+  border-radius: var(--corner);
+}
+
+.rowThem :is(.text, .photo, .gif, .voice) {
+  border-top-left-radius: var(--corner-top, var(--corner));
+  border-bottom-left-radius: var(--corner-bottom, var(--corner));
+}
+
+.rowMe :is(.text, .photo, .gif, .voice) {
+  border-top-right-radius: var(--corner-top, var(--corner));
+  border-bottom-right-radius: var(--corner-bottom, var(--corner));
+}
+
 .dur {
   font-size: 13px;
   flex: none;
@@ -282,16 +393,65 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  min-height: 24px;
+  font: inherit;
   font-size: 15px;
-  animation: ch-pop 0.25s ease-out;
+  cursor: pointer;
+  white-space: nowrap;
 }
 
-.reactMe {
+.rowMe .react {
   right: 8px;
 }
 
-.reactThem {
+.rowThem .react {
   left: 8px;
+}
+
+.bounce {
+  animation: reactionBounce 220ms cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+
+.count {
+  font-size: 11px;
+  margin-left: 3px;
+}
+
+@keyframes reactionBounce {
+  45% {
+    transform: scale(1.22);
+  }
+}
+
+@keyframes bubbleArrival {
+  from {
+    transform: translateY(16px) scale(0.9);
+    opacity: 0.65;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+@keyframes avatarHop {
+  from {
+    transform: translateY(-12px);
+  }
+  to {
+    transform: none;
+  }
+}
+
+@keyframes dotsArrival {
+  from {
+    transform: scale(0.3);
+    opacity: 0.5;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
 }
 
 /* ---------- typing dots ---------- */
@@ -301,7 +461,18 @@
   align-items: flex-end;
   gap: 8px;
   padding: 8px 10px 2px;
-  animation: ch-pop 0.25s ease-out;
+}
+
+.typingJoined {
+  padding-top: 2px;
+}
+
+.typingJoined .typingAvatar {
+  animation: avatarHop 250ms cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+
+.typingJoined .dots {
+  border-top-left-radius: 4px;
 }
 
 .dots {
@@ -310,6 +481,8 @@
   padding: 13px 15px;
   display: flex;
   gap: 5px;
+  transform-origin: bottom left;
+  animation: dotsArrival 260ms cubic-bezier(0.3, 1.4, 0.5, 1);
 }
 
 .dot {
@@ -317,15 +490,15 @@
   height: 8px;
   border-radius: 4px;
   background: #8a8d91;
-  animation: ch-dot 1.2s infinite;
+  animation: ch-dot 1.1s infinite;
 }
 
 .dot:nth-child(2) {
-  animation: ch-dot 1.2s 0.15s infinite;
+  animation: ch-dot 1.1s 0.16s infinite;
 }
 
 .dot:nth-child(3) {
-  animation: ch-dot 1.2s 0.3s infinite;
+  animation: ch-dot 1.1s 0.32s infinite;
 }
 
 @keyframes ch-dot {
@@ -341,17 +514,17 @@
   }
 }
 
-@keyframes ch-pop {
-  0% {
-    transform: scale(0.5);
-    opacity: 0;
+@media (prefers-reduced-motion: reduce) {
+  .swipeBox {
+    transition-duration: 0ms;
   }
-  70% {
-    transform: scale(1.06);
-    opacity: 1;
-  }
-  100% {
-    transform: scale(1);
+
+  .bubbleVisual.fresh,
+  .typingJoined .typingAvatar,
+  .dots,
+  .dot,
+  .bounce {
+    animation: none;
   }
 }
 

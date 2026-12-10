@@ -10,6 +10,8 @@ export interface ChatTheme {
   bar: string;
   /** My bubbles. */
   out: string;
+  outTop: string;
+  outBottom: string;
   /** Their bubbles. */
   in: string;
   accent: string;
@@ -26,6 +28,8 @@ export const THEMES = {
     head: '#ffffff',
     bar: '#ffffff',
     out: '#2f6fed',
+    outTop: '#a33cff',
+    outBottom: '#2f6fed',
     in: '#f0f0f3',
     accent: '#2f6fed',
     sub: '#65676b',
@@ -37,6 +41,8 @@ export const THEMES = {
     head: '#bde0f5',
     bar: '#b9c5f2',
     out: '#2a72c4',
+    outTop: '#6a5acd',
+    outBottom: '#2a72c4',
     in: '#e6e3f7',
     accent: '#2a72c4',
     sub: '#3a5f93',
@@ -48,6 +54,8 @@ export const THEMES = {
     head: '#ffe3c8',
     bar: '#ffc9d2',
     out: '#e8553a',
+    outTop: '#d64534',
+    outBottom: '#c2335f',
     in: '#fff4ec',
     accent: '#d9482f',
     sub: '#9b4a3a',
@@ -59,6 +67,8 @@ export const THEMES = {
     head: '#d9f7ea',
     bar: '#c4eee8',
     out: '#178a5f',
+    outTop: '#178a5f',
+    outBottom: '#0f6e4b',
     in: '#f2fbf6',
     accent: '#127a53',
     sub: '#2f6b55',
@@ -70,6 +80,8 @@ export const THEMES = {
     head: '#f3d6f7',
     bar: '#fbe8da',
     out: '#8e44c4',
+    outTop: '#9b4fd0',
+    outBottom: '#7d38b3',
     in: '#fdf2fd',
     accent: '#7d38b3',
     sub: '#7a4f8f',

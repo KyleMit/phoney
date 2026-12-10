@@ -152,8 +152,8 @@ export function createActions(
   const viewing = (chat: ChatId) =>
     route.screen === 'thread' && route.chat === chat && phone.isActive('chatter');
   const dispatch = (a: ThreadAction) => s.setThreads((t) => threadsReducer(t, a));
-  const addMsg = (chat: ChatId, msg: NewChatMsg, isViewing = viewing(chat)) =>
-    dispatch({ type: 'add', chat, msg, at: new Date(), viewing: isViewing });
+  const addMsg = (chat: ChatId, msg: NewChatMsg, isViewing = viewing(chat), quoteLast = false) =>
+    dispatch({ type: 'add', chat, msg, at: new Date(), viewing: isViewing, quoteLast });
   const setTyping = (chat: ChatId, who: PersonId | null) =>
     s.setTyping((t) => {
       if ((t[chat] ?? null) === who) return t;
@@ -166,9 +166,12 @@ export function createActions(
   /** Schedules their reaction, typing dots and answer (replacing any pending one). */
   const reply = (chat: ChatId, sent: Sent | null) => {
     pending.get(chat)?.forEach(timers.clear);
+    setTyping(chat, null);
     const plan = planReply(chat);
     const ids: ReturnType<typeof setTimeout>[] = [];
     pending.set(chat, ids);
+    const reader = plan.who ?? chat;
+    ids.push(timers.set(() => dispatch({ type: 'receipt', chat }), 180));
     if (plan.reactAfter !== null) {
       const react = () => {
         dispatch({ type: 'reactLast', chat, who: plan.who ?? chat, emoji: pickAutoReact() });
@@ -180,7 +183,7 @@ export function createActions(
       const m = makeReply(chat, plan.who, sent);
       const here = viewing(chat);
       setTyping(chat, null);
-      addMsg(chat, m, here);
+      addMsg(chat, m, here, Boolean(sent) && Math.random() < 0.25);
       if (isMutedNow(muted, chat)) return;
       if (here) {
         if (menu.notif) phone.sound('recv');
@@ -196,7 +199,16 @@ export function createActions(
       }
     };
     const typing = () => {
-      setTyping(chat, plan.who ?? chat);
+      dispatch({ type: 'receipt', chat, readers: [reader] });
+      const others = PEOPLE[chat].group?.filter((id) => id !== reader);
+      if (others?.length) {
+        ids.push(
+          timers.set(() => {
+            dispatch({ type: 'receipt', chat, readers: others });
+          }, 850),
+        );
+      }
+      setTyping(chat, reader);
       ids.push(timers.set(answer, plan.replyAfter));
     };
     ids.push(timers.set(typing, plan.typingAfter));
@@ -330,44 +342,44 @@ export function createActions(
       if (!value) flushDrafts();
     },
     flushDrafts,
-    sendText(chat: ChatId, text: string) {
+    sendText(chat: ChatId, text: string, replyTo?: number) {
       const t = text.trim();
       if (!t) return;
-      send(chat, textMsg('me', t), { type: 'text', text: t });
+      send(chat, { ...textMsg('me', t), replyTo }, { type: 'text', text: t });
       phone.sound('pop');
       phone.vibrate(15);
     },
-    sendRich(chat: ChatId, a: RichAction) {
+    sendRich(chat: ChatId, a: RichAction, replyTo?: number) {
       const msg =
         a.type === 'gif'
           ? gifMsg('me', { emoji: a.emoji, anim: a.anim ?? 'none', bg: a.bg ?? '' })
           : stickerMsg('me', a.emoji);
-      send(chat, msg, { type: a.type, text: a.emoji });
+      send(chat, { ...msg, replyTo }, { type: a.type, text: a.emoji });
       phone.sound('pop');
     },
-    sendQuick(chat: ChatId, quick: string) {
-      send(chat, bigMsg('me', quick), { type: 'text', text: quick });
+    sendQuick(chat: ChatId, quick: string, replyTo?: number) {
+      send(chat, { ...bigMsg('me', quick), replyTo }, { type: 'text', text: quick });
       phone.sound('pop');
       phone.vibrate(20);
     },
-    sendPhoto(chat: ChatId, i: number) {
+    sendPhoto(chat: ChatId, i: number, replyTo?: number) {
       s.setCam((c) => ({ ...c, last: i }));
-      send(chat, photoMsg('me', SCENES[i]!), { type: 'photo' });
+      send(chat, { ...photoMsg('me', SCENES[i]!), replyTo }, { type: 'photo' });
       phone.sound('pop');
     },
-    sendVoice(chat: ChatId, secs: number) {
-      send(chat, voiceMsg('me', secs), { type: 'voice' });
+    sendVoice(chat: ChatId, secs: number, replyTo?: number) {
+      send(chat, { ...voiceMsg('me', secs), replyTo }, { type: 'voice' });
       phone.sound('pop');
     },
-    trayEffect(chat: ChatId, kind: TrayKind) {
+    trayEffect(chat: ChatId, kind: TrayKind, replyTo?: number) {
       if (kind === 'dice') {
-        send(chat, diceMsg('me', rollDie()), { type: 'dice', text: 'dice' });
+        send(chat, { ...diceMsg('me', rollDie()), replyTo }, { type: 'dice', text: 'dice' });
         phone.sound('coin');
       } else if (kind === 'hug') {
-        send(chat, stickerMsg('me', '🤗'), { type: 'sticker', text: '🤗' });
+        send(chat, { ...stickerMsg('me', '🤗'), replyTo }, { type: 'sticker', text: '🤗' });
         phone.sound('pop');
       } else {
-        addMsg(chat, textMsg('me', EFFECT_TEXT[kind]));
+        addMsg(chat, { ...textMsg('me', EFFECT_TEXT[kind]), replyTo });
         phone.sound('success');
         showEffect(kind);
         reply(chat, { type: 'text', text: '🎉' });

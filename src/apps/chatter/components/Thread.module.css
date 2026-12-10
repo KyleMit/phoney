@@ -5,6 +5,7 @@
  */
 
 .thread {
+  position: relative;
   flex: 1;
   min-height: 0;
   display: flex;
@@ -87,10 +88,12 @@
 }
 
 .scroll {
+  position: relative;
   display: flex;
   flex-direction: column-reverse;
   flex: 1;
   min-height: 0;
+  overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior-y: contain;
   overflow-anchor: none;

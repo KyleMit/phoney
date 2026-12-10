@@ -202,3 +202,59 @@
     opacity: 0.25;
   }
 }
+
+.replyBar {
+  flex: none;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 4px 8px 4px 14px;
+  background: var(--ch-bar);
+  color: var(--ch-accent);
+  box-shadow: 0 -1px 0 rgba(0, 0, 0, 0.08);
+  animation: replyArrival 250ms var(--ease-phone) both;
+}
+
+.replyBody {
+  flex: 1;
+  min-width: 0;
+  color: var(--ch-in-text, #050505);
+  font-size: 13px;
+}
+
+.replyBody > div {
+  color: var(--ch-sub);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.replyBar button {
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: inherit;
+  background: none;
+  cursor: pointer;
+}
+
+@keyframes replyArrival {
+  from {
+    transform: translateY(10px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .replyBar {
+    animation: none;
+  }
+}

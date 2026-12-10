@@ -171,7 +171,16 @@ export const isBig = (m: ChatMsg): boolean => m.type === 'text' && (!!m.big || e
 /** Same sender as the neighbouring message (for grouping bubbles). */
 export function sameSender(a: Message | undefined, b: Message | undefined): boolean {
   return (
-    !!a && !!b && a.type !== 'date' && b.type !== 'date' && a.from === b.from && a.who === b.who
+    !!a &&
+    !!b &&
+    a.type !== 'date' &&
+    b.type !== 'date' &&
+    a.type !== 'sticker' &&
+    b.type !== 'sticker' &&
+    !isBig(a) &&
+    !isBig(b) &&
+    a.from === b.from &&
+    a.who === b.who
   );
 }
 
