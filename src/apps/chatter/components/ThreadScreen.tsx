@@ -4,6 +4,7 @@ import {
   useEffect,
   useImperativeHandle,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type CSSProperties,
@@ -12,11 +13,12 @@ import {
 import { useNow } from '@/lib/useNow';
 import { useInterval } from '@/lib/timers';
 import { phoneRect } from '@/shell/layers/placement';
-import { useAppVisible, usePhone } from '@/shell/phone/context';
+import { useAppVisible, useCallLog, usePhone } from '@/shell/phone/context';
 import { Icon } from '@/shell/Icon';
 import { PEOPLE, type ChatId, type PersonId } from '../data/people';
 import { THEMES, VANISH_THEME, type ChatTheme, type ThemeId } from '../data/themes';
 import type { TrayKind } from '../data/effects';
+import { NO_CALLS, completedChatterCalls, type ChatterCall } from '../calls';
 import { chatStatus, lastChatMsg, type ChatMsg, type PhotoMsg, type Thread } from '../model';
 import type { CamState } from '../actions';
 import type { MuteUntil } from '../store';
@@ -29,7 +31,7 @@ import { useTimelineLayout } from '../useTimelineLayout';
 import { firstEmoji, localScale } from '../timeline';
 import { useConversationSearch } from '../useConversationSearch';
 import { useVanishPull } from '../useVanishPull';
-import { Avatar } from './Avatar';
+import { ChatAvatar } from './Avatar';
 import { MessageList, type ReactionSurface } from './MessageList';
 import {
   ReactionFlight,
@@ -75,6 +77,7 @@ const themeVars = (t: ChatTheme) =>
   ({
     '--ch-bg': t.bg,
     '--ch-head': t.head,
+    '--ch-avatar-ring': t.head,
     '--ch-bar': t.bar,
     '--ch-out': t.out,
     '--ch-out-top': t.outTop,
@@ -138,7 +141,12 @@ export const ThreadScreen = memo(function ThreadScreen(p: Props) {
     mediaOpener.current = null;
     if (opener.isConnected) opener.focus({ preventScroll: true });
   }, [mediaShown]);
-  const scroll = useThreadScroll(thread.msgs, Boolean(p.typing));
+  const log = useCallLog();
+  const calls = useMemo(() => {
+    const current = completedChatterCalls(log).filter((call) => call.chat === chat);
+    return current.length ? current : NO_CALLS;
+  }, [chat, log]);
+  const scroll = useThreadScroll(thread.msgs, Boolean(p.typing), calls);
   const search = useConversationSearch(thread.msgs, scroll.ref);
   const vanishActive = p.vanish && thread.vanish;
   const dark = vanishActive && themePreview === null;
@@ -452,6 +460,8 @@ export const ThreadScreen = memo(function ThreadScreen(p: Props) {
     [act, chat, stop, voice],
   );
 
+  const callBack = useCallback((entry: ChatterCall) => call(entry.video), [call]);
+
   const sendPhotos = (indices: readonly number[]) => {
     setSheet(null);
     indices.forEach((index, position) => {
@@ -599,6 +609,8 @@ export const ThreadScreen = memo(function ThreadScreen(p: Props) {
                       thread={thread}
                       chat={chat}
                       now={now}
+                      calls={calls}
+                      onCallBack={callBack}
                       freshAfter={freshAfter}
                       focusId={focusId}
                       timeId={timeId}
@@ -744,24 +756,34 @@ const ThreadHeader = memo(function ThreadHeader({
   return (
     <div className={styles.head} style={{ paddingTop: sb }}>
       <div className={styles.headBar}>
-        <div className={styles.headBtn} onClick={onBack} aria-label="Back">
-          <Icon name="arrow_back" size={28} />
-        </div>
-        <div className={styles.who} onClick={onInfo}>
-          <Avatar id={chat} size={42}>
-            {active && p.online && <div className={styles.headOnline} />}
-          </Avatar>
-          <div className={styles.whoText}>
-            <div className={styles.name}>{p.name}</div>
-            {status && <div className={styles.status}>{status}</div>}
-          </div>
-        </div>
-        <div className={styles.headBtn} onClick={() => onCall(false)} aria-label="Call">
-          <Icon name="call" size={27} fill />
-        </div>
-        <div className={styles.headBtn} onClick={() => onCall(true)} aria-label="Video">
-          <Icon name="videocam" size={30} fill />
-        </div>
+        <button type="button" className={styles.headBtn} onClick={onBack} aria-label="Back">
+          <Icon name="arrow_back" size={26} />
+        </button>
+        <button type="button" className={styles.who} onClick={onInfo}>
+          <ChatAvatar id={chat} size={42}>
+            {active && p.online && <span className={styles.headOnline} />}
+          </ChatAvatar>
+          <span className={styles.whoText}>
+            <span className={styles.name}>{p.name}</span>
+            {status && <span className={styles.status}>{status}</span>}
+          </span>
+        </button>
+        <button
+          type="button"
+          className={styles.headBtn}
+          onClick={() => onCall(false)}
+          aria-label="Call"
+        >
+          <Icon name="call" size={26} fill />
+        </button>
+        <button
+          type="button"
+          className={styles.headBtn}
+          onClick={() => onCall(true)}
+          aria-label="Video"
+        >
+          <Icon name="videocam" size={26} fill />
+        </button>
         <button
           ref={infoButton}
           type="button"
@@ -769,7 +791,7 @@ const ThreadHeader = memo(function ThreadHeader({
           onClick={onInfo}
           aria-label="Info"
         >
-          <Icon name="info" size={28} fill />
+          <Icon name="info" size={26} fill />
         </button>
       </div>
     </div>

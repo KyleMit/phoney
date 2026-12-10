@@ -418,6 +418,7 @@ export function createActions(
       phone.vibrate(15);
     },
     call(chat: ChatId, video: boolean) {
+      phone.closeKeyboard();
       const p = PEOPLE[chat];
       const c = { id: chat, name: p.name, bg: p.bg, emoji: p.emoji, initial: p.initial };
       phone.call(video ? { ...c, video: true } : c);

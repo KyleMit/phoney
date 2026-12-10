@@ -115,7 +115,16 @@ export interface CallLogEntry {
   emoji: boolean;
   dir: 'out' | 'in';
   video: boolean;
+  /** When dialing began; Phone Recents uses this even before the call ends. */
   at: number;
+  completed?: {
+    /** When the attempt ended. */
+    at: number;
+    /** Connected talk time, or null if the call was ended while still ringing. */
+    durationSeconds: number | null;
+    /** The final mode, which may differ from the mode at dial time. */
+    video?: boolean;
+  };
 }
 
 export interface NotificationRequest {

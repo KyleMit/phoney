@@ -117,7 +117,9 @@ describe('avatar / chatStatus / fmtTime', () => {
     expect(chatStatus('mom')).toBe('Active now');
     expect(chatStatus('grandma')).toBe('Active 1h ago');
     expect(chatStatus('grandpa')).toBe('Active 2h ago');
-    expect(chatStatus('family')).toBe('6 members');
+    expect(chatStatus('family')).toBe('Auntie is active');
+    expect(chatStatus('playgroup')).toBe('Bunny is active');
+    expect(chatStatus('family', false)).toBe('6 members');
   });
 
   it('formats a 12-hour time', () => {

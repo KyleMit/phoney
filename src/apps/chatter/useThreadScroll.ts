@@ -62,7 +62,11 @@ export function restorePosition(el: HTMLDivElement, position: Position): boolean
 }
 
 /** Anchor to the newest message, or keep the same visible rows while reading back. */
-export function useThreadScroll(messages: readonly Message[], typing: boolean) {
+export function useThreadScroll(
+  messages: readonly Message[],
+  typing: boolean,
+  contentVersion?: unknown,
+) {
   const ref = useRef<HTMLDivElement>(null);
   const lastId = messages.at(-1)?.id ?? 0;
   const newest = useRef(lastId);
@@ -95,7 +99,7 @@ export function useThreadScroll(messages: readonly Message[], typing: boolean) {
     newest.current = lastId;
     before.current = readPosition(el);
     // Typing dots also change the content's height below the anchor.
-  }, [lastId, messages, typing]);
+  }, [contentVersion, lastId, messages, typing]);
 
   const cancelJump = useCallback(() => {
     jumping.current = false;
