@@ -24,6 +24,7 @@ import {
   stickerMsg,
   textMsg,
   voiceMsg,
+  waveMsg,
   type NewChatMsg,
   type Sent,
   type Threads,
@@ -31,15 +32,18 @@ import {
 import { threadsReducer, type ThreadAction } from './threads';
 import { makeReply, pickAutoReact, planReply, replyTitle } from './replies';
 import { makeParticles, rollDie, type Particle } from './effects';
-import { draftsStore, isMutedNow, type Muted } from './store';
+import { draftsStore, isMutedNow, type Muted, type MuteUntil } from './store';
+import { waveDay, type Waved } from './waves';
 
 export type Route =
   | { screen: 'list' }
   | { screen: 'compose' }
-  | { screen: 'thread'; chat: ChatId; intentSeq?: number };
+  | { screen: 'thread'; chat: ChatId; intentSeq?: number; focusId?: number };
 
 export interface ListState {
   tab: Tab;
+  peopleSeen: boolean;
+  archive: boolean;
   searching: boolean;
   q: string;
   /** The search keyboard is open (caret shows). */
@@ -78,11 +82,17 @@ export interface ChatterIntent {
 }
 
 export type Seen = Partial<Record<StoryOwner, true>>;
-export type Waved = Partial<Record<ChatId, true>>;
 
 const LIST: Route = { screen: 'list' };
 const COMPOSE: Route = { screen: 'compose' };
-export const LIST_START: ListState = { tab: 'chats', searching: false, q: '', qFocus: false };
+export const LIST_START: ListState = {
+  tab: 'chats',
+  peopleSeen: false,
+  archive: false,
+  searching: false,
+  q: '',
+  qFocus: false,
+};
 export const CAM_START: CamState = { i: 0, last: null, flash: false };
 
 const after = <T>(list: readonly T[], x: T) => list[(list.indexOf(x) + 1) % list.length]!;
@@ -106,11 +116,16 @@ export function createActions(
   phone: PhoneServices,
   timers: ReturnType<typeof useTimeouts>,
   initialMuted: Muted,
+  initialMenu: MenuToggles,
+  initialWaves: Waved,
   s: Setters,
 ) {
   // Synchronous mirrors of state that async callbacks (auto-replies) must see.
   let route: Route = LIST;
+  let tab: Tab = 'chats';
   let muted = initialMuted;
+  let menu = initialMenu;
+  let waved = initialWaves;
   const drafts = draftsStore.get();
   let draftTimer: ReturnType<typeof setTimeout> | undefined;
   const flushDrafts = () => {
@@ -125,7 +140,11 @@ export function createActions(
   let storyKey = 0;
   let seen: Seen = {};
 
+  const leaveAlerts = () => {
+    if (tab === 'alerts') s.setAlertsRead(true);
+  };
   const go = (r: Route) => {
+    if (r.screen !== 'list') leaveAlerts();
     flushDrafts();
     route = r;
     s.setRoute(r);
@@ -146,7 +165,6 @@ export function createActions(
 
   /** Schedules their reaction, typing dots and answer (replacing any pending one). */
   const reply = (chat: ChatId, sent: Sent | null) => {
-    if (isMutedNow(muted, chat)) return;
     pending.get(chat)?.forEach(timers.clear);
     const plan = planReply(chat);
     const ids: ReturnType<typeof setTimeout>[] = [];
@@ -154,7 +172,7 @@ export function createActions(
     if (plan.reactAfter !== null) {
       const react = () => {
         dispatch({ type: 'reactLast', chat, who: plan.who ?? chat, emoji: pickAutoReact() });
-        phone.sound('tap');
+        if (menu.notif && viewing(chat) && !isMutedNow(muted, chat)) phone.sound('tap');
       };
       ids.push(timers.set(react, plan.reactAfter));
     }
@@ -163,10 +181,18 @@ export function createActions(
       const here = viewing(chat);
       setTyping(chat, null);
       addMsg(chat, m, here);
-      if (here) phone.sound('recv');
-      else {
+      if (isMutedNow(muted, chat)) return;
+      if (here) {
+        if (menu.notif) phone.sound('recv');
+      } else {
         const title = replyTitle(chat, plan.who);
-        phone.notify({ app: 'chatter', title, text: preview(m), intent: { chat } });
+        phone.notify({
+          app: 'chatter',
+          title,
+          text: preview(m),
+          intent: { chat },
+          ...(menu.notif ? {} : { silent: true }),
+        });
       }
     };
     const typing = () => {
@@ -188,21 +214,29 @@ export function createActions(
     effectTimer = timers.set(() => s.setEffect(null), EFFECT_MS);
   };
 
-  const openChat = (chat: ChatId, intentSeq?: number) => {
+  const openThread = (chat: ChatId, options: { intentSeq?: number; focusId?: number } = {}) => {
     phone.closeKeyboard();
     dispatch({ type: 'read', chat });
-    go({ screen: 'thread', chat, intentSeq });
+    go({ screen: 'thread', chat, ...options });
     s.setList((l) => ({ ...l, searching: false, q: '', qFocus: false }));
   };
   const toList = () => {
     phone.closeKeyboard();
     go(LIST);
   };
-  const setTab = (tab: Tab) => {
-    phone.sound('tap');
+  const changeTab = (next: Tab) => {
+    if (next !== tab) leaveAlerts();
+    tab = next;
     phone.closeKeyboard();
-    s.setList((l) => ({ ...l, tab, searching: false, q: '' }));
-    if (tab === 'alerts') s.setAlertsRead(true);
+    s.setList((l) => ({
+      ...l,
+      tab: next,
+      peopleSeen: l.peopleSeen || next === 'people',
+      archive: false,
+      searching: false,
+      q: '',
+      qFocus: false,
+    }));
   };
   const markSeen = (owner: StoryOwner) => {
     if (seen[owner]) return;
@@ -211,7 +245,11 @@ export function createActions(
   };
 
   return {
-    openChat,
+    openChat: (chat: ChatId) => openThread(chat),
+    openAlert(chat: ChatId, focusId: number) {
+      dispatch({ type: 'reconcileAlert', chat, id: focusId });
+      openThread(chat, { focusId });
+    },
     toList,
     goBack() {
       phone.sound('nav');
@@ -223,9 +261,15 @@ export function createActions(
     },
 
     /* ---------- list ---------- */
-    setTab,
+    setTab(next: Tab) {
+      phone.sound('tap');
+      changeTab(next);
+    },
     /** Back from another tab: no sound, like the prototype. */
-    resetTab: () => s.setList((l) => ({ ...l, tab: 'chats' })),
+    resetTab: () => changeTab('chats'),
+    setArchive(archive: boolean) {
+      s.setList((list) => ({ ...list, archive }));
+    },
     startSearch(q: string) {
       phone.sound('tap');
       phone.openKeyboard({
@@ -241,20 +285,34 @@ export function createActions(
       });
       s.setList((l) => ({ ...l, searching: true, qFocus: true }));
     },
+    clearSearch() {
+      phone.setKbValue('');
+      s.setList((l) => ({ ...l, q: '' }));
+    },
     stopSearch() {
       phone.closeKeyboard();
       s.setList((l) => ({ ...l, searching: false, q: '', qFocus: false }));
     },
+    setChatListState(
+      chat: ChatId,
+      patch: Partial<Pick<Threads[ChatId], 'pinned' | 'unread' | 'archived'>>,
+    ) {
+      dispatch({ type: 'set', chat, patch });
+    },
     wave(id: ChatId) {
+      const day = waveDay(new Date());
+      if (waved[id] === day) return false;
       phone.sound('pop');
       phone.vibrate(15);
-      s.setWaved((w) => ({ ...w, [id]: true }));
-      send(id, textMsg('me', '👋'), { type: 'text', text: '👋' });
-      phone.toast(`You waved at ${PEOPLE[id].name} 👋`);
+      waved = { ...waved, [id]: day };
+      s.setWaved(waved);
+      send(id, waveMsg('me'), { type: 'wave' });
+      return true;
     },
     toggleMenu(key: keyof MenuToggles) {
       phone.sound('toggle');
-      s.setMenu((m) => ({ ...m, [key]: !m[key] }));
+      menu = { ...menu, [key]: !menu[key] };
+      s.setMenu(menu);
     },
     tapToast(text: string) {
       phone.sound('tap');
@@ -333,12 +391,11 @@ export function createActions(
       phone.sound('pop');
       dispatch({ type: 'set', chat, patch: { quick: after(QUICKS, quick) } });
     },
-    toggleMute(chat: ChatId) {
+    setMute(chat: ChatId, duration?: MuteUntil) {
       phone.sound('toggle');
-      const enabled = isMutedNow(muted, chat);
       muted = { ...muted };
-      if (enabled) delete muted[chat];
-      else muted[chat] = 'forever';
+      if (duration === undefined) delete muted[chat];
+      else muted[chat] = duration === 'forever' ? duration : Date.now() + duration;
       s.setMuted(muted);
     },
     flipCam() {
@@ -352,6 +409,7 @@ export function createActions(
 
     /* ---------- stories ---------- */
     openStory(owner: StoryOwner, origin?: PhoneRect) {
+      leaveAlerts();
       phone.closeKeyboard();
       phone.sound('open');
       const order = storyOrder(seen);
@@ -375,7 +433,8 @@ export function createActions(
       s.setStory(null);
       timers.clear(effectTimer);
       s.setEffect(null);
-      openChat(it.chat, it.seq);
+      s.setList((list) => ({ ...list, archive: false }));
+      openThread(it.chat, { intentSeq: it.seq });
       if (typeof it.msg === 'string' && it.msg) addMsg(it.chat, textMsg('them', it.msg), true);
     },
   };

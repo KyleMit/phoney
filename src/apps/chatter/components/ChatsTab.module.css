@@ -1,12 +1,10 @@
 /* Values from Chatter.dc.html: Chats tab (search, stories row, chat rows). */
 
-.grow {
-  flex: 1;
-}
-
 /* ---------- search ---------- */
 
 .search {
+  box-sizing: border-box;
+  width: calc(100% - 32px);
   margin: 6px 16px 12px;
   height: 44px;
   border-radius: 22px;
@@ -17,28 +15,6 @@
   padding: 0 14px;
   color: #65676b;
   font-size: 17px;
-}
-
-.q {
-  color: #65676b;
-  white-space: pre;
-}
-
-.qOn {
-  color: #050505;
-}
-
-.caret {
-  width: 2px;
-  height: 22px;
-  background: #2f6fed;
-  margin-left: -8px;
-  animation: ch-pulse 1s step-end infinite;
-}
-
-.searchClose {
-  display: flex;
-  color: #050505;
 }
 
 /* ---------- stories row ---------- */
@@ -146,10 +122,6 @@
   padding: 9px 16px;
 }
 
-.row:active {
-  background: #f2f3f5;
-}
-
 .rowOnline {
   position: absolute;
   right: 1px;
@@ -187,7 +159,7 @@
 
 .rowName {
   font-size: 17px;
-  font-weight: 500;
+  font-weight: 400;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -206,12 +178,11 @@
 .rowBottom {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   margin-top: 3px;
 }
 
 .rowPreview {
-  flex: 1;
   min-width: 0;
   font-size: 15px;
   color: #65676b;
@@ -261,4 +232,87 @@
   50% {
     opacity: 0.25;
   }
+}
+
+.search,
+.personResult,
+.row {
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  border: 0;
+}
+
+.search {
+  cursor: pointer;
+  color: #65676b;
+  font-size: 17px;
+}
+
+.resultHeading {
+  margin: 9px 16px 6px;
+  color: #65676b;
+  font-size: 14px;
+}
+
+.searchPeople {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 0 12px 8px;
+}
+
+.personResult {
+  background: none;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 4px;
+  padding: 5px;
+  min-width: 62px;
+  border-radius: 10px;
+  font-size: 12px;
+}
+
+.row {
+  box-sizing: border-box;
+  width: 100%;
+  background: #fff;
+  touch-action: pan-y;
+}
+
+.typing {
+  color: #2f6fed;
+}
+
+.typing span {
+  margin-left: 5px;
+  letter-spacing: 2px;
+}
+
+.endSpace {
+  height: 16px;
+}
+
+.archivedRow {
+  display: flex;
+  align-items: center;
+  padding-right: 12px;
+}
+
+.archivedRow .row {
+  flex: 1;
+  min-width: 0;
+}
+
+.unarchive {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: #e7f0ff;
+  color: #2f6fed;
 }

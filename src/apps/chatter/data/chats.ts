@@ -69,7 +69,7 @@ export function seedThreads(): Threads {
       D('TUE AT 5:12 PM'),
       T('me', 'Paper plates, cheese sticks, bananas 🍌'),
       T('them', 'Got it! Anything else? 🛒'),
-      T('me', 'Bubbles!!'),
+      { ...T('me', 'Bubbles!!'), reacts: { dad: '❤️' } },
     ]),
     grandma: thread({ theme: 'sunset', quick: '❤️', time: '8:19 AM', ts: 9, unread: true }, [
       D('8:15 AM'),
@@ -78,7 +78,7 @@ export function seedThreads(): Threads {
     ]),
     playgroup: thread({ theme: 'berry', quick: '🥳', time: 'Tue', ts: 8 }, [
       D('TUE AT 3:30 PM'),
-      T('them', 'Who wants to play tag tomorrow?', 'bunny'),
+      T('them', '@Me Want to play tag tomorrow?', 'bunny'),
       T('them', 'Me me me!! 🙋', 'puppy'),
       T('them', "I'll bring the bubbles 🫧", 'kitty'),
     ]),

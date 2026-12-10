@@ -2,10 +2,11 @@ import { memo, useRef } from 'react';
 import type { AppProps } from '@/shell/phone/types';
 import { useBackHandler, useIntent } from '@/shell/phone/context';
 import { useChatter } from './useChatter';
+import { useMuteClock } from './useMuteClock';
 import { isMutedNow } from './store';
 import type { ChatterIntent } from './actions';
 import { ChatterContext } from './context';
-import { ListScreen } from './components/ListScreen';
+import { ListScreen, type ListHandle } from './components/ListScreen';
 import { ComposeScreen } from './components/ComposeScreen';
 import { ThreadScreen, type ThreadHandle } from './components/ThreadScreen';
 import { EffectOverlay } from './components/EffectOverlay';
@@ -18,8 +19,10 @@ import styles from './Chatter.module.css';
  */
 function Chatter({ phone, sb, intent }: AppProps<ChatterIntent>) {
   const c = useChatter(phone);
+  const muteNow = useMuteClock(c.muted);
   const { actions: act, route, list, story } = c;
   const thread = useRef<ThreadHandle>(null);
+  const listRef = useRef<ListHandle>(null);
   const viewer = useRef<StoryViewerHandle>(null);
 
   useIntent(intent, act.applyIntent);
@@ -28,6 +31,8 @@ function Chatter({ phone, sb, intent }: AppProps<ChatterIntent>) {
     if (story) viewer.current?.back();
     else if (route.screen === 'thread' && thread.current?.back()) return true;
     else if (route.screen !== 'list') act.toList();
+    else if (listRef.current?.back()) return true;
+    else if (list.searching && list.q) act.clearSearch();
     else if (list.searching) act.stopSearch();
     else if (list.tab !== 'chats') act.resetTab();
     else return false;
@@ -39,6 +44,8 @@ function Chatter({ phone, sb, intent }: AppProps<ChatterIntent>) {
       <div className={styles.root}>
         {route.screen === 'list' && (
           <ListScreen
+            ref={listRef}
+            typing={c.typing}
             sb={sb}
             list={list}
             threads={c.threads}
@@ -47,6 +54,8 @@ function Chatter({ phone, sb, intent }: AppProps<ChatterIntent>) {
             waved={c.waved}
             alertsRead={c.alertsRead}
             menu={c.menu}
+            muted={c.muted}
+            muteNow={muteNow}
           />
         )}
         {route.screen === 'compose' && <ComposeScreen sb={sb} />}
@@ -55,13 +64,15 @@ function Chatter({ phone, sb, intent }: AppProps<ChatterIntent>) {
             key={`${route.chat}-${route.intentSeq ?? 'chat'}`}
             ref={thread}
             focusNewest={route.intentSeq !== undefined}
+            alertFocusId={route.focusId}
             chat={route.chat}
             thread={c.threads[route.chat]}
             sb={sb}
             typing={c.typing[route.chat]}
             freshAfter={c.freshAfter[route.chat]}
-            muted={isMutedNow(c.muted, route.chat)}
+            muted={isMutedNow(c.muted, route.chat, muteNow) ? c.muted[route.chat] : undefined}
             vanish={c.menu.vanish}
+            active={c.menu.active}
             cam={c.cam}
           />
         )}

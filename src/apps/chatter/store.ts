@@ -6,6 +6,7 @@ import { DEFAULT_MENU, type MenuToggles } from './data/list';
 import { seedThreads } from './data/chats';
 import { stampSavedHistory } from './history';
 import type { Message, Thread, Threads } from './model';
+import type { Waved } from './waves';
 
 const isObj = (x: unknown): x is Record<string, unknown> =>
   typeof x === 'object' && x !== null && !Array.isArray(x);
@@ -31,6 +32,7 @@ export function isMessage(x: unknown): x is Message {
     case 'text':
       return (
         isStr(x.text) &&
+        (x.wave === undefined || x.wave === true) &&
         (x.big === undefined || typeof x.big === 'boolean') &&
         (x.scale === undefined || (isNum(x.scale) && x.scale >= 1 && x.scale <= 3.5)) &&
         (x.effect === undefined || x.effect === 'balloons' || x.effect === 'confetti') &&
@@ -178,4 +180,14 @@ export const menuStore = createStore<MenuToggles>('chatter.menu', {
   version: 1,
   defaults: DEFAULT_MENU,
   validate: isMenu,
+});
+
+export const wavedStore = createStore<Waved>('chatter.waved', {
+  version: 1,
+  defaults: {},
+  validate: (value) =>
+    isObj(value) &&
+    Object.entries(value).every(
+      ([id, day]) => isChatId(id) && isStr(day) && /^\d{4}-\d{1,2}-\d{1,2}$/.test(day),
+    ),
 });

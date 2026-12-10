@@ -6,7 +6,8 @@ import { useTimeouts } from '@/lib/timers';
 import { PEOPLE, type ChatId } from '../data/people';
 import { THEMES, type ThemeId } from '../data/themes';
 import { SCENES } from '../data/media';
-import { chatStatus } from '../model';
+import { chatStatus, fmtTime } from '../model';
+import type { MuteUntil } from '../store';
 import type { CamState } from '../actions';
 import { useChatterActions } from '../context';
 import { useLightStatusBar } from '../hooks';
@@ -17,8 +18,10 @@ interface InfoProps {
   chat: ChatId;
   theme: ThemeId;
   quick: string;
-  muted: boolean;
+  muted: MuteUntil | undefined;
+  onMute(): void;
   vanish: boolean;
+  active: boolean;
   sb: number;
   onClose(): void;
 }
@@ -30,9 +33,20 @@ interface InfoItem {
 }
 
 /** The ⓘ sheet: call, video, profile, mute, theme, quick reaction... */
-export function InfoSheet({ chat, theme, quick, muted, vanish, sb, onClose }: InfoProps) {
+export function InfoSheet({
+  chat,
+  theme,
+  quick,
+  muted,
+  onMute,
+  vanish,
+  active,
+  sb,
+  onClose,
+}: InfoProps) {
   const act = useChatterActions();
   const p = PEOPLE[chat];
+  const status = chatStatus(chat, active);
   const btns: (InfoItem & { on?: boolean })[] = [
     { icon: 'call', label: 'Audio', tap: () => act.call(chat, false) },
     { icon: 'videocam', label: 'Video', tap: () => act.call(chat, true) },
@@ -40,8 +54,8 @@ export function InfoSheet({ chat, theme, quick, muted, vanish, sb, onClose }: In
     {
       icon: muted ? 'notifications_off' : 'notifications',
       label: muted ? 'Unmute' : 'Mute',
-      on: muted,
-      tap: () => act.toggleMute(chat),
+      on: muted !== undefined,
+      tap: muted ? () => act.setMute(chat) : onMute,
     },
   ];
   const rows: (InfoItem & { value: string })[] = [
@@ -81,7 +95,7 @@ export function InfoSheet({ chat, theme, quick, muted, vanish, sb, onClose }: In
       <div className={styles.profile}>
         <Avatar id={chat} size={96} />
         <div className={styles.profileName}>{p.name}</div>
-        <div className={styles.profileStatus}>{chatStatus(chat)}</div>
+        {status && <div className={styles.profileStatus}>{status}</div>}
       </div>
       <div className={styles.btns}>
         {btns.map((b) => (
@@ -93,6 +107,13 @@ export function InfoSheet({ chat, theme, quick, muted, vanish, sb, onClose }: In
           </div>
         ))}
       </div>
+      {muted !== undefined && (
+        <div className={styles.muteSubtitle}>
+          {muted === 'forever'
+            ? 'Muted until you turn it back on'
+            : `Muted until ${fmtTime(new Date(muted))}`}
+        </div>
+      )}
       {rows.map((r) => (
         <div key={r.label} className={styles.row} onClick={r.tap}>
           <Icon name={r.icon} size={24} fill className={styles.rowIcon} />
