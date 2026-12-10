@@ -1,5 +1,13 @@
-import { describe, expect, it } from 'vitest';
-import { isAddedList, isIdList, isMineMap, isSectionsOpen, isSentMap, sentStore } from './store';
+import { describe, expect, it, vi } from 'vitest';
+import {
+  isAddedList,
+  isIdList,
+  isMineMap,
+  isSectionsOpen,
+  isSentMap,
+  sentStore,
+  unreadStore,
+} from './store';
 import type { Message } from './types';
 
 const msg = (id: string): Message => ({ id, who: 'me', text: 'hi', time: '9:00 AM' });
@@ -33,4 +41,34 @@ describe('saved data checks', () => {
     localStorage.setItem('phoney:crew.sent', JSON.stringify({ v: 2, d: { general: [] } }));
     expect(sentStore.get()).toEqual({});
   });
+});
+
+it('stamps legacy messages once without breaking v1 storage', () => {
+  const now = vi.spyOn(Date, 'now').mockReturnValue(1_000_000);
+  localStorage.setItem(
+    sentStore.key,
+    JSON.stringify({
+      v: 1,
+      d: { general: [msg('old'), { ...msg('new'), at: 900_000 }] },
+    }),
+  );
+
+  const expected = {
+    general: [
+      { ...msg('old'), at: 1_000_000 },
+      { ...msg('new'), at: 900_000 },
+    ],
+  };
+  expect(sentStore.get()).toEqual(expected);
+  expect(JSON.parse(localStorage.getItem(sentStore.key)!)).toEqual({ v: 1, d: expected });
+  now.mockReturnValue(2_000_000);
+  expect(sentStore.get()).toEqual(expected);
+});
+
+it('only seeds unreads when there is no stored count map', () => {
+  expect(unreadStore.get()).toEqual({ 'art-club': 2, snacks: 1, 'dm-bunny': 1 });
+  unreadStore.set({ snacks: 1 });
+  expect(unreadStore.get()).toEqual({ snacks: 1 });
+  unreadStore.set({});
+  expect(unreadStore.get()).toEqual({});
 });

@@ -46,7 +46,7 @@ describe('newMessage', () => {
     const at = new Date(2026, 11, 9, 14, 7);
     const a = newMessage('me', 'hi', at);
     const b = newMessage('bear', 'yo', at);
-    expect(a).toMatchObject({ who: 'me', text: 'hi', time: '2:07 PM' });
+    expect(a).toMatchObject({ who: 'me', text: 'hi', time: '2:07 PM', at: at.getTime() });
     expect(a.id).not.toBe(b.id);
   });
 });
@@ -64,8 +64,8 @@ describe('buildDirectory', () => {
       'show-and-tell',
       'blocks',
     ]);
-    expect(d.dms).toEqual(['dm-bear', 'dm-bunny', 'dm-owl']);
-    expect(d.byId.blocks).toMatchObject({ members: 1 });
+    expect(d.dms).toEqual(['dm-bear', 'dm-bunny', 'dm-owl', 'dm-fox', 'dm-frog', 'dm-panda']);
+    expect(d.byId.blocks).toMatchObject({ memberIds: ['me'] });
     expect(channelEntries(d.byId.blocks!, undefined)).toEqual([
       { id: 'blocks:0', div: 'Today' },
       { id: 'blocks:1', who: 'me', text: 'created this channel 🎉', time: '1:00 PM' },
@@ -75,7 +75,7 @@ describe('buildDirectory', () => {
   it('ignores an added channel that shadows a seed one', () => {
     const d = buildDirectory(SEED_CHANNELS, [{ id: 'general', created: '1:00 PM' }]);
     expect(d.channels.filter((id) => id === 'general')).toHaveLength(1);
-    expect(d.byId.general!.members).toBe(24);
+    expect(d.byId.general!.memberIds).toHaveLength(7);
   });
 });
 
@@ -83,7 +83,7 @@ describe('names', () => {
   it('titles channels with # and DMs by member', () => {
     expect(channelTitle(dir.byId.general!)).toBe('#general');
     expect(channelTitle(dir.byId['dm-bear']!)).toBe('Bear');
-    expect(channelMeta(dir.byId.announcements!)).toBe('128 members • 3 tabs');
+    expect(channelMeta(dir.byId.announcements!)).toBe('7 members');
     expect(channelMeta(dir.byId['dm-owl']!)).toBe('Active now');
   });
 
@@ -108,7 +108,14 @@ describe('homeSections', () => {
       'show-and-tell',
     ]);
     expect(channels!.canAdd).toBe(true);
-    expect(dms!.items.map((i) => i.name)).toEqual(['Bear', 'Bunny', 'Owl']);
+    expect(dms!.items.map((i) => i.name)).toEqual([
+      'Bear',
+      'Bunny',
+      'Owl',
+      'Fox',
+      'Froggy',
+      'Panda',
+    ]);
     expect(dms!.items[0]!.member?.e).toBe('🐻');
   });
 
@@ -125,7 +132,13 @@ describe('homeSections', () => {
     ]);
     expect(channels!.items.map((i) => i.id)).toContain('general');
     expect(channels!.items.map((i) => i.id)).not.toContain('snacks');
-    expect(dms!.items.map((i) => i.id)).toEqual(['dm-bear', 'dm-bunny']);
+    expect(dms!.items.map((i) => i.id)).toEqual([
+      'dm-bear',
+      'dm-bunny',
+      'dm-fox',
+      'dm-frog',
+      'dm-panda',
+    ]);
     expect(dms!.open).toBe(false);
   });
 });
@@ -137,7 +150,7 @@ describe('composeTargets', () => {
     expect(ids[0]).toBe('random');
     expect(ids).not.toContain('announcements');
     expect(ids).toContain('blocks');
-    expect(ids.at(-1)).toBe('dm-owl');
+    expect(ids.at(-1)).toBe('dm-panda');
     expect(new Set(ids).size).toBe(ids.length);
   });
 });
@@ -159,6 +172,33 @@ describe('sent log', () => {
     expect(r.general![0]!.reacts).toEqual({ '🎉': 1 });
     expect(addReaction(s, 'general', 'zzz', '🎉')).toBe(s);
     expect(addReaction(s, 'random', 'a', '🎉')).toBe(s);
+  });
+
+  it('separates seed and sent messages and changes dividers at local midnight', () => {
+    const ch = dir.byId.random!;
+    const now = new Date(2026, 11, 10, 9);
+    const first = newMessage('me', 'before', new Date(2026, 11, 9, 23, 59));
+    const second = newMessage('me', 'after', new Date(2026, 11, 10, 0, 1));
+    const third = newMessage('fox', 'hi', now);
+    expect(channelEntries(ch, [first, second, third], now)).toEqual([
+      ...ch.msgs,
+      { id: 'random:d:20261209', div: 'Yesterday' },
+      first,
+      { id: 'random:d:20261210', div: 'Today' },
+      second,
+      third,
+    ]);
+    expect(channelEntries(ch, [msg('legacy')], now).at(-2)).toEqual({
+      id: 'random:d:20261210',
+      div: 'Today',
+    });
+  });
+
+  it('supports a user channel whose name is an inherited object key', () => {
+    const d = buildDirectory(SEED_CHANNELS, [{ id: 'constructor', created: '1:00 PM' }]);
+    expect(d.byId.constructor).toMatchObject({ id: 'constructor' });
+    expect(appendSent({}, 'constructor', msg('a'))['constructor']).toEqual([msg('a')]);
+    expect(bumpUnread({}, 'constructor')['constructor']).toBe(1);
   });
 
   it('finds the last message after the seed', () => {
@@ -213,6 +253,9 @@ describe('unread', () => {
       ['Bear', 'Want to build a block tower later? 🧱', '9:12 AM', false],
       ['Bunny', 'I saved you a carrot 🥕', '10:20 AM', true],
       ['Owl', 'You: Night night', '9:00 AM', false],
+      ['Fox', '', '', false],
+      ['Froggy', '', '', false],
+      ['Panda', '', '', false],
     ]);
   });
 });

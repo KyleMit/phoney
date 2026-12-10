@@ -28,6 +28,8 @@ export interface Message {
   text: string;
   /** Already formatted ("9:30 AM"). */
   time: string;
+  /** Epoch milliseconds, absent in the seed and older saved messages. */
+  at?: number;
   card?: LinkCard;
   reacts?: Reactions;
 }
@@ -43,8 +45,10 @@ export type Entry = Message | Divider;
 export interface Channel {
   /** Also the #name for channels. */
   id: string;
-  /** Member count (channels; a DM counts as 2). */
-  members?: number;
+  /** Emoji and offline tile color. */
+  e: string;
+  bg: string;
+  memberIds: readonly MemberId[];
   /** Shows "Only some people can post." instead of the composer. */
   readOnly?: boolean;
   /** Unread count the phone starts with. */
@@ -59,6 +63,8 @@ export interface AddedChannel {
   id: string;
   /** When it was created ("1:51 PM"), for its first message. */
   created: string;
+  e?: string;
+  bg?: string;
 }
 
 /** Messages sent in each channel (the user's and the replies they got), by channel id. */
@@ -86,4 +92,11 @@ export type SheetId =
 export interface CrewIntent {
   /** A channel id: opens that channel. */
   chan?: string;
+  msg?: string;
+}
+
+export interface MessageAnchor {
+  chan: string;
+  msg: string;
+  seq: number;
 }

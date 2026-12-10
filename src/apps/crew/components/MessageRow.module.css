@@ -27,6 +27,8 @@
 }
 
 .msg {
+  position: relative;
+  isolation: isolate;
   display: flex;
   gap: 12px;
   padding: 10px 16px 4px;
@@ -183,5 +185,31 @@
   }
   100% {
     transform: scale(1);
+  }
+}
+
+.flash {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+  animation: flash 2600ms ease-out both;
+}
+
+@keyframes flash {
+  from {
+    background: #fde68a;
+  }
+  20% {
+    background: #fff0bf;
+  }
+  to {
+    background: transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flash {
+    animation-duration: 150ms;
   }
 }

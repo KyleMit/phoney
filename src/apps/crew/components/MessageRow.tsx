@@ -14,6 +14,7 @@ interface Props {
   picking: boolean;
   /** Arrived while the channel was open: pops in. */
   fresh: boolean;
+  flash?: number;
   onReact(mid: string, e: string): void;
   onPick(mid: string): void;
   onCard(card: LinkCard): void;
@@ -26,7 +27,14 @@ export const MessageRow = memo(function MessageRow(p: Props) {
   const chips = reactionChips(m.reacts, p.mine);
   const card = m.card;
   return (
-    <div className={p.fresh ? `${styles.msg} ${styles.fresh}` : styles.msg} data-testid="crew-msg">
+    <div
+      className={p.fresh ? `${styles.msg} ${styles.fresh}` : styles.msg}
+      data-testid="crew-msg"
+      data-message-id={m.id}
+    >
+      {p.flash !== undefined && (
+        <div key={p.flash} className={styles.flash} data-testid="crew-message-flash" />
+      )}
       <div className={styles.av} style={{ background: w.bg }}>
         {w.e}
       </div>

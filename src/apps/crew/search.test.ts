@@ -19,7 +19,7 @@ describe('searchResults', () => {
 
   it('finds channels by name, then messages by text', () => {
     const r = searchResults('Snack', dir, {});
-    expect(r[0]).toMatchObject({ chan: 'snacks', title: '#snacks', sub: '24 members', e: '#' });
+    expect(r[0]).toMatchObject({ chan: 'snacks', title: '#snacks', sub: '4 members', e: '#' });
     expect(r[1]).toMatchObject({
       chan: 'snacks',
       title: 'Panda in #snacks',

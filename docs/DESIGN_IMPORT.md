@@ -311,7 +311,8 @@ Mapping prototype idioms to code:
   against "Bear", so DM names never matched. Search lists at most 50 matching
   messages.
 - **A reply that lands while you're elsewhere marks its channel unread**, and
-  tapping its notification opens the channel (`intent: { chan }`).
+  tapping its notification opens Crew Home behind the channel and highlights
+  the reply (`intent: { chan, msg }`).
 - **More → Notifications Off stops Crew's notifications** (it did nothing in
   the prototype). It resets on reload.
 - **The reaction sound only plays while that channel is open.**
@@ -323,13 +324,13 @@ Mapping prototype idioms to code:
   channels.
 - **An attachment sends right away and keeps your typed draft.**
 - **Saved:** sent messages (100 per channel), reactions, created channels,
-  starred, muted and collapsed sections. Unread counts, status emoji, drafts
+  starred, muted, collapsed sections and unread counts. Status emoji, drafts
   and search stay in memory.
 - **The collapse arrow is `expand_more` turned over**; the npm icon set has no
   `expand_less`.
-- **Kept as designed:** a new send cancels the previous message's pending
-  reaction and reply, quick-card counts are fixed text, and day dividers are
-  fixed.
+- **Replies run independently in each conversation.** A new send replaces
+  the pending reaction and reply for that conversation. Sent messages have
+  local-day dividers, and old messages keep their first observed date.
 
 ### Hubbub
 

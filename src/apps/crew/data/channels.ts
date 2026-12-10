@@ -1,4 +1,32 @@
-import type { Channel } from '../types';
+import type { Channel, MemberId } from '../types';
+import { MEMBERS } from './members';
+
+export const DEFAULT_CHANNEL_LOOK = { e: '✨', bg: '#f4f4f4' };
+
+const CHANNEL_LOOKS = {
+  general: { e: '👋', bg: '#fff1c2' },
+  random: { e: '🎲', bg: '#e9e3ff' },
+  announcements: { e: '📣', bg: '#ffe3d3' },
+  'art-club': { e: '🎨', bg: '#ffe0f0' },
+  'outside-time': { e: '🌳', bg: '#dcf5d4' },
+  snacks: { e: '🍎', bg: '#ffe9c7' },
+  'show-and-tell': { e: '🔭', bg: '#dfe9ff' },
+};
+
+const CHANNEL_MEMBERS: Record<keyof typeof CHANNEL_LOOKS, readonly MemberId[]> = {
+  general: ['bear', 'bunny', 'fox', 'panda', 'owl', 'frog', 'me'],
+  random: ['frog', 'owl', 'fox', 'bunny', 'me'],
+  announcements: ['owl', 'bear', 'bunny', 'fox', 'frog', 'panda', 'me'],
+  'art-club': ['bunny', 'fox', 'me'],
+  'outside-time': ['bear', 'fox', 'frog', 'me'],
+  snacks: ['panda', 'bear', 'bunny', 'me'],
+  'show-and-tell': ['owl', 'frog', 'panda', 'me'],
+};
+
+function newDm(dm: Exclude<MemberId, 'me'>): Channel {
+  const { e, bg } = MEMBERS[dm];
+  return { id: `dm-${dm}`, dm, e, bg, memberIds: [dm, 'me'], msgs: [] };
+}
 
 /**
  * The channels and DMs every phone starts with (prototype `CH0`), in sidebar
@@ -8,7 +36,8 @@ import type { Channel } from '../types';
 export const SEED_CHANNELS: readonly Channel[] = [
   {
     id: 'general',
-    members: 24,
+    ...CHANNEL_LOOKS.general,
+    memberIds: CHANNEL_MEMBERS.general,
     msgs: [
       { id: 'general:0', div: 'Today' },
       { id: 'general:1', who: 'bunny', text: 'Good morning everyone! ☀️', time: '8:02 AM' },
@@ -24,7 +53,8 @@ export const SEED_CHANNELS: readonly Channel[] = [
   },
   {
     id: 'random',
-    members: 22,
+    ...CHANNEL_LOOKS.random,
+    memberIds: CHANNEL_MEMBERS.random,
     msgs: [
       { id: 'random:0', div: 'Yesterday' },
       {
@@ -38,7 +68,8 @@ export const SEED_CHANNELS: readonly Channel[] = [
   },
   {
     id: 'announcements',
-    members: 128,
+    ...CHANNEL_LOOKS.announcements,
+    memberIds: CHANNEL_MEMBERS.announcements,
     readOnly: true,
     msgs: [
       { id: 'announcements:0', div: 'Monday' },
@@ -67,7 +98,8 @@ export const SEED_CHANNELS: readonly Channel[] = [
   },
   {
     id: 'art-club',
-    members: 15,
+    ...CHANNEL_LOOKS['art-club'],
+    memberIds: CHANNEL_MEMBERS['art-club'],
     unread: 2,
     msgs: [
       { id: 'art-club:0', div: 'Today' },
@@ -89,7 +121,8 @@ export const SEED_CHANNELS: readonly Channel[] = [
   },
   {
     id: 'outside-time',
-    members: 19,
+    ...CHANNEL_LOOKS['outside-time'],
+    memberIds: CHANNEL_MEMBERS['outside-time'],
     msgs: [
       { id: 'outside-time:0', div: 'Today' },
       { id: 'outside-time:1', who: 'bear', text: 'Puddle jumping at 10? ☔', time: '7:55 AM' },
@@ -104,7 +137,8 @@ export const SEED_CHANNELS: readonly Channel[] = [
   },
   {
     id: 'snacks',
-    members: 24,
+    ...CHANNEL_LOOKS.snacks,
+    memberIds: CHANNEL_MEMBERS.snacks,
     unread: 1,
     msgs: [
       { id: 'snacks:0', div: 'Today' },
@@ -119,7 +153,8 @@ export const SEED_CHANNELS: readonly Channel[] = [
   },
   {
     id: 'show-and-tell',
-    members: 17,
+    ...CHANNEL_LOOKS['show-and-tell'],
+    memberIds: CHANNEL_MEMBERS['show-and-tell'],
     msgs: [
       { id: 'show-and-tell:0', div: 'Friday' },
       { id: 'show-and-tell:1', who: 'owl', text: 'I brought my telescope 🔭', time: '2:10 PM' },
@@ -127,8 +162,7 @@ export const SEED_CHANNELS: readonly Channel[] = [
     ],
   },
   {
-    id: 'dm-bear',
-    dm: 'bear',
+    ...newDm('bear'),
     msgs: [
       { id: 'dm-bear:0', div: 'Today' },
       {
@@ -140,8 +174,7 @@ export const SEED_CHANNELS: readonly Channel[] = [
     ],
   },
   {
-    id: 'dm-bunny',
-    dm: 'bunny',
+    ...newDm('bunny'),
     unread: 1,
     msgs: [
       { id: 'dm-bunny:0', div: 'Today' },
@@ -149,13 +182,15 @@ export const SEED_CHANNELS: readonly Channel[] = [
     ],
   },
   {
-    id: 'dm-owl',
-    dm: 'owl',
+    ...newDm('owl'),
     msgs: [
       { id: 'dm-owl:0', div: 'Yesterday' },
       { id: 'dm-owl:1', who: 'owl', text: 'Hoo hoo! Good night 🌙', time: '7:30 PM' },
     ],
   },
+  newDm('fox'),
+  newDm('frog'),
+  newDm('panda'),
 ];
 
 /** Starred until the user changes it (prototype `STARRED`). */

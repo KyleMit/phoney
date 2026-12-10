@@ -3,6 +3,7 @@ import { memo } from 'react';
 import type { AppProps } from '@/shell/phone/types';
 import { Icon } from '@/shell/Icon';
 import type { CrewIntent, Tab } from './types';
+import { sentMessages } from './model';
 import { useCrew } from './useCrew';
 import { HomeHeader, HomeTab } from './components/HomeTab';
 import { ActivityTab, DmsTab, MoreTab } from './components/ListTabs';
@@ -31,10 +32,11 @@ function Crew({ phone, sb, intent }: AppProps<CrewIntent>) {
         <ChannelView
           key={channel.id}
           channel={channel}
-          sent={crew.sent[channel.id]}
+          sent={sentMessages(crew.sent, channel.id)}
           mine={crew.mine}
           picking={crew.picking}
           autoFocus={crew.autoFocus}
+          highlight={crew.highlight}
           sb={sb}
           actions={a}
         />

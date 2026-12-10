@@ -2,7 +2,7 @@ import { memo, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'r
 import { Icon } from '@/shell/Icon';
 import { useTimeouts } from '@/lib/timers';
 import { channelEntries, channelMeta, channelName, dmMember, isDivider } from '../model';
-import type { Channel, Message, MineMap } from '../types';
+import type { Channel, Message, MessageAnchor, MineMap } from '../types';
 import type { CrewActions } from '../useCrew';
 import { Composer } from './Composer';
 import { DayDivider, MessageRow } from './MessageRow';
@@ -15,6 +15,7 @@ interface Props {
   /** Message whose reaction picker is open. */
   picking: string | null;
   autoFocus: boolean;
+  highlight: MessageAnchor | null;
   sb: number;
   actions: CrewActions;
 }
@@ -22,11 +23,16 @@ interface Props {
 /** A channel or DM: header, messages, and the composer (or the read-only bar). Keyed by channel. */
 export const ChannelView = memo(function ChannelView(p: Props) {
   const { channel: ch, sent, mine, picking, actions: a } = p;
+  const highlight = p.highlight?.chan === ch.id ? p.highlight : null;
   const entries = useMemo(() => channelEntries(ch, sent), [ch, sent]);
   // Messages that arrive while the channel is open pop in.
   const [seen] = useState(() => new Set(entries.map((e) => e.id)));
   const lastId = entries.at(-1)?.id;
+  const [resumedAt, setResumedAt] = useState<number>();
+  const anchored = highlight !== null && resumedAt !== highlight.seq;
   const scrollRef = useRef<HTMLDivElement>(null);
+  const focusFrame = useRef<number | undefined>(undefined);
+  const focusTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const timers = useTimeouts();
   const member = dmMember(ch);
 
@@ -34,17 +40,50 @@ export const ChannelView = memo(function ChannelView(p: Props) {
     const el = scrollRef.current;
     if (el) el.scrollTop = el.scrollHeight;
   }, []);
-  // Once more after things settle (fonts, the keyboard resizing the layer).
-  const pinSoon = useCallback(() => {
-    requestAnimationFrame(pin);
-    timers.set(pin, 250);
-  }, [pin, timers]);
+  const cancelFocusPin = useCallback(() => {
+    if (focusFrame.current !== undefined) cancelAnimationFrame(focusFrame.current);
+    timers.clear(focusTimer.current);
+  }, [timers]);
 
-  // Opening the channel and each new message scroll to the newest.
+  // Resuming the composer restores auto-scroll after reading a linked message.
+  const pinSoon = useCallback(() => {
+    if (highlight) setResumedAt(highlight.seq);
+    cancelFocusPin();
+    focusFrame.current = requestAnimationFrame(pin);
+    focusTimer.current = timers.set(pin, 250);
+  }, [cancelFocusPin, highlight, pin, timers]);
+
+  // A jump owns this visit's initial scroll, including after the keyboard collapses.
   useLayoutEffect(() => {
+    if (!highlight) return;
+    cancelFocusPin();
+    const center = () => {
+      const scroller = scrollRef.current;
+      const target =
+        scroller &&
+        Array.from(scroller.children).find(
+          (child): child is HTMLElement =>
+            child instanceof HTMLElement && child.dataset.messageId === highlight.msg,
+        );
+      if (!scroller || !target) {
+        pin();
+        return;
+      }
+      scroller.scrollTop = target.offsetTop - (scroller.clientHeight - target.offsetHeight) / 2;
+    };
+    center();
+    const frame = requestAnimationFrame(center);
+    return () => cancelAnimationFrame(frame);
+  }, [cancelFocusPin, highlight, pin]);
+
+  useLayoutEffect(() => {
+    if (anchored) return;
     pin();
-    timers.set(pin, 250);
-  }, [lastId, pin, timers]);
+    const timer = timers.set(pin, 250);
+    return () => timers.clear(timer);
+  }, [anchored, lastId, pin, timers]);
+
+  useLayoutEffect(() => cancelFocusPin, [cancelFocusPin]);
 
   const send = useCallback((text: string) => a.send(ch.id, text), [a, ch.id]);
   const attach = useCallback(() => a.openSheet('attach'), [a]);
@@ -89,6 +128,7 @@ export const ChannelView = memo(function ChannelView(p: Props) {
               mine={mine[e.id]}
               picking={picking === e.id}
               fresh={!seen.has(e.id)}
+              flash={highlight?.msg === e.id ? highlight.seq : undefined}
               onReact={a.react}
               onPick={a.togglePicker}
               onCard={a.openCard}
