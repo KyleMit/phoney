@@ -53,6 +53,24 @@ describe('navReducer', () => {
     expect(frontApp(s)).toBeNull();
   });
 
+  it('keeps icon origins per app and clears a previous origin on an ordinary open', () => {
+    const origin = { left: 15, top: 330, width: 58, height: 58 };
+    const s = run({ type: 'open', id: 'clock', seq: 1, origin }, open('phone'));
+    expect(s.origins.clock).toEqual(origin);
+    expect(s.appMotion).toBeNull();
+    expect(navReducer(s, open('clock')).origins.clock).toBeUndefined();
+    expect(navReducer(s, { type: 'dismissEnd', id: 'clock' }).origins.clock).toBeUndefined();
+  });
+
+  it('finishes only the matching motion and clears it when Recents takes over', () => {
+    const origin = { left: 15, top: 330, width: 58, height: 58 };
+    const s = run({ type: 'open', id: 'clock', seq: 2, origin });
+    expect(s.appMotion).toEqual({ kind: 'opening', id: 'clock', seq: 2, rect: origin });
+    expect(navReducer(s, { type: 'appMotionEnd', seq: 1 })).toBe(s);
+    expect(navReducer(s, { type: 'appMotionEnd', seq: 2 }).appMotion).toBeNull();
+    expect(navReducer(s, { type: 'overlay', overlay: 'recents' }).appMotion).toBeNull();
+  });
+
   it('recents focus is clamped to the running list', () => {
     let s = run(open('clock'), open('phone'), { type: 'overlay', overlay: 'recents' });
     s = navReducer(s, { type: 'recentsStep', delta: 5 });

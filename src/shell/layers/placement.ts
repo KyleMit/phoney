@@ -10,6 +10,30 @@ export interface RecentDrag {
   dy: number;
 }
 
+export interface PhoneRect {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
+/** A visible source rectangle in the phone's unscaled coordinate system. */
+export function phoneRect(element: Element, phone: HTMLElement, scale: number): PhoneRect {
+  const rect = element.getBoundingClientRect();
+  const screen = phone.getBoundingClientRect();
+  return {
+    left: (rect.left - screen.left) / scale,
+    top: (rect.top - screen.top) / scale,
+    width: rect.width / scale,
+    height: rect.height / scale,
+  };
+}
+
+/** Insets for a rectangle on a full-width layer that starts at the top of the phone. */
+export function clipToRect({ left, top, width, height }: PhoneRect, radius: number): string {
+  return `inset(${top}px calc(100% - ${left + width}px) calc(100% - ${top + height}px) ${left}px round ${radius}px)`;
+}
+
 export interface LayerPlacement {
   zIndex: number;
   opacity: number;
@@ -61,6 +85,9 @@ export function layerPlacement(
       shadow: true,
       tracking: Boolean(drag),
     };
+  }
+  if (nav.appMotion?.kind === 'closing' && nav.appMotion.id === id) {
+    return { ...base, zIndex: 30, opacity: 1, visible: true, transform: 'none' };
   }
   if (nav.view === 'app' && nav.active === id) {
     return {

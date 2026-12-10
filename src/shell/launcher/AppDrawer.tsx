@@ -26,7 +26,7 @@ interface Props {
   /** Bottom inset in px (nav bar + keyboard when the drawer is searching). */
   bottom: number;
   keyboardOpen: boolean;
-  onOpen(id: AppId): void;
+  onOpen(id: AppId, icon?: HTMLElement): void;
   /** Swipe down from the top of the list closes the drawer. */
   startSwipe(): SheetSwipe | undefined;
 }
@@ -50,6 +50,10 @@ export const AppDrawer = memo(function AppDrawer({
   const gridRef = useRef<HTMLDivElement>(null);
   const itemsRef = useRef<HTMLDivElement>(null);
   const ownsKeyboard = useRef(false);
+  const openApp = (id: AppId) => {
+    const icon = itemsRef.current?.querySelector<HTMLElement>(`[data-app="${id}"] [data-app-icon]`);
+    onOpen(id, icon ?? undefined);
+  };
   const updateGridPan = (grid: HTMLDivElement) => {
     setGridPan(
       grid.scrollHeight <= grid.clientHeight ? 'none' : grid.scrollTop <= 0 ? 'top' : 'scroll',
@@ -87,7 +91,7 @@ export const AppDrawer = memo(function AppDrawer({
       onChange: setFilter,
       onSubmit(value) {
         const first = matchingApps(value)[0];
-        if (first) onOpen(first);
+        if (first) openApp(first);
       },
       onClose() {
         ownsKeyboard.current = false;
@@ -167,8 +171,10 @@ export const AppDrawer = memo(function AppDrawer({
         >
           {apps.length === 0 && <div className={styles.empty}>No apps</div>}
           {apps.map((id) => (
-            <div key={id} className={styles.app} onClick={() => onOpen(id)} data-app={id}>
-              <AppIcon app={id} size={58} />
+            <div key={id} className={styles.app} onClick={() => openApp(id)} data-app={id}>
+              <div data-app-icon>
+                <AppIcon app={id} size={58} />
+              </div>
               <div className={styles.label}>{APPS[id].name}</div>
             </div>
           ))}
