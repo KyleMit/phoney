@@ -5,7 +5,7 @@ import { failOnPageErrors, openApp, pressNav } from './helpers';
 
 test('home screen, an app, recents and back', async ({ page }) => {
   const noErrors = failOnPageErrors(page);
-  await page.goto('/');
+  await page.goto('/?lock=0');
   await expect(page.getByTestId('launcher')).toBeVisible();
   await expect(page.getByTestId('nav')).toBeVisible();
 
@@ -42,7 +42,7 @@ const APPS = [
 
 test('every app opens and goes home cleanly', async ({ page }) => {
   const noErrors = failOnPageErrors(page);
-  await page.goto('/');
+  await page.goto('/?lock=0');
   // Ten apps also passes the 7-app limit, so the oldest ones are closed on the way.
   for (const name of APPS) {
     await openApp(page, name);
@@ -67,7 +67,7 @@ test('every app opens and goes home cleanly', async ({ page }) => {
 
 test('search opens the pretend keyboard', async ({ page }) => {
   const noErrors = failOnPageErrors(page);
-  await page.goto('/');
+  await page.goto('/?lock=0');
   await page.getByText('Search', { exact: true }).click();
   await expect(page.getByTestId('search')).toBeVisible();
   await expect(page.getByTestId('keyboard')).toHaveAttribute('aria-hidden', 'false');
@@ -77,7 +77,7 @@ test('search opens the pretend keyboard', async ({ page }) => {
 });
 
 test('the page cannot be zoomed or text-selected', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/?lock=0');
   const viewport = await page.locator('meta[name=viewport]').getAttribute('content');
   expect(viewport).toContain('user-scalable=no');
   const userSelect = await page.evaluate(() => getComputedStyle(document.body).userSelect);
@@ -98,7 +98,7 @@ test('an installed Android app recovers a short fullscreen viewport on tap', asy
       get: () => innerHeight + Number(document.documentElement.dataset.testViewportGap ?? 0),
     });
   });
-  await page.goto('/');
+  await page.goto('/?lock=0');
   await expect(page.getByTestId('status-bar')).toBeVisible();
 
   await openApp(page, 'Calculator');

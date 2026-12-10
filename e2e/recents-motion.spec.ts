@@ -4,7 +4,7 @@ import { openApp, pressNav } from './helpers';
 test('a recent app and its label track the drag, spring back, and dismiss on a long pull', async ({
   page,
 }) => {
-  await page.goto('/?sounds=0');
+  await page.goto('/?lock=0&sounds=0');
   await openApp(page, 'Calculator');
   await pressNav(page, 'Recents');
 

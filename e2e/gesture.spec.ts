@@ -2,7 +2,7 @@
 import { expect, test } from '@playwright/test';
 
 test('a second touch cancels the launcher gesture', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/?lock=0');
   const launcher = page.getByTestId('launcher');
   await expect(launcher).toHaveAttribute('aria-hidden', 'false');
 
@@ -28,7 +28,7 @@ test('a second touch cancels the launcher gesture', async ({ page }) => {
 });
 
 test('a swipe on an app tile opens the drawer and a tap opens the app', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/?lock=0');
   const tile = page.getByTestId('launcher').locator('[data-app="calculator"]');
   await expect(tile).toBeVisible();
   const box = await tile.boundingBox();

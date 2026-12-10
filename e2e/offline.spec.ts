@@ -11,7 +11,7 @@ test('works offline after the first visit, including lazy-loaded apps', async ({
   page,
   context,
 }) => {
-  await page.goto('/');
+  await page.goto('/?lock=0');
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
 
   await context.setOffline(true);
@@ -25,7 +25,7 @@ test('works offline after the first visit, including lazy-loaded apps', async ({
 });
 
 test('every precached URL is served from the cache when offline', async ({ page, context }) => {
-  await page.goto('/');
+  await page.goto('/?lock=0');
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
   await context.setOffline(true);
   await page.reload();

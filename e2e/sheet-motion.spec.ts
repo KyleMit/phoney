@@ -4,7 +4,7 @@ import { expect, test, type Page } from '@playwright/test';
 test('the drawer follows the first vertical direction and settles after reversing', async ({
   page,
 }) => {
-  await page.goto('/');
+  await page.goto('/?lock=0');
   const launcher = page.getByTestId('launcher');
   const drawer = page.getByTestId('drawer');
   const calculator = launcher.locator('[data-app="calculator"]');
@@ -35,7 +35,7 @@ test('the drawer follows the first vertical direction and settles after reversin
 test('the status pull moves the shade and scrim together before settling open', async ({
   page,
 }) => {
-  await page.goto('/');
+  await page.goto('/?lock=0');
   const status = await page.getByTestId('status-bar').boundingBox();
   const shade = page.getByTestId('shade');
   const shadeBox = await shade.boundingBox();
@@ -83,7 +83,7 @@ test('an overflowing drawer scrolls and allows a close gesture only from the top
   browserName,
 }) => {
   await page.setViewportSize({ width: 390, height: 630 });
-  await page.goto('/');
+  await page.goto('/?lock=0');
   await page.getByTestId('launcher').locator('[data-app="drawer"]').tap();
   const drawer = page.getByTestId('drawer');
   const search = drawer.getByRole('button', { name: 'Search apps' });

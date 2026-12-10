@@ -31,7 +31,7 @@ test('holding empty wallpaper opens a live picker and saves the choice', async (
   page,
 }) => {
   await page.clock.install();
-  await page.goto('/?sounds=0');
+  await page.goto('/?lock=0&sounds=0');
   if (browserName === 'chromium') {
     const input = await page.context().newCDPSession(page);
     try {
@@ -78,7 +78,7 @@ test('a second pointer cancels a pending hold and leaves an opened picker in pla
   page,
 }) => {
   await page.clock.install();
-  await page.goto('/?sounds=0');
+  await page.goto('/?lock=0&sounds=0');
   const { x, y } = await emptyWallpaperPoint(page);
   await page.mouse.move(x, y);
   const secondTouch = { pointerId: 9, pointerType: 'touch', isPrimary: false };
@@ -102,7 +102,7 @@ test('a second pointer cancels a pending hold and leaves an opened picker in pla
 
 test('the picker closes outside, on a downward swipe, and using Home or Back', async ({ page }) => {
   await page.clock.install();
-  await page.goto('/?sounds=0');
+  await page.goto('/?lock=0&sounds=0');
 
   await openPicker(page);
   await page.getByTestId('wallpaper-backdrop').click({ position: { x: 12, y: 90 } });
@@ -128,7 +128,7 @@ test('the picker closes outside, on a downward swipe, and using Home or Back', a
 
 test('an explicit URL wallpaper wins and invalid saved values fall back', async ({ page }) => {
   await page.clock.install();
-  await page.goto('/?wallpaper=Night&sounds=0');
+  await page.goto('/?lock=0&wallpaper=Night&sounds=0');
   await openPicker(page);
   await expect(picker(page).getByRole('button', { name: 'Night' })).toHaveAttribute(
     'aria-pressed',
@@ -139,15 +139,15 @@ test('an explicit URL wallpaper wins and invalid saved values fall back', async 
   await expect
     .poll(() => page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? 'null'), storageKey))
     .toEqual({ v: 1, d: 'Forest' });
-  await page.goto('/?wallpaper=Geometric&sounds=0');
+  await page.goto('/?lock=0&wallpaper=Geometric&sounds=0');
   await expect(phone(page)).toHaveCSS('background-color', 'rgb(55, 71, 79)');
 
-  await page.goto('/?wallpaper=constructor&sounds=0');
+  await page.goto('/?lock=0&wallpaper=constructor&sounds=0');
   await expect(phone(page)).toHaveCSS('background-color', 'rgb(46, 61, 53)');
   await page.evaluate(
     (key) => localStorage.setItem(key, JSON.stringify({ v: 1, d: '__proto__' })),
     storageKey,
   );
-  await page.goto('/?sounds=0');
+  await page.goto('/?lock=0&sounds=0');
   await expect(phone(page)).toHaveCSS('background-color', 'rgb(55, 71, 79)');
 });

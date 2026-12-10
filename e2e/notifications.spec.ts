@@ -48,7 +48,7 @@ test('all eight shade notifications are reachable and a sideways swipe removes o
   page,
 }) => {
   await page.clock.install();
-  await page.goto('/?sounds=0');
+  await page.goto('/?lock=0&sounds=0');
   for (let count = 0; count < 8; count++) {
     await openApp(page, 'Clock');
     if (count === 0) {
@@ -122,7 +122,7 @@ test('a swipe up from the empty notification list closes the shade', async ({
   browserName,
   page,
 }) => {
-  await page.goto('/?sounds=0');
+  await page.goto('/?lock=0&sounds=0');
   const shade = await openShade(page);
   const list = shade.getByRole('region', { name: 'Notifications' });
   await expect(list.getByText('No notifications')).toBeVisible();

@@ -51,6 +51,10 @@
   box-shadow: var(--frame-shadow);
 }
 
+.underLock {
+  display: contents;
+}
+
 .kbDock {
   position: absolute;
   left: 0;

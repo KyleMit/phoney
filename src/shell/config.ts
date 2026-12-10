@@ -6,6 +6,8 @@ export interface ShellConfig {
   statusBar: boolean;
   /** Master switch for all sound and vibration (the shade's Sound tile also mutes). */
   sounds: boolean;
+  /** Show the lock screen on launch and after a long period in the background. */
+  lock: boolean;
   /** A valid URL override, when supplied. */
   wallpaper?: WallpaperName;
 }
@@ -13,6 +15,7 @@ export interface ShellConfig {
 export const DEFAULT_CONFIG: ShellConfig = {
   statusBar: true,
   sounds: true,
+  lock: true,
 };
 
 const off = (v: string | null) => v === '0' || v === 'false' || v === 'off';
@@ -23,6 +26,7 @@ export function parseShellConfig(search: string): ShellConfig {
   return {
     statusBar: !off(q.get('statusBar')),
     sounds: !off(q.get('sounds')),
+    lock: !off(q.get('lock')),
     ...(isWallpaperName(wp) && { wallpaper: wp }),
   };
 }

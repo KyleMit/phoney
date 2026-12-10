@@ -33,7 +33,7 @@ async function dragTo(page: Page, position: { x: number; y: number }) {
 
 test.beforeEach(async ({ page }) => {
   await page.clock.install();
-  await page.goto('/?sounds=0');
+  await page.goto('/?lock=0&sounds=0');
 });
 
 test('the app grid previews a long-press reorder and saves it after release', async ({ page }) => {

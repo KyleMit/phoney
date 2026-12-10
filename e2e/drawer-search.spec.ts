@@ -9,7 +9,7 @@ async function openDrawer(page: Page) {
 }
 
 test('app search filters the drawer and Enter opens the first match', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/?lock=0');
   const drawer = await openDrawer(page);
   await drawer.getByRole('button', { name: 'Search apps' }).tap();
 
@@ -39,7 +39,7 @@ test('app search filters the drawer and Enter opens the first match', async ({ p
 });
 
 test('drawer search clears, handles no results, and resets after closing', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/?lock=0');
   const drawer = await openDrawer(page);
   await drawer.getByRole('button', { name: 'Search apps' }).tap();
 
@@ -69,7 +69,7 @@ test('drawer search clears, handles no results, and resets after closing', async
 });
 
 test('swiping the drawer closed also closes its keyboard', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/?lock=0');
   const drawer = await openDrawer(page);
   const search = drawer.getByRole('button', { name: 'Search apps' });
   await search.tap();
