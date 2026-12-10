@@ -97,3 +97,17 @@ export const isThemeId = (x: unknown): x is ThemeId => typeof x === 'string' && 
 
 /** Quick-reaction choices (the big emoji on the send button when the field is empty). */
 export const QUICKS: readonly string[] = ['👍', '💜', '❤️', '😂', '🐶', '🌈'];
+
+export const VANISH_THEME: ChatTheme = {
+  name: 'Vanish mode',
+  bg: '#111214',
+  head: '#17181c',
+  bar: '#17181c',
+  out: '#6f53ff',
+  outTop: '#8a5cff',
+  outBottom: '#5b4bff',
+  in: '#2a2c31',
+  accent: '#b9a4ff',
+  sub: '#b0b3b8',
+  field: '#24262b',
+};

@@ -12,6 +12,66 @@
   flex-direction: column;
 }
 
+.thread[data-vanish] {
+  color: var(--ch-ink);
+  background: var(--ch-bg);
+  animation: vanish-on 400ms var(--ease-phone) both;
+}
+
+@keyframes vanish-on {
+  from {
+    opacity: 0.55;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .thread[data-vanish] {
+    animation-duration: 150ms;
+  }
+}
+
+.vanishNotice {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  color: var(--ch-sub);
+  background: var(--ch-head);
+  font-size: 13px;
+}
+
+.vanishNotice strong {
+  display: block;
+  color: var(--ch-ink);
+  margin-bottom: 2px;
+}
+
+.vanishRing {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--ch-accent);
+  background: conic-gradient(var(--ch-accent) var(--vanish-progress), #e4e6eb 0);
+  pointer-events: none;
+}
+
+.vanishRing > * {
+  border-radius: 50%;
+  padding: 7px;
+  background: var(--ch-bg);
+}
+
 /* ---------- header ---------- */
 
 .head {
@@ -110,6 +170,22 @@
 
 .thread[data-theme-preview] .history {
   padding-bottom: min(224px, 35dvh);
+}
+
+.scroll[data-vanish-pull] .history {
+  padding-bottom: 0;
+}
+
+.vanishTrack {
+  height: 14px;
+  touch-action: none;
+}
+
+@supports (touch-action: pan-up) {
+  .scroll[data-vanish-pull] {
+    /* Scrolling up uses a downward finger motion. Leave the upward pull to the gesture. */
+    touch-action: pan-up;
+  }
 }
 
 .newMessage {

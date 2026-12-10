@@ -10,7 +10,6 @@ import { Icon } from '@/shell/Icon';
 import { useDrag } from '@/shell/gestures/useDrag';
 import { useTimeouts } from '@/lib/timers';
 import { PEOPLE, type ChatId } from '../data/people';
-import { useLightStatusBar } from '../hooks';
 import { fmtTime, type PhotoMsg } from '../model';
 import { Avatar } from './Avatar';
 import { containDialogFocus } from './dialogFocus';
@@ -61,7 +60,6 @@ function photoTime(at: number) {
 
 /** The full-screen copy opens from and returns to the same rendered thumbnail. */
 export function PhotoViewer({ ref, photo, source, chat, sb, onClose }: Props) {
-  useLightStatusBar();
   const root = useRef<HTMLElement>(null);
   const frame = useRef<HTMLDivElement>(null);
   const picture = useRef<HTMLButtonElement>(null);

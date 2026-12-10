@@ -56,6 +56,7 @@ export type MenuRow =
 export const MENU_ROWS: readonly MenuRow[] = [
   { kind: 'toggle', key: 'active', icon: 'circle', label: 'Active status' },
   { kind: 'toggle', key: 'notif', icon: 'notifications', label: 'Notification sounds' },
+  { kind: 'toggle', key: 'vanish', icon: 'timer', label: 'Vanish mode' },
   { kind: 'link', icon: 'chat', label: 'Message requests', toast: 'No new requests' },
   { kind: 'archive', icon: 'inventory_2', label: 'Archived chats' },
   {

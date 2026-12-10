@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react';
 import type { PhoneServices } from '@/shell/phone/types';
 import { usePersistentState } from '@/lib/usePersistentState';
 import { useTimeouts } from '@/lib/timers';
-import { lastIds } from './threads';
+import { lastIds, purgeSeenVanish } from './threads';
 import { menuStore, mutedStore, threadsStore, wavedStore } from './store';
 import {
   CAM_START,
@@ -53,6 +53,9 @@ export function useChatter(phone: PhoneServices) {
       setCam,
     }),
   );
+  useEffect(() => {
+    setThreads(purgeSeenVanish);
+  }, [setThreads]);
   useEffect(() => {
     window.addEventListener('pagehide', actions.flushDrafts);
     document.addEventListener('visibilitychange', actions.flushDrafts);

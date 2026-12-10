@@ -2,7 +2,7 @@
   flex: 1;
   min-height: 0;
   overflow: auto;
-  background: #ffffff;
+  background: var(--ch-info-bg, #ffffff);
   display: flex;
   flex-direction: column;
 }
@@ -21,7 +21,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #050505;
+  color: var(--ch-ink, #050505);
 }
 
 .profile {
@@ -40,7 +40,7 @@
 
 .profileStatus {
   font-size: 14px;
-  color: #65676b;
+  color: var(--ch-info-sub, #65676b);
 }
 
 .btns {
@@ -62,11 +62,11 @@
   width: 46px;
   height: 46px;
   border-radius: 23px;
-  background: #e4e6eb;
+  background: var(--ch-info-chip, #e4e6eb);
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #050505;
+  color: var(--ch-ink, #050505);
 }
 
 .btnIconOn {
@@ -76,7 +76,7 @@
 
 .btnLabel {
   font-size: 12.5px;
-  color: #050505;
+  color: var(--ch-ink, #050505);
 }
 
 .row {
@@ -87,7 +87,7 @@
 }
 
 .row:active {
-  background: #f2f3f5;
+  background: var(--ch-info-chip, #f2f3f5);
 }
 
 .rowIcon {
@@ -101,13 +101,13 @@
 
 .rowValue {
   font-size: 16px;
-  color: #65676b;
+  color: var(--ch-info-sub, #65676b);
 }
 
 .info button {
   border: 0;
   background: transparent;
-  color: #050505;
+  color: var(--ch-ink, #050505);
   font-family: inherit;
   cursor: pointer;
 }
@@ -135,7 +135,7 @@
   margin: -5px 18px 14px;
   text-align: center;
   font-size: 14px;
-  color: #65676b;
+  color: var(--ch-info-sub, #65676b);
 }
 
 .members {
@@ -144,7 +144,7 @@
 }
 
 .members h2 {
-  color: #65676b;
+  color: var(--ch-info-sub, #65676b);
   font-size: 14px;
   font-weight: 600;
   margin: 0 0 6px;
@@ -157,7 +157,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  color: #050505;
+  color: var(--ch-ink, #050505);
   font-size: 16px;
   text-align: left;
 }
@@ -168,7 +168,7 @@
 
 .member small {
   display: block;
-  color: #65676b;
+  color: var(--ch-info-sub, #65676b);
   font-size: 13px;
   margin-top: 3px;
 }

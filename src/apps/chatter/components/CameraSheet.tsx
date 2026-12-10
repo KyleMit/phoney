@@ -6,7 +6,6 @@ import type { CamState } from '../actions';
 import { useChatterActions } from '../context';
 import { SCENES } from '../data/media';
 import { PEOPLE, type ChatId } from '../data/people';
-import { useLightStatusBar } from '../hooks';
 import { containDialogFocus } from './dialogFocus';
 import styles from './CameraSheet.module.css';
 
@@ -30,7 +29,6 @@ const FLIP_MS = 400;
 
 /** The viewfinder is a pretend scene. Capture only prepares it for review. */
 export function CameraSheet({ ref, sb, chat, cam, onSend, onGallery, onClose }: Props) {
-  useLightStatusBar();
   const phone = usePhone();
   const act = useChatterActions();
   const timers = useTimeouts();

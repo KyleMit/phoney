@@ -16,6 +16,7 @@ import {
   timelineTime,
   type Receipt,
 } from '../timeline';
+import { threadHighlight } from '../threadSearch';
 import { Avatar } from './Avatar';
 import { VoiceNote } from './VoiceNote';
 import { PhotoThumbnail } from './PhotoThumbnail';
@@ -33,6 +34,8 @@ interface ListProps {
   bouncingId: number | undefined;
   flyingId?: number;
   typing: PersonId | undefined;
+  searchQuery?: string;
+  searchId?: number;
   voice: VoicePlayer;
   onTap(id: number): void;
   onReactOverlay(id: number, anchor: HTMLElement, mode: ReactionSurface): void;
@@ -84,6 +87,8 @@ export const MessageList = memo(function MessageList(p: ListProps) {
               readers={receipt === 'seen' ? readersFor(p.thread, p.chat, message.id) : undefined}
               bouncing={p.bouncingId === message.id}
               flying={p.flyingId === message.id}
+              searchQuery={p.searchQuery}
+              activeMatch={p.searchId === message.id}
               voice={p.voice}
               onTap={p.onTap}
               onReactOverlay={p.onReactOverlay}
@@ -113,6 +118,8 @@ interface RowProps {
   bouncing: boolean;
   flying: boolean;
   voice: VoicePlayer;
+  searchQuery?: string;
+  activeMatch?: boolean;
   onTap(id: number): void;
   onReactOverlay(id: number, anchor: HTMLElement, mode: ReactionSurface): void;
   onReply(id: number): void;
@@ -199,7 +206,12 @@ const MessageRow = memo(function MessageRow(p: RowProps) {
   } as CSSProperties;
 
   return (
-    <div className={cls.filter(Boolean).join(' ')} data-testid="msg" data-msg-id={m.id}>
+    <div
+      className={cls.filter(Boolean).join(' ')}
+      data-testid="msg"
+      data-msg-id={m.id}
+      data-search-selected={p.activeMatch || undefined}
+    >
       {p.time && (
         <div className={styles.bubbleTime} data-testid="bubble-time">
           {p.time}
@@ -252,7 +264,14 @@ const MessageRow = memo(function MessageRow(p: RowProps) {
                   .filter(Boolean)
                   .join(' ')}
               >
-                <Bubble m={m} me={me} voice={p.voice} fresh={p.fresh} onPhoto={p.onPhoto} />
+                <Bubble
+                  m={m}
+                  me={me}
+                  voice={p.voice}
+                  searchQuery={p.searchQuery}
+                  fresh={p.fresh}
+                  onPhoto={p.onPhoto}
+                />
               </div>
             </div>
             {reactions.length > 0 && (
@@ -317,14 +336,26 @@ interface BubbleProps {
   m: ChatMsg;
   me: boolean;
   voice: VoicePlayer;
+  searchQuery?: string;
   fresh?: boolean;
   onPhoto?(photo: PhotoMsg, source: HTMLElement): void;
 }
 
-const Bubble = memo(function Bubble({ m, me, voice, fresh, onPhoto }: BubbleProps) {
+const Bubble = memo(function Bubble({ m, me, voice, searchQuery, fresh, onPhoto }: BubbleProps) {
   const tone = me ? styles.out : styles.in;
   switch (m.type) {
-    case 'text':
+    case 'text': {
+      const text = searchQuery
+        ? threadHighlight(m.text, searchQuery).map((part, i) =>
+            part.match ? (
+              <mark key={i} className={styles.searchMark}>
+                {part.text}
+              </mark>
+            ) : (
+              part.text
+            ),
+          )
+        : m.text;
       if (m.storyReply) {
         return (
           <div className={`${styles.text} ${tone}`} data-bubble-gradient={me || undefined}>
@@ -335,19 +366,20 @@ const Bubble = memo(function Bubble({ m, me, voice, fresh, onPhoto }: BubbleProp
                 <strong>{m.storyReply.caption}</strong>
               </div>
             </div>
-            {m.text}
+            {text}
           </div>
         );
       }
       return isBig(m) ? (
         <div className={styles.big} style={{ '--emoji-scale': m.scale } as CSSProperties}>
-          {m.text}
+          {text}
         </div>
       ) : (
         <div className={`${styles.text} ${tone}`} data-bubble-gradient={me || undefined}>
-          {m.text}
+          {text}
         </div>
       );
+    }
     case 'dice':
       return (
         <div className={`${styles.text} ${tone}`} data-bubble-gradient={me || undefined}>

@@ -89,6 +89,10 @@ export interface Thread {
   pinned: boolean;
   archived: boolean;
   vanish: boolean;
+  /** Highest allocated id retained when vanishing messages are removed. */
+  lastId?: number;
+  /** Newest vanishing message from them viewed by me. */
+  vanishReadId?: number;
   deliveredId: number;
   seenId: number;
   seenBy?: Partial<Record<PersonId, number>>;

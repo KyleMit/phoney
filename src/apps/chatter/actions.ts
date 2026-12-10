@@ -143,9 +143,15 @@ export function createActions(
   const leaveAlerts = () => {
     if (tab === 'alerts') s.setAlertsRead(true);
   };
+  const leaveConversation = () => {
+    if (route.screen === 'thread') dispatch({ type: 'leave', chat: route.chat });
+  };
   const go = (r: Route) => {
     if (r.screen !== 'list') leaveAlerts();
     flushDrafts();
+    if (route.screen === 'thread' && (r.screen !== 'thread' || r.chat !== route.chat)) {
+      leaveConversation();
+    }
     route = r;
     s.setRoute(r);
   };
@@ -153,7 +159,15 @@ export function createActions(
     route.screen === 'thread' && route.chat === chat && phone.isActive('chatter');
   const dispatch = (a: ThreadAction) => s.setThreads((t) => threadsReducer(t, a));
   const addMsg = (chat: ChatId, msg: NewChatMsg, isViewing = viewing(chat), quoteLast = false) =>
-    dispatch({ type: 'add', chat, msg, at: new Date(), viewing: isViewing, quoteLast });
+    dispatch({
+      type: 'add',
+      chat,
+      msg,
+      at: new Date(),
+      viewing: isViewing,
+      quoteLast,
+      allowVanish: menu.vanish,
+    });
   const setTyping = (chat: ChatId, who: PersonId | null) =>
     s.setTyping((t) => {
       if ((t[chat] ?? null) === who) return t;
@@ -267,6 +281,15 @@ export function createActions(
       openThread(chat, { focusId });
     },
     toList,
+    leaveConversation,
+    readConversation() {
+      if (route.screen === 'thread' && viewing(route.chat)) {
+        dispatch({ type: 'read', chat: route.chat });
+      }
+    },
+    readVanish(chat: ChatId, id: number) {
+      dispatch({ type: 'readVanish', chat, id });
+    },
     goBack() {
       phone.sound('nav');
       toList();
@@ -415,6 +438,11 @@ export function createActions(
       if (!emojiOnly(quick)) return;
       phone.sound('pop');
       dispatch({ type: 'set', chat, patch: { quick } });
+    },
+    setVanish(chat: ChatId, vanish: boolean) {
+      if (!menu.vanish) return;
+      phone.sound('toggle');
+      dispatch({ type: 'set', chat, patch: { vanish } });
     },
     setMute(chat: ChatId, duration?: MuteUntil) {
       phone.sound('toggle');

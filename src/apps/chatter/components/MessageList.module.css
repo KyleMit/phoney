@@ -210,6 +210,16 @@
   color: var(--ch-in-text, #050505);
 }
 
+.searchMark {
+  border-radius: 3px;
+  background: #ffe391;
+  color: #050505;
+}
+
+[data-search-selected] .searchMark {
+  background: #ffc83d;
+}
+
 .text {
   padding: 9px 14px;
   --corner: 20px;

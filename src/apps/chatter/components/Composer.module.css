@@ -41,7 +41,7 @@
 .trayLabel {
   font-size: 12.5px;
   font-weight: 600;
-  color: #1c1e21;
+  color: var(--ch-ink, #1c1e21);
 }
 
 /* ---------- composer ---------- */
@@ -151,11 +151,11 @@
 }
 
 .draft {
-  color: #050505;
+  color: var(--ch-ink, #050505);
 }
 
 .placeholder {
-  color: #8a8d91;
+  color: var(--ch-placeholder, #8a8d91);
 }
 
 .caret {
