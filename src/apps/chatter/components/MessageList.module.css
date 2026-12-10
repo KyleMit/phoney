@@ -486,11 +486,12 @@
 .replay {
   display: block;
   border: 0;
-  padding: 3px 0 0;
+  padding: 3px 0 11px;
   background: none;
   color: var(--ch-sub);
   font: inherit;
   font-size: 12px;
+  line-height: 16px;
   text-align: inherit;
 }
 
@@ -499,7 +500,7 @@
 }
 
 .reacted .replay {
-  margin-top: 9px;
+  margin-top: 15px;
 }
 
 .replay span {

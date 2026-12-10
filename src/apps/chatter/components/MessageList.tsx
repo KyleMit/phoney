@@ -406,7 +406,7 @@ const Bubble = memo(function Bubble({ m, me, voice, searchQuery, fresh, onPhoto 
       );
     }
     case 'dice':
-      return <DiceBubble value={m.value} fresh={Boolean(fresh)} />;
+      return <DiceBubble value={m.value} fresh={Boolean(fresh)} me={me} />;
     case 'sticker':
       return <div className={styles.sticker}>{m.emoji}</div>;
     case 'gif':

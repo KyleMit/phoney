@@ -17,12 +17,19 @@ test('replay keeps one message and a settled die remains settled after reopening
 
   const replay = page.getByRole('button', { name: 'Sent with confetti · Replay' });
   const effect = page.getByTestId('effect');
+  const effectRow = rows.filter({ has: replay });
   const first = await effect.elementHandle();
-  await replay.tap();
+  await expect(replay).toBeVisible();
+  const replayBox = (await replay.boundingBox())!;
+  const bubble = (await effectRow.locator('[data-msg-anchor]').boundingBox())!;
+  expect(replayBox.height).toBeGreaterThanOrEqual(24);
+  expect(replayBox.y).toBeGreaterThanOrEqual(bubble.y + bubble.height - 0.5);
+  await replay.tap({ position: { x: replayBox.width / 2, y: replayBox.height - 4 } });
   await expect.poll(() => first!.evaluate((element) => element.isConnected)).toBe(false);
   await expect(effect.locator(':scope > *')).toHaveCount(80);
   await expect(replay).toHaveCount(1);
-  await expect(rows.filter({ has: replay })).toHaveCount(1);
+  await expect(effectRow).toHaveCount(1);
+  await expect(effectRow.getByTestId('bubble-time')).toHaveCount(0);
 
   await composer.getByRole('button', { name: 'Effects' }).tap();
   await tray.getByRole('button', { name: 'Roll dice' }).tap();

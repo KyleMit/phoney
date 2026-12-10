@@ -5,7 +5,7 @@ import { AppVisibleContext, PhoneContext } from '@/shell/phone/context';
 import { fakePhone, renderApp } from '@/test/renderApp';
 import Chatter from './index';
 import { seedThreads } from './data/chats';
-import { threadsStore } from './store';
+import { menuStore, mutedStore, threadsStore } from './store';
 
 type Phone = ReturnType<typeof fakePhone>['phone'];
 
@@ -531,6 +531,60 @@ describe('Chatter', () => {
       type: 'dice',
       value: 6,
     });
+  });
+
+  it.each([
+    { setting: 'enabled', notif: true, muted: false, receive: [['recv']] },
+    { setting: 'disabled', notif: false, muted: false, receive: [] },
+    { setting: 'muted', notif: true, muted: true, receive: [] },
+  ])('uses notification policy for incoming dice when $setting', ({ notif, muted, receive }) => {
+    vi.mocked(Math.random).mockReturnValue(0.5);
+    menuStore.set({ ...menuStore.get(), notif });
+    if (muted) mutedStore.set({ dad: 'forever' });
+    const { phone } = renderApp(Chatter);
+    openChat('dad');
+    click(screen.getByLabelText('Effects'));
+    click(screen.getByRole('button', { name: 'Roll dice' }));
+    phone.sound.mockClear();
+
+    tick(960);
+    expect(phone.sound.mock.calls).toEqual([['tap'], ['tap'], ['tap']]);
+    phone.sound.mockClear();
+    tick(2040);
+    expect(threadsStore.get().dad.msgs.at(-1)).toMatchObject({ type: 'dice', from: 'them' });
+    expect(screen.getByLabelText('Rolling dice')).toBeInTheDocument();
+    tick(960);
+    expect(screen.queryByLabelText('Rolling dice')).not.toBeInTheDocument();
+    expect(phone.sound.mock.calls).toEqual(receive);
+    expect(phone.notify).not.toHaveBeenCalled();
+  });
+
+  it('settles an interrupted die without restarting its bounce sounds on return', () => {
+    const { phone } = fakePhone();
+    const ui = (visible: boolean) => (
+      <PhoneContext.Provider value={phone}>
+        <AppVisibleContext.Provider value={visible}>
+          <Chatter phone={phone} sb={0} />
+        </AppVisibleContext.Provider>
+      </PhoneContext.Provider>
+    );
+    const { rerender } = render(ui(true));
+    openChat('dad');
+    click(screen.getByLabelText('Effects'));
+    click(screen.getByRole('button', { name: 'Roll dice' }));
+    expect(screen.getByLabelText('Rolling dice')).toBeInTheDocument();
+    phone.sound.mockClear();
+    tick(400);
+    expect(phone.sound.mock.calls).toEqual([['tap']]);
+
+    rerender(ui(false));
+    expect(screen.getByLabelText('Rolled a 6')).toBeInTheDocument();
+    tick(100);
+    rerender(ui(true));
+    expect(screen.getByLabelText('Rolled a 6')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Rolling dice')).not.toBeInTheDocument();
+    tick(960);
+    expect(phone.sound.mock.calls).toEqual([['tap']]);
   });
 
   it('re-folds the revealed tools on the next keystroke', () => {

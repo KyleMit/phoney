@@ -15,25 +15,26 @@ const pips: Record<DieValue, readonly number[]> = {
 
 const bounces = [340, 570, 780];
 
-export function DiceBubble({ value, fresh }: { value: DieValue; fresh: boolean }) {
+export function DiceBubble({ value, fresh, me }: { value: DieValue; fresh: boolean; me: boolean }) {
   const phone = usePhone();
   const visible = useAppVisible();
   const [motion] = useState(() => !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
-  const [finished, setFinished] = useState(!fresh || !motion);
+  const [finished, setFinished] = useState(!fresh || !motion || !visible);
   const [face, setFace] = useState(value);
+  if (!visible && !finished) setFinished(true);
   const rolling = fresh && !finished && motion;
 
   useEffect(() => {
-    if (!rolling || !visible) return;
+    if (!rolling) return;
     const spinner = setInterval(() => setFace(rollDie()), 95);
-    const ticks = bounces.map((at) => setTimeout(() => phone.sound('tap'), at));
+    const ticks = me ? bounces.map((at) => setTimeout(() => phone.sound('tap'), at)) : [];
     const complete = setTimeout(() => setFinished(true), 960);
     return () => {
       clearInterval(spinner);
       ticks.forEach(clearTimeout);
       clearTimeout(complete);
     };
-  }, [phone, rolling, visible]);
+  }, [me, phone, rolling]);
 
   return (
     <div className={styles.dice} aria-label={rolling ? 'Rolling dice' : `Rolled a ${value}`}>
