@@ -79,6 +79,34 @@ describe('navReducer', () => {
     expect(s.view).toBe('app');
   });
 
+  it('closes Recents after dismissing the last app and can open empty Recents again', () => {
+    const s = run(
+      open('clock'),
+      { type: 'overlay', overlay: 'recents' },
+      { type: 'dismissStart', id: 'clock' },
+      { type: 'dismissEnd', id: 'clock' },
+    );
+    expect(s.running).toEqual([]);
+    expect(s.view).toBe('home');
+    expect(s.overlay).toBeNull();
+
+    const reopened = navReducer(s, { type: 'overlay', overlay: 'recents' });
+    expect(navReducer(reopened, { type: 'dismissEnd', id: 'clock' }).overlay).toBe('recents');
+  });
+
+  it('keeps a newer overlay when the last card dismissal finishes', () => {
+    const s = run(
+      open('clock'),
+      { type: 'overlay', overlay: 'recents' },
+      { type: 'dismissStart', id: 'clock' },
+      { type: 'overlay', overlay: 'shade' },
+      { type: 'dismissEnd', id: 'clock' },
+    );
+    expect(s.running).toEqual([]);
+    expect(s.view).toBe('home');
+    expect(s.overlay).toBe('shade');
+  });
+
   it('close all resets to an empty home screen', () => {
     const s = run(open('clock'), open('phone'), { type: 'closeAll' });
     expect(s).toEqual(initialNav);

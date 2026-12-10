@@ -1,4 +1,4 @@
-import { memo, useRef } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import type { AppId } from '../phone/types';
 import { AppIcon } from '../AppIcon';
 import { useDrag } from '../gestures/useDrag';
@@ -23,8 +23,23 @@ interface Props {
 }
 
 /** Scrim behind the cards (the cards themselves are the app layers, transformed). */
-export function RecentsScrim() {
-  return <div className={styles.scrim} />;
+export function RecentsScrim({ open }: { open: boolean }) {
+  const [retained, setRetained] = useState(open);
+  if (open && !retained) setRetained(true);
+
+  useEffect(() => {
+    if (open || !retained) return;
+    const timeout = setTimeout(() => setRetained(false), 250);
+    return () => clearTimeout(timeout);
+  }, [open, retained]);
+
+  if (!retained) return null;
+  return (
+    <div
+      className={open ? styles.scrim : `${styles.scrim} ${styles.scrimClosing}`}
+      aria-hidden="true"
+    />
+  );
 }
 
 /**

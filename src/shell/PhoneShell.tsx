@@ -402,7 +402,7 @@ export function PhoneShell({ config }: { config: ShellConfig }) {
             onSwipe={on.launcherSwipe}
           />
           {snow > 0 && <Snowfall key={snow} />}
-          {ov === 'recents' && <RecentsScrim />}
+          <RecentsScrim open={ov === 'recents'} />
           <CallLogContext.Provider value={call.log}>
             <AppLayers
               nav={nav}
