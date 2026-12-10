@@ -20,6 +20,7 @@ interface Props {
   rec: number | null;
   /** The field took focus: close the tray / picker and scroll down. */
   onFocus(): void;
+  onKeyboardClose(): void;
   onToggleTray(): void;
   onSheet(s: Sheet): void;
   onStartRec(): void;
@@ -58,7 +59,10 @@ export const Composer = memo(function Composer(p: Props) {
         return '';
       },
       onRich: (a) => act.sendRich(p.chat, a),
-      onClose: () => setFocus(false),
+      onClose: () => {
+        setFocus(false);
+        p.onKeyboardClose();
+      },
     });
     // After openKeyboard: re-opening fires the previous onClose first.
     setFocus(true);
@@ -85,7 +89,7 @@ export const Composer = memo(function Composer(p: Props) {
   const hasDraft = !!draft.trim();
 
   return (
-    <div className={styles.composer}>
+    <div className={styles.composer} data-testid="composer">
       {p.rec !== null ? (
         <RecordingBar start={p.rec} onCancel={p.onCancelRec} onSend={p.onSendRec} />
       ) : (
@@ -188,14 +192,27 @@ function RecordingBar({ start, onCancel, onSend }: RecProps) {
 }
 
 /** The ⊕ tray: balloons, confetti, dice, hug. */
-export const EffectsTray = memo(function EffectsTray({ onPick }: { onPick(k: TrayKind): void }) {
+export const EffectsTray = memo(function EffectsTray({
+  covering,
+  onPick,
+}: {
+  covering: boolean;
+  onPick(k: TrayKind): void;
+}) {
   return (
-    <div className={styles.tray}>
+    <div className={styles.tray} inert={covering} data-testid="effects-tray">
       {TRAY.map((t) => (
-        <div key={t.kind} className={styles.trayItem} onClick={() => onPick(t.kind)}>
-          <span className={styles.trayEmoji}>{t.e}</span>
+        <button
+          key={t.kind}
+          type="button"
+          className={styles.trayItem}
+          onClick={() => onPick(t.kind)}
+        >
+          <span className={styles.trayEmoji} aria-hidden="true">
+            {t.e}
+          </span>
           <span className={styles.trayLabel}>{t.label}</span>
-        </div>
+        </button>
       ))}
     </div>
   );

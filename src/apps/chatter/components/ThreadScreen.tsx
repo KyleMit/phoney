@@ -3,7 +3,6 @@ import {
   useCallback,
   useEffect,
   useImperativeHandle,
-  useRef,
   useState,
   type CSSProperties,
   type MouseEvent,
@@ -15,10 +14,11 @@ import { PEOPLE, type ChatId, type PersonId } from '../data/people';
 import { THEMES, type ChatTheme, type ThemeId } from '../data/themes';
 import { MAX_RECORDING_SECS } from '../data/media';
 import type { TrayKind } from '../data/effects';
-import { chatStatus, type Thread } from '../model';
+import { chatStatus, lastChatMsg, type Thread } from '../model';
 import type { CamState } from '../actions';
 import { useChatterActions } from '../context';
-import { useStickToBottom, useVoicePlayer } from '../hooks';
+import { useVoicePlayer } from '../hooks';
+import { useThreadScroll } from '../useThreadScroll';
 import { Avatar } from './Avatar';
 import { MessageList, TypingIndicator } from './MessageList';
 import { Composer, EffectsTray, type Sheet } from './Composer';
@@ -33,6 +33,7 @@ export interface ThreadHandle {
 interface Props {
   ref?: Ref<ThreadHandle>;
   chat: ChatId;
+  focusNewest: boolean;
   thread: Thread;
   sb: number;
   /** Whose avatar shows the typing dots, if they're typing. */
@@ -59,24 +60,26 @@ const THEME_VARS = Object.fromEntries(
   Object.entries(THEMES).map(([id, t]) => [id, themeVars(t)]),
 ) as Record<ThemeId, CSSProperties>;
 
-/** One conversation. Keyed by chat in the root, so switching chats starts fresh. */
+/** Keyed by chat and intent so notification taps start with a clean conversation. */
 export const ThreadScreen = memo(function ThreadScreen(p: Props) {
   const { chat, thread } = p;
   const phone = usePhone();
   const act = useChatterActions();
-  const [tray, setTray] = useState(false);
+  const [tray, setTray] = useState<'closed' | 'open' | 'covering'>('closed');
   const [pick, setPick] = useState<number | null>(null);
   const [rec, setRec] = useState<number | null>(null);
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const voice = useVoicePlayer();
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const scrollSoon = useStickToBottom(scrollRef);
-  const lastId = thread.msgs[thread.msgs.length - 1]?.id;
+  const scroll = useThreadScroll(thread.msgs, Boolean(p.typing));
+  const [focusId] = useState(() => (p.focusNewest ? lastChatMsg(thread)?.id : undefined));
 
-  // Stay at the bottom when the chat opens, a message lands, dots show or the tray toggles.
+  // Hold the tray under the keyboard during its 200 ms slide. If Back closes
+  // the keyboard partway through, revealing the tray again has no layout jump.
   useEffect(() => {
-    scrollSoon();
-  }, [lastId, p.typing, tray, scrollSoon]);
+    if (tray !== 'covering') return;
+    const timer = window.setTimeout(() => setTray('closed'), 220);
+    return () => window.clearTimeout(timer);
+  }, [tray]);
 
   const cancelRec = useCallback(() => {
     phone.sound('error');
@@ -89,7 +92,7 @@ export const ThreadScreen = memo(function ThreadScreen(p: Props) {
       back() {
         if (sheet) setSheet(null);
         else if (pick !== null) setPick(null);
-        else if (tray) setTray(false);
+        else if (tray !== 'closed') setTray('closed');
         else if (rec !== null) cancelRec();
         else return false;
         return true;
@@ -113,25 +116,29 @@ export const ThreadScreen = memo(function ThreadScreen(p: Props) {
     [act, chat],
   );
   const bgTap = (e: MouseEvent) => {
-    if (e.target === e.currentTarget) setPick(null);
+    if (e.target === e.currentTarget || e.target === e.currentTarget.firstElementChild) {
+      setPick(null);
+    }
   };
 
   const onFocus = useCallback(() => {
-    setTray(false);
+    setTray((t) => (t === 'open' ? 'covering' : t));
     setPick(null);
-    scrollSoon();
-  }, [scrollSoon]);
+  }, []);
+  const onKeyboardClose = useCallback(() => {
+    setTray((t) => (t === 'covering' ? 'open' : t));
+  }, []);
   const toggleTray = useCallback(() => {
     phone.sound('tap');
     phone.closeKeyboard();
-    setTray((t) => !t);
+    setTray((t) => (t === 'open' ? 'closed' : 'open'));
   }, [phone]);
   const openSheet = useCallback(
     (s: Sheet) => {
       phone.closeKeyboard();
       phone.sound('tap');
       setSheet(s);
-      if (s !== 'info') setTray(false);
+      if (s !== 'info') setTray('closed');
     },
     [phone],
   );
@@ -146,7 +153,7 @@ export const ThreadScreen = memo(function ThreadScreen(p: Props) {
     phone.sound('pop');
     phone.vibrate(30);
     setRec(Date.now());
-    setTray(false);
+    setTray('closed');
   }, [phone]);
   const sendRec = useCallback(() => {
     if (rec === null) return;
@@ -161,7 +168,7 @@ export const ThreadScreen = memo(function ThreadScreen(p: Props) {
   };
   const onTray = useCallback(
     (kind: TrayKind) => {
-      setTray(false);
+      setTray('closed');
       act.trayEffect(chat, kind);
     },
     [act, chat],
@@ -170,32 +177,50 @@ export const ThreadScreen = memo(function ThreadScreen(p: Props) {
   return (
     <div className={styles.thread} style={THEME_VARS[thread.theme]}>
       <ThreadHeader chat={chat} sb={p.sb} onInfo={openInfo} />
-      <div ref={scrollRef} className={styles.scroll} onClick={bgTap} data-testid="thread">
-        <MessageList
-          msgs={thread.msgs}
-          chat={chat}
-          freshAfter={p.freshAfter}
-          pickId={pick}
-          playingId={voice.playingId}
-          onTap={onTap}
-          onReact={onReact}
-          onPlay={voice.toggle}
-        />
-        {p.typing && <TypingIndicator who={p.typing} />}
+      <div className={styles.messages}>
+        <div
+          ref={scroll.ref}
+          className={styles.scroll}
+          onClick={bgTap}
+          onScroll={scroll.onScroll}
+          data-testid="thread"
+        >
+          <div className={styles.history}>
+            <MessageList
+              msgs={thread.msgs}
+              chat={chat}
+              freshAfter={p.freshAfter}
+              pickId={pick}
+              focusId={focusId}
+              playingId={voice.playingId}
+              onTap={onTap}
+              onReact={onReact}
+              onPlay={voice.toggle}
+            />
+            {p.typing && <TypingIndicator who={p.typing} />}
+          </div>
+        </div>
+        {scroll.hasNewMessage && (
+          <button type="button" className={styles.newMessage} onClick={scroll.jump}>
+            <Icon name="arrow_downward" size={18} />
+            New message
+          </button>
+        )}
       </div>
-      {tray && <EffectsTray onPick={onTray} />}
       <Composer
         chat={chat}
         quick={thread.quick}
-        tray={tray}
+        tray={tray === 'open'}
         rec={rec}
         onFocus={onFocus}
+        onKeyboardClose={onKeyboardClose}
         onToggleTray={toggleTray}
         onSheet={openSheet}
         onStartRec={startRec}
         onCancelRec={cancelRec}
         onSendRec={sendRec}
       />
+      {tray !== 'closed' && <EffectsTray onPick={onTray} covering={tray === 'covering'} />}
       {sheet === 'info' && (
         <InfoSheet
           chat={chat}

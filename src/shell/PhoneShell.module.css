@@ -1,4 +1,11 @@
 /* Device shell. Ported from Phoney.dc.html. */
+
+/* One animated inset drives the keyboard and Chatter's layer and tray. */
+@property --chatter-keyboard-inset {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
 .page {
   position: fixed;
   inset: 0;
@@ -41,6 +48,7 @@
   font-family: var(--font-ui);
   color: #ffffff;
   isolation: isolate;
+  transition: --chatter-keyboard-inset 0.2s var(--ease-phone);
   -webkit-font-smoothing: antialiased;
 }
 
@@ -55,12 +63,19 @@
   display: contents;
 }
 
+.kbViewport {
+  position: absolute;
+  inset: 0 0 var(--nav-h);
+  z-index: 60;
+  overflow: clip;
+  pointer-events: none;
+}
+
 .kbDock {
   position: absolute;
   left: 0;
   right: 0;
-  bottom: var(--nav-h);
-  z-index: 60;
+  bottom: 0;
   transform: translateY(110%);
   visibility: hidden;
   transition:
@@ -71,4 +86,17 @@
 .kbOpen {
   transform: none;
   visibility: visible;
+  pointer-events: auto;
+}
+
+.chatterKeyboard {
+  transform: translateY(calc(100% - var(--chatter-keyboard-inset)));
+  transition: visibility 0.2s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .phone,
+  .chatterKeyboard {
+    transition: none;
+  }
 }

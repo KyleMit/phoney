@@ -78,11 +78,47 @@
 
 /* ---------- messages ---------- */
 
+.messages {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
 .scroll {
+  display: flex;
+  flex-direction: column-reverse;
   flex: 1;
   min-height: 0;
   overflow-y: auto;
+  overscroll-behavior-y: contain;
+  overflow-anchor: none;
   background: var(--ch-bg);
+}
+
+.history {
+  flex: none;
   padding: 8px 0 14px;
-  position: relative;
+}
+
+.newMessage {
+  position: absolute;
+  left: 50%;
+  bottom: 8px;
+  z-index: 1;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 18px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+  background: var(--ch-bar);
+  color: var(--ch-accent);
+  white-space: nowrap;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
 }

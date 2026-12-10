@@ -22,6 +22,7 @@ export const icons = [
   'palette',
   // thread
   'arrow_back',
+  'arrow_downward',
   'call',
   'videocam',
   'info',

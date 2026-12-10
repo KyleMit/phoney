@@ -50,8 +50,9 @@ function Chatter({ phone, sb, intent }: AppProps<ChatterIntent>) {
         {route.screen === 'compose' && <ComposeScreen sb={sb} />}
         {route.screen === 'thread' && (
           <ThreadScreen
-            key={route.chat}
+            key={`${route.chat}-${route.intentSeq ?? 'chat'}`}
             ref={thread}
+            focusNewest={route.intentSeq !== undefined}
             chat={route.chat}
             thread={c.threads[route.chat]}
             sb={sb}

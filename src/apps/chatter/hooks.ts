@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAppVisible, usePhone } from '@/shell/phone/context';
-import { useInterval, useTimeouts } from '@/lib/timers';
+import { useInterval } from '@/lib/timers';
 import type { VoiceMsg } from './model';
 
 /** A babble plays this often while a voice note plays. */
@@ -53,28 +53,6 @@ export function useVoicePlayer() {
   );
 
   return { playingId: playing?.id ?? null, toggle };
-}
-
-/**
- * Scrolls `ref` to the bottom on the next frame and again after 260 ms
- * (once the keyboard/tray has finished resizing the layer).
- */
-export function useStickToBottom(ref: RefObject<HTMLElement | null>) {
-  const timers = useTimeouts();
-  const frame = useRef({ id: 0 });
-  useEffect(() => {
-    const f = frame.current;
-    return () => cancelAnimationFrame(f.id);
-  }, []);
-  return useCallback(() => {
-    const toEnd = () => {
-      const el = ref.current;
-      if (el) el.scrollTop = el.scrollHeight;
-    };
-    cancelAnimationFrame(frame.current.id);
-    frame.current.id = requestAnimationFrame(toEnd);
-    timers.set(toEnd, 260);
-  }, [ref, timers]);
 }
 
 /** Light status-bar icons while a dark/full-bleed overlay (camera, story) is up. */
