@@ -1,11 +1,35 @@
-import { memo, useState } from 'react';
-import type { LauncherId } from '../phone/types';
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type Ref,
+} from 'react';
+import type { AppId, LauncherId } from '../phone/types';
+import { usePhone } from '../phone/context';
 import { AppIcon } from '../AppIcon';
 import { Icon } from '../Icon';
 import { useDrag } from '../gestures/useDrag';
 import { useNow } from '@/lib/useNow';
 import { fmtClock, fmtLongDate } from '@/lib/time';
-import { LAUNCHER_DOCK, LAUNCHER_GRID, appName } from '@/apps/registry';
+import { APPS, appName, type AppShortcut } from '@/apps/registry';
+import { usePersistentState } from '@/lib/usePersistentState';
+import {
+  launcherLayoutStore,
+  moveLauncherTile,
+  type LauncherLayout,
+  type LauncherSlot,
+} from './layoutStore';
+import {
+  findLauncherSlot,
+  measureLauncherGeometry,
+  nearestLauncherSlot,
+  type LauncherGeometry,
+} from './launcherMotion';
 import type { Wallpaper } from './wallpapers';
 import styles from './Launcher.module.css';
 
@@ -20,7 +44,12 @@ export const WallpaperView = memo(function WallpaperView({ wp }: { wp: Wallpaper
   );
 });
 
+export interface LauncherHandle {
+  dismissCustomization(): boolean;
+}
+
 interface LauncherProps {
+  ref?: Ref<LauncherHandle>;
   shown: boolean;
   interactive: boolean;
   scale: number;
@@ -33,21 +62,121 @@ interface LauncherProps {
 }
 
 const SWIPE_MIN_PX = 60;
+const HOLD_MS = 500;
+const DRAG_SLOP = 10;
+const SETTLE_MS = 250;
+const APP_ICON_SIZE = 58;
+
+interface DraggedTile {
+  id: AppId;
+  from: LauncherSlot;
+  base: LauncherLayout;
+  geometry: LauncherGeometry;
+  moved: boolean;
+}
+
+interface TileMotion {
+  drag: DraggedTile;
+  preview: LauncherLayout;
+  phase: 'held' | 'settling';
+  dx: number;
+  dy: number;
+}
+
+interface ShortcutMenu {
+  id: AppId;
+  shortcuts: readonly AppShortcut[];
+  style: CSSProperties;
+}
+
+function pressedApp(target: EventTarget, layout: LauncherLayout): AppId | undefined {
+  if (!(target instanceof Element)) return;
+  const id = target.closest('[data-app]')?.getAttribute('data-app');
+  const match = layout.grid.find((app) => app === id) ?? layout.dock.find((app) => app === id);
+  return match === 'drawer' ? undefined : match;
+}
+
+function previewAt(drag: DraggedTile, dx: number, dy: number): LauncherLayout {
+  const { from, geometry, base } = drag;
+  const tile = geometry[from.zone].tiles[from.index];
+  if (!tile) return base;
+  const target = nearestLauncherSlot(
+    geometry,
+    tile.x + tile.width / 2 + dx,
+    tile.y + APP_ICON_SIZE / 2 + dy,
+  );
+  return target ? moveLauncherTile(base, from, target) : base;
+}
+
+function tileOffset(id: LauncherId, motion: TileMotion | null): CSSProperties | undefined {
+  if (!motion) return;
+  const { drag, preview, dx, dy, phase } = motion;
+  if (id === drag.id && phase === 'held') return { transform: `translate(${dx}px, ${dy}px)` };
+  const from = findLauncherSlot(drag.base, id);
+  const to = findLauncherSlot(preview, id);
+  if (!from || !to || (from.zone === to.zone && from.index === to.index)) return;
+  const start = drag.geometry[from.zone].tiles[from.index];
+  const end = drag.geometry[to.zone].tiles[to.index];
+  if (!start || !end) return;
+  const x = end.x + end.width / 2 - start.x - start.width / 2;
+  return { transform: `translate(${x}px, ${end.y - start.y}px)` };
+}
+
+function makeShortcutMenu(
+  drag: DraggedTile,
+  launcher: HTMLDivElement,
+  statusHeight: number,
+): ShortcutMenu | null {
+  const shortcuts = APPS[drag.id].shortcuts;
+  const tile = drag.geometry[drag.from.zone].tiles[drag.from.index];
+  if (!shortcuts?.length || !tile) return null;
+
+  const menuWidth = 226;
+  const menuHeight = 16 + 52 * shortcuts.length + 2 * (shortcuts.length - 1);
+  const centerX = tile.x + tile.width / 2;
+  const centerY = tile.y + APP_ICON_SIZE / 2;
+  const left = Math.max(
+    12,
+    Math.min(centerX - menuWidth / 2, launcher.offsetWidth - menuWidth - 12),
+  );
+  const above = tile.y - menuHeight - 8;
+  const top = above >= statusHeight ? above : tile.y + APP_ICON_SIZE + 8;
+  return {
+    id: drag.id,
+    shortcuts,
+    style: { left, top, transformOrigin: `${centerX - left}px ${centerY - top}px` },
+  };
+}
 
 function AppTile({
   id,
   onOpen,
+  motion,
   grid,
 }: {
   id: LauncherId;
   onOpen(id: LauncherId): void;
+  motion: TileMotion | null;
   grid?: boolean;
 }) {
+  const held = motion?.drag.id === id && motion.phase === 'held';
+  const className = [styles.app, motion && styles.appMoving, held && styles.appHeld]
+    .filter(Boolean)
+    .join(' ');
   return (
-    <div className={styles.app} onClick={() => onOpen(id)} data-app={id}>
-      <AppIcon app={id} size={58} />
-      <div className={styles.label} style={grid ? undefined : { maxWidth: 'none' }}>
-        {appName(id)}
+    <div
+      className={className}
+      style={tileOffset(id, motion)}
+      onClick={() => onOpen(id)}
+      data-app={id}
+    >
+      <div className={styles.appFace}>
+        <div className={styles.appIcon}>
+          <AppIcon app={id} size={APP_ICON_SIZE} />
+        </div>
+        <div className={styles.label} style={grid ? undefined : { maxWidth: 'none' }}>
+          {appName(id)}
+        </div>
       </div>
     </div>
   );
@@ -64,23 +193,112 @@ function WidgetClock({ onOpen }: { onOpen(): void }) {
 }
 
 /** Home screen: search pill, weather/clock widget, app grid and dock. Swipe up = drawer, down = shade. */
-export const Launcher = memo(function Launcher(p: LauncherProps) {
-  const { bind } = useDrag({
+export const Launcher = memo(function Launcher({ ref, ...p }: LauncherProps) {
+  const phone = usePhone();
+  const launcherRef = useRef<HTMLDivElement>(null);
+  const pressed = useRef<AppId | undefined>(undefined);
+  const dragging = useRef<DraggedTile | null>(null);
+  const [layout, setLayout] = usePersistentState(launcherLayoutStore);
+  const [motion, setMotion] = useState<TileMotion | null>(null);
+  const [menu, setMenu] = useState<ShortcutMenu | null>(null);
+  const settling = motion?.phase === 'settling';
+  const focusFirstShortcut = useCallback((button: HTMLButtonElement | null) => {
+    button?.focus({ preventScroll: true });
+  }, []);
+
+  if (!p.interactive) {
+    if (menu) setMenu(null);
+    if (motion) setMotion(null);
+  }
+
+  useEffect(() => {
+    if (!settling) return;
+    const timer = window.setTimeout(() => setMotion(null), SETTLE_MS);
+    return () => window.clearTimeout(timer);
+  }, [settling]);
+
+  const settle = (drag: DraggedTile, preview: LauncherLayout) => {
+    dragging.current = null;
+    setMotion({ drag, preview, phase: 'settling', dx: 0, dy: 0 });
+  };
+
+  const { bind, cancel } = useDrag<HTMLDivElement>({
     scale: p.scale,
     axis: 'both',
-    shouldStart: () => p.interactive,
+    slop: DRAG_SLOP,
+    longPressMs: HOLD_MS,
+    shouldStart: () => p.interactive && !settling && !menu,
+    shouldLongPress: (e) => pressedApp(e.target, layout) !== undefined,
+    onStart(e) {
+      pressed.current = pressedApp(e.target, layout);
+    },
+    onLongPress() {
+      const launcher = launcherRef.current;
+      const id = pressed.current;
+      if (!launcher || !id || !p.interactive) return;
+      const from = findLauncherSlot(layout, id);
+      const geometry = measureLauncherGeometry(launcher, p.scale);
+      if (!from || !geometry) return;
+      const drag = { id, from, base: layout, geometry, moved: false };
+      dragging.current = drag;
+      setMotion({ drag, preview: layout, phase: 'held', dx: 0, dy: 0 });
+      setMenu(makeShortcutMenu(drag, launcher, phone.sbH));
+      phone.vibrate(15);
+      phone.sound('pop');
+    },
+    onMove({ dx, dy }) {
+      const drag = dragging.current;
+      if (!drag) return;
+      drag.moved = true;
+      setMenu(null);
+      setMotion({ drag, preview: previewAt(drag, dx, dy), phase: 'held', dx, dy });
+    },
     onEnd({ dx, dy }) {
+      pressed.current = undefined;
+      const drag = dragging.current;
+      if (drag) {
+        const moved = drag.moved || Math.hypot(dx, dy) > DRAG_SLOP;
+        const preview = moved ? previewAt(drag, dx, dy) : drag.base;
+        if (moved) setMenu(null);
+        if (preview !== drag.base) setLayout(preview);
+        settle(drag, preview);
+        return;
+      }
       if (p.interactive && Math.abs(dy) > SWIPE_MIN_PX && Math.abs(dy) > Math.abs(dx) * 1.3) {
         p.onSwipe(dy < 0 ? 'up' : 'down');
       }
     },
+    onCancel() {
+      pressed.current = undefined;
+      const drag = dragging.current;
+      if (drag && p.interactive) settle(drag, drag.base);
+      else dragging.current = null;
+      setMenu(null);
+    },
   });
+
+  useLayoutEffect(() => {
+    if (!p.interactive) cancel();
+  }, [cancel, p.interactive]);
+
+  useImperativeHandle(ref, () => ({
+    dismissCustomization() {
+      const wasCustomizing = Boolean(menu || dragging.current);
+      cancel();
+      setMenu(null);
+      return wasCustomizing;
+    },
+  }));
+
+  // Keep the pressed node in its original parent throughout capture and the settle animation.
+  const visibleLayout = motion?.drag.base ?? layout;
   let cls = styles.home;
   if (!p.shown) cls += ` ${styles.homeHidden}`;
   if (!p.interactive) cls += ` ${styles.inert}`;
+  if (settling) cls += ` ${styles.homeSettling}`;
 
   return (
-    <div className={cls} {...bind} data-testid="launcher" aria-hidden={!p.shown}>
+    <div ref={launcherRef} className={cls} {...bind} data-testid="launcher" aria-hidden={!p.shown}>
       <div className={styles.gap1} />
       <div className={styles.searchPill}>
         <div className={styles.searchHit} onClick={p.onSearch}>
@@ -109,17 +327,49 @@ export const Launcher = memo(function Launcher(p: LauncherProps) {
         <WidgetClock onOpen={() => p.onOpen('clock')} />
       </div>
       <div className={styles.gap3} />
-      <div className={styles.grid}>
-        {LAUNCHER_GRID.map((id) => (
-          <AppTile key={id} id={id} onOpen={p.onOpen} grid />
+      <div className={styles.grid} data-launcher-zone="grid">
+        {visibleLayout.grid.map((id) => (
+          <AppTile key={id} id={id} onOpen={p.onOpen} motion={motion} grid />
         ))}
       </div>
       <div className={styles.gapFill} />
-      <div className={styles.dock}>
-        {LAUNCHER_DOCK.map((id) => (
-          <AppTile key={id} id={id} onOpen={p.onOpen} />
+      <div className={styles.dock} data-launcher-zone="dock">
+        {visibleLayout.dock.map((id) => (
+          <AppTile key={id} id={id} onOpen={p.onOpen} motion={motion} />
         ))}
       </div>
+      {menu && (
+        <>
+          <div
+            className={styles.shortcutBackdrop}
+            aria-hidden="true"
+            onClick={() => setMenu(null)}
+            data-testid="shortcut-backdrop"
+          />
+          <div
+            className={styles.shortcutMenu}
+            role="dialog"
+            aria-label={`${appName(menu.id)} shortcuts`}
+            style={menu.style}
+          >
+            {menu.shortcuts.map(({ label, icon, intent }, index) => (
+              <button
+                ref={index === 0 ? focusFirstShortcut : undefined}
+                key={label}
+                className={styles.shortcut}
+                type="button"
+                onClick={() => {
+                  setMenu(null);
+                  phone.open(menu.id, intent);
+                }}
+              >
+                <Icon name={icon} size={24} fill />
+                {label}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
     </div>
   );
 });

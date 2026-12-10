@@ -1,5 +1,12 @@
 import { lazy, type ComponentType, type LazyExoticComponent } from 'react';
 import type { AppId, AppProps, LauncherId, StatusTone } from '@/shell/phone/types';
+import type { IconName } from '@/shell/iconNames';
+
+export interface AppShortcut {
+  label: string;
+  icon: IconName;
+  intent: object;
+}
 
 export interface AppMeta {
   name: string;
@@ -10,6 +17,7 @@ export interface AppMeta {
   navFg?: string;
   /** Default status-bar icon tone; apps can change it per screen with phone.setTone. */
   tone: StatusTone;
+  shortcuts?: readonly AppShortcut[];
 }
 
 export const APPS: Record<AppId, AppMeta> = {
@@ -19,7 +27,18 @@ export const APPS: Record<AppId, AppMeta> = {
   puzzles: { name: 'Puzzles', nav: '#f7f7f7', tone: 'dark', bg: '#f7f7f7' },
   littlelog: { name: 'Little Log', nav: '#ffffff', tone: 'dark', bg: '#ffffff' },
   crew: { name: 'Crew', nav: '#f6f6f6', tone: 'light', bg: '#ffffff' },
-  clock: { name: 'Clock', nav: '#1e1f22', navFg: '#e3e3e3', tone: 'light', bg: '#1c1c1f' },
+  clock: {
+    name: 'Clock',
+    nav: '#1e1f22',
+    navFg: '#e3e3e3',
+    tone: 'light',
+    bg: '#1c1c1f',
+    shortcuts: [
+      { label: 'Alarms', icon: 'alarm', intent: { tab: 'alarms' } },
+      { label: 'Timer', icon: 'hourglass_top', intent: { tab: 'timers' } },
+      { label: 'Stopwatch', icon: 'timer', intent: { tab: 'stopwatch' } },
+    ],
+  },
   calculator: { name: 'Calculator', nav: '#f5f0ee', tone: 'dark', bg: '#f5f0ee' },
   files: { name: 'Files', nav: '#f4f2f2', tone: 'dark', bg: '#f4f2f2' },
   mochi: { name: 'Mochi', nav: '#bfe9ef', navFg: '#2d5258', tone: 'dark', bg: '#c6eef4' },

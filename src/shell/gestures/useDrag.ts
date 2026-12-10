@@ -23,6 +23,7 @@ export interface DragOptions<T extends HTMLElement> {
   axis: 'x' | 'y' | 'both';
   slop?: number;
   longPressMs?: number;
+  shouldLongPress?(e: ReactPointerEvent<T>): boolean;
   shouldStart?(e: ReactPointerEvent<T>): boolean;
   onStart?(e: ReactPointerEvent<T>): void;
   onMove?(delta: DragDelta): void;
@@ -107,10 +108,11 @@ export function useDrag<T extends HTMLElement = HTMLElement>(opts: DragOptions<T
   const cancel = useCallback(() => cancelGesture(true), [cancelGesture]);
 
   const onPointerDown = (e: ReactPointerEvent<T>) => {
-    const { axis, scale, slop = 10, longPressMs, shouldStart } = latest.current;
+    const { axis, scale, slop = 10, shouldLongPress, shouldStart } = latest.current;
     if (active.current || cancelledStarts.has(e.nativeEvent) || e.isPrimary === false) return;
     blockedClick.current = null;
     if (e.button !== 0 || shouldStart?.(e) === false) return;
+    const longPressMs = shouldLongPress?.(e) === false ? undefined : latest.current.longPressMs;
 
     const id = e.pointerId;
     // Capturing on the surface would retarget a click away from its nested control.
