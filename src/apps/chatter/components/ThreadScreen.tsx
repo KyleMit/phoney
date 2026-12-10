@@ -415,6 +415,7 @@ export const ThreadScreen = memo(function ThreadScreen(p: Props) {
         if (quickKeyboard.current !== session) return;
         const emoji = firstEmoji(value);
         if (emoji) selectQuick(emoji);
+        else if (value) phone.setKbValue('');
       },
       onClose() {
         if (quickKeyboard.current === session) quickKeyboard.current = null;

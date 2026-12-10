@@ -51,12 +51,15 @@ export function ScreenStack<T>({
     return () => window.clearTimeout(timer);
   }, [stack]);
 
-  const frames = stack.leaving ? [stack.leaving, { key, value: screen }] : [{ key, value: screen }];
+  let frames = stack.leaving ? [stack.leaving, { key, value: screen }] : [{ key, value: screen }];
   if (retain !== undefined) {
     const retainKey = screenKey(retain);
-    if (!frames.some((frame) => frame.key === retainKey)) {
-      frames.unshift({ key: retainKey, value: retain });
-    }
+    const retained = frames.find((frame) => frame.key === retainKey) ?? {
+      key: retainKey,
+      value: retain,
+    };
+    // Moving the chat node on pop can reset the browser's native scroll position.
+    frames = [retained, ...frames.filter((frame) => frame.key !== retainKey)];
   }
   return (
     <div className={styles.stack} data-motion={stack.motion}>

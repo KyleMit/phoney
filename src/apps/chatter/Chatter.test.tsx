@@ -287,7 +287,8 @@ describe('Chatter', () => {
     expect(kb(phone).mode).toBe('emoji');
     act(() => kb(phone).onChange?.('not an emoji'));
     expect(dialog).toBeInTheDocument();
-    act(() => kb(phone).onChange?.('a👍🏽🐶'));
+    expect(phone.setKbValue).toHaveBeenLastCalledWith('');
+    act(() => kb(phone).onChange?.('👍🏽🐶'));
     expect(dialog).not.toBeInTheDocument();
     click(screen.getByLabelText('Close'));
     expect(screen.getByLabelText('Quick reaction')).toHaveTextContent('👍🏽');

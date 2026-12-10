@@ -49,12 +49,13 @@ export function readersFor(thread: Thread, chat: ChatId, id: number): readonly P
 }
 
 export function firstEmoji(value: string): string | undefined {
-  if (typeof Intl.Segmenter !== 'function') return Array.from(value).find(emojiOnly);
-  const segments = new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(value);
-  for (const { segment } of segments) {
-    if (emojiOnly(segment)) return segment;
-  }
-  return undefined;
+  const text = value.trim();
+  const first =
+    typeof Intl.Segmenter === 'function'
+      ? new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(text).containing(0)
+          ?.segment
+      : Array.from(text)[0];
+  return emojiOnly(first) ? first : undefined;
 }
 
 export function localScale(element: HTMLElement): number {
