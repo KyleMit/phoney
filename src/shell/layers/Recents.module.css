@@ -9,6 +9,12 @@
   background: rgba(16, 18, 20, 0.6);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
+  pointer-events: none;
+  transition: opacity 0.25s;
+}
+
+.scrimClosing {
+  opacity: 0;
 }
 
 .touch {

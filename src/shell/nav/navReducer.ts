@@ -66,12 +66,14 @@ export function navReducer(s: NavState, a: NavAction): NavState {
       const active = s.active === a.id ? null : s.active;
       const intents = { ...s.intents };
       delete intents[a.id];
+      const closesRecents = s.overlay === 'recents' && s.running.length > 0 && running.length === 0;
       return {
         ...s,
         running,
         active,
         intents,
         view: active ? s.view : 'home',
+        overlay: closesRecents ? null : s.overlay,
         dismissing: null,
         recentsFocus: clamp(s.recentsFocus, 0, Math.max(0, running.length - 1)),
       };
