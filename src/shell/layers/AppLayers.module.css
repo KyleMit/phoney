@@ -14,6 +14,15 @@
     box-shadow 0.34s;
 }
 
+.followKeyboard {
+  bottom: calc(var(--nav-h) + var(--chatter-keyboard-inset));
+}
+
+/* A retained tray does not inherit the exiting keyboard's inset in Recents. */
+.layer[data-app-layer='chatter']:not(.followKeyboard) {
+  --chatter-keyboard-inset: 0px;
+}
+
 .shadow {
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
 }

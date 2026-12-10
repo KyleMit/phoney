@@ -506,6 +506,7 @@ export function PhoneShell({ config }: { config: ShellConfig }) {
   const kbOpen = kb.state.open;
   const kbShown = kbOpen && !lockPresent;
   const ov = nav.overlay;
+  const followChatterKeyboard = nav.view === 'app' && nav.active === 'chatter' && !ov;
   const wallpaperOpen = ov === 'wallpaper' && !callShown;
   const keepSearch = ov === 'search' || (!ov && nav.view === 'home' && !callShown);
   // Only a return to Home has a visible pill to animate back into.
@@ -550,6 +551,8 @@ export function PhoneShell({ config }: { config: ShellConfig }) {
     ...(!frame.framed && frame.scale !== 1 && { width: frame.width, height: frame.height }),
     '--sb-h': `${sbH}px`,
     '--nav-h': `${NAV_H}px`,
+    '--kb-h': `${KEYBOARD_H.text}px`,
+    '--chatter-keyboard-inset': followChatterKeyboard && kbShown ? `${kbH}px` : '0px',
   } as CSSProperties;
 
   return (
@@ -596,6 +599,7 @@ export function PhoneShell({ config }: { config: ShellConfig }) {
                 nav={nav}
                 keyboardOpen={kbOpen}
                 keyboardH={kbH}
+                followChatterKeyboard={followChatterKeyboard}
                 phoneWidth={frame.width}
                 phone={services}
                 sb={sbH}
@@ -642,20 +646,28 @@ export function PhoneShell({ config }: { config: ShellConfig }) {
                 onExited={finishSearch}
               />
             )}
-            <div
-              className={kbShown ? `${styles.kbDock} ${styles.kbOpen}` : styles.kbDock}
-              style={{ height: kbH, background: kb.bg }}
-              data-testid="keyboard"
-              aria-hidden={!kbShown}
-            >
-              <Keyboard
-                variant={kb.state.variant}
-                enter={kb.state.enter}
-                capNext={kb.state.cap}
-                openSeq={kb.state.seq}
-                startMode={kb.state.startMode}
-                onAction={kb.onAction}
-              />
+            <div className={styles.kbViewport}>
+              <div
+                className={[
+                  styles.kbDock,
+                  kbShown && styles.kbOpen,
+                  followChatterKeyboard && styles.chatterKeyboard,
+                ]
+                  .filter(Boolean)
+                  .join(' ')}
+                style={{ height: kbH, background: kb.bg }}
+                data-testid="keyboard"
+                aria-hidden={!kbShown}
+              >
+                <Keyboard
+                  variant={kb.state.variant}
+                  enter={kb.state.enter}
+                  capNext={kb.state.cap}
+                  openSeq={kb.state.seq}
+                  startMode={kb.state.startMode}
+                  onAction={kb.onAction}
+                />
+              </div>
             </div>
           </div>
           {lockPresent && (

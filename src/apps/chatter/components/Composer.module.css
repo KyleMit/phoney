@@ -9,9 +9,14 @@
 .tray {
   flex: none;
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
   gap: 8px;
-  padding: 12px 12px 4px;
+  box-sizing: border-box;
+  height: var(--kb-h, 280px);
+  /* The layer has already reserved the portion occupied by the keyboard. */
+  margin-bottom: calc(-1 * var(--chatter-keyboard-inset, 0px));
+  padding: 12px;
   background: var(--ch-bar);
 }
 
@@ -19,10 +24,13 @@
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   gap: 6px;
   padding: 10px 0;
+  border: 0;
   border-radius: 16px;
-  background: rgba(255, 255, 255, 0.75);
+  background: var(--ch-field);
+  font: inherit;
 }
 
 .trayItem:active {
@@ -37,7 +45,7 @@
 .trayLabel {
   font-size: 12.5px;
   font-weight: 600;
-  color: #333;
+  color: #1c1e21;
 }
 
 /* ---------- composer ---------- */
@@ -49,6 +57,7 @@
   gap: 2px;
   padding: 10px 8px 10px 6px;
   background: var(--ch-bar);
+  box-shadow: 0 -1px 0 rgba(0, 0, 0, 0.08);
 }
 
 .tool {

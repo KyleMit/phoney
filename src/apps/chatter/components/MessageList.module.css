@@ -342,3 +342,24 @@
     opacity: 1;
   }
 }
+
+/* A notification lands on the newest message, even in an already-open chat. */
+.highlighted::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border: 2px solid var(--ch-accent);
+  border-radius: 22px;
+  pointer-events: none;
+  animation: intent-highlight 1s both;
+}
+
+@keyframes intent-highlight {
+  0%,
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}

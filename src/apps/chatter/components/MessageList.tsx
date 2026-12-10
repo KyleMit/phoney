@@ -15,6 +15,7 @@ interface ListProps {
   freshAfter: number;
   /** Message whose reaction picker is open. */
   pickId: number | null;
+  focusId?: number;
   playingId: number | null;
   onTap(id: number): void;
   onReact(id: number, emoji: string): void;
@@ -42,6 +43,7 @@ export const MessageList = memo(function MessageList(p: ListProps) {
             joinNext={sameSender(m, p.msgs[i + 1])}
             fresh={m.id > p.freshAfter}
             picking={p.pickId === m.id}
+            highlighted={p.focusId === m.id}
             playing={p.playingId === m.id}
             onTap={p.onTap}
             onReact={p.onReact}
@@ -61,6 +63,7 @@ interface RowProps {
   joinNext: boolean;
   fresh: boolean;
   picking: boolean;
+  highlighted: boolean;
   playing: boolean;
   onTap(id: number): void;
   onReact(id: number, emoji: string): void;
@@ -95,7 +98,13 @@ const MessageRow = memo(function MessageRow(p: RowProps) {
             className={p.joinNext ? styles.avHidden : undefined}
           />
         )}
-        <div className={styles.bubbleWrap} onClick={tap}>
+        <div
+          className={
+            p.highlighted ? `${styles.bubbleWrap} ${styles.highlighted}` : styles.bubbleWrap
+          }
+          data-intent-highlight={p.highlighted || undefined}
+          onClick={tap}
+        >
           {p.picking && <ReactionPicker me={me} onPick={(emoji) => p.onReact(m.id, emoji)} />}
           <Bubble m={m} me={me} playing={p.playing} onPlay={p.onPlay} />
           {reaction && (

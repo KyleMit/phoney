@@ -22,6 +22,7 @@ const SPLASH_MIN_MS = 250;
 interface LayerProps extends LayerPlacement {
   id: AppId;
   mounted: boolean;
+  followKeyboard: boolean;
   /** The app is on screen (in front, possibly under the shade). */
   onScreen: boolean;
   openSeq?: number;
@@ -95,6 +96,7 @@ const AppLayer = memo(function AppLayer(p: LayerProps) {
   const className = [
     styles.layer,
     p.shadow && styles.shadow,
+    p.followKeyboard && styles.followKeyboard,
     p.tracking && styles.tracking,
     opening && styles.opening,
     closing && styles.closing,
@@ -106,7 +108,7 @@ const AppLayer = memo(function AppLayer(p: LayerProps) {
       ref={layer}
       className={className}
       style={{
-        bottom: p.bottom,
+        bottom: p.followKeyboard ? undefined : p.bottom,
         zIndex: p.zIndex,
         opacity: p.opacity,
         visibility: p.visible ? 'visible' : 'hidden',
@@ -152,6 +154,7 @@ interface Props {
   nav: NavState;
   keyboardOpen: boolean;
   keyboardH: number;
+  followChatterKeyboard: boolean;
   phoneWidth: number;
   recentDrag: RecentDrag | null;
   onMotionEnd(seq: number): void;
@@ -164,6 +167,7 @@ export const AppLayers = memo(function AppLayers({
   nav,
   keyboardOpen,
   keyboardH,
+  followChatterKeyboard,
   phoneWidth,
   recentDrag,
   onMotionEnd,
@@ -178,6 +182,7 @@ export const AppLayers = memo(function AppLayers({
           id={id}
           {...layerPlacement(id, nav, { keyboardOpen, keyboardH, phoneWidth, recentDrag })}
           mounted={nav.running.includes(id)}
+          followKeyboard={followChatterKeyboard && id === 'chatter'}
           onScreen={nav.view === 'app' && nav.active === id}
           openSeq={nav.view === 'app' && nav.active === id ? nav.openSeq : undefined}
           motion={nav.appMotion?.id === id ? nav.appMotion : null}

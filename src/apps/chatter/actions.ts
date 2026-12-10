@@ -5,7 +5,7 @@
  * synchronous mirrors kept here, never stale render values.
  */
 import type { Dispatch, SetStateAction } from 'react';
-import type { PhoneServices, RichAction } from '@/shell/phone/types';
+import type { Intent, PhoneServices, RichAction } from '@/shell/phone/types';
 import type { useTimeouts } from '@/lib/timers';
 import { PEOPLE, isChatId, type ChatId, type PersonId } from './data/people';
 import { QUICKS, THEME_ORDER, type ThemeId } from './data/themes';
@@ -31,7 +31,10 @@ import { makeReply, pickAutoReact, planReply, replyTitle } from './replies';
 import { makeParticles, rollDie, type Particle } from './effects';
 import { draftsStore, isMutedNow, type Muted } from './store';
 
-export type Route = { screen: 'list' } | { screen: 'compose' } | { screen: 'thread'; chat: ChatId };
+export type Route =
+  | { screen: 'list' }
+  | { screen: 'compose' }
+  | { screen: 'thread'; chat: ChatId; intentSeq?: number };
 
 export interface ListState {
   tab: Tab;
@@ -180,11 +183,11 @@ export function createActions(
     effectTimer = timers.set(() => s.setEffect(null), EFFECT_MS);
   };
 
-  const openChat = (chat: ChatId) => {
+  const openChat = (chat: ChatId, intentSeq?: number) => {
     phone.closeKeyboard();
     dispatch({ type: 'read', chat });
-    go({ screen: 'thread', chat });
-    s.setList((l) => ({ ...l, searching: false, q: '' }));
+    go({ screen: 'thread', chat, intentSeq });
+    s.setList((l) => ({ ...l, searching: false, q: '', qFocus: false }));
   };
   const toList = () => {
     phone.closeKeyboard();
@@ -361,10 +364,12 @@ export function createActions(
     },
 
     /** Opened from another app or a notification: `{ chat, msg? }`. */
-    applyIntent(it: ChatterIntent) {
+    applyIntent(it: Intent<ChatterIntent>) {
       if (!isChatId(it.chat)) return;
       s.setStory(null);
-      openChat(it.chat);
+      timers.clear(effectTimer);
+      s.setEffect(null);
+      openChat(it.chat, it.seq);
       if (typeof it.msg === 'string' && it.msg) addMsg(it.chat, textMsg('them', it.msg), true);
     },
   };
