@@ -50,6 +50,67 @@
   color: #616061;
 }
 
+.dmRow {
+  box-sizing: border-box;
+  width: 100%;
+  height: 72px;
+  padding: 0 18px;
+  appearance: none;
+  border: 0;
+  border-bottom: 1px solid #f0f0f0;
+  color: #1d1c1d;
+  font: inherit;
+  text-align: start;
+}
+
+.dmRow .av {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  font-size: 28px;
+}
+
+.dmRow .title,
+.dmRow .sub {
+  display: block;
+}
+
+.dmRow .title {
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.dmRow.rowUnread .title {
+  font-weight: 900;
+}
+
+.dmRow.rowUnread .sub {
+  color: #1d1c1d;
+}
+
+.dmMeta {
+  display: grid;
+  gap: 6px;
+  justify-items: end;
+  color: #616061;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.dmBadge {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 7px;
+  border-radius: 12px;
+  background: #e01e5a;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 900;
+}
+
 /* ---------- search ---------- */
 
 .search {

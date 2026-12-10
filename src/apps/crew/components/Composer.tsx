@@ -26,6 +26,7 @@ export const Composer = memo(function Composer(p: Props) {
   const draftRef = useRef('');
   const focusRef = useRef(false);
   const fieldRef = useRef<HTMLDivElement>(null);
+  const autofocusUsed = useRef(false);
 
   const setDraft = useCallback((v: string) => {
     draftRef.current = v;
@@ -64,9 +65,12 @@ export const Composer = memo(function Composer(p: Props) {
 
   // "New message to…" opens the channel, then the keyboard (unless Crew was left meanwhile).
   useEffect(() => {
-    if (!autoFocus) return;
+    if (!autoFocus || autofocusUsed.current) return;
     const t = setTimeout(() => {
-      if (phone.isActive('crew')) focusField();
+      if (phone.isActive('crew')) {
+        autofocusUsed.current = true;
+        focusField();
+      }
     }, 80);
     return () => clearTimeout(t);
   }, [autoFocus, phone, focusField]);

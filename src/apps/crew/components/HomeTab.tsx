@@ -5,7 +5,7 @@ import { homeSections, type Directory, type Section, type SidebarItem } from '..
 import type { SectionKey, SectionsOpen, SheetId, UnreadMap } from '../types';
 import styles from './Home.module.css';
 
-/** The navy workspace header: workspace switcher, Recent, and the user's status. */
+/** Workspace, recent places and your status. */
 export const HomeHeader = memo(function HomeHeader(p: {
   sb: number;
   status: string;
@@ -14,18 +14,30 @@ export const HomeHeader = memo(function HomeHeader(p: {
   return (
     <div className={styles.head} style={{ paddingTop: p.sb }}>
       <div className={styles.bar}>
-        <div className={styles.ws} onClick={() => p.onSheet('ws')}>
-          <div className={styles.wsIcon}>{WORKSPACE.initials}</div>
-          <div className={styles.wsName}>{WORKSPACE.name}</div>
-          <Icon name="expand_more" size={26} />
-        </div>
-        <div className={styles.headBtn} onClick={() => p.onSheet('recent')} aria-label="Recent">
-          <Icon name="history" size={26} />
-        </div>
-        <div className={styles.me} onClick={() => p.onSheet('status')} aria-label="Set a status">
+        <button type="button" className={styles.ws} onClick={() => p.onSheet('ws')}>
+          <span className={styles.wsIcon} aria-hidden="true">
+            {WORKSPACE.e}
+          </span>
+          <span className={styles.wsName}>{WORKSPACE.name}</span>
+          <Icon name="expand_more" size={28} />
+        </button>
+        <button
+          type="button"
+          className={styles.headBtn}
+          onClick={() => p.onSheet('recent')}
+          aria-label="Recent"
+        >
+          <Icon name="history" size={30} />
+        </button>
+        <button
+          type="button"
+          className={styles.me}
+          onClick={() => p.onSheet('status')}
+          aria-label="Set a status"
+        >
           😊
-          <div className={styles.statusBadge}>{p.status}</div>
-        </div>
+          <span className={styles.statusBadge}>{p.status}</span>
+        </button>
       </div>
     </div>
   );
@@ -36,6 +48,7 @@ interface Props {
   starred: readonly string[];
   open: SectionsOpen;
   unread: UnreadMap;
+  muted: readonly string[];
   onOpen(id: string): void;
   onToggle(k: SectionKey): void;
   onSheet(id: SheetId): void;
@@ -66,6 +79,7 @@ export const HomeTab = memo(function HomeTab(p: Props) {
         <SectionList
           key={s.key}
           section={s}
+          muted={p.muted}
           onOpen={p.onOpen}
           onToggle={p.onToggle}
           onAdd={() => p.onSheet('add')}
@@ -78,70 +92,98 @@ export const HomeTab = memo(function HomeTab(p: Props) {
 
 function SectionList(p: {
   section: Section;
+  muted: readonly string[];
   onOpen(id: string): void;
   onToggle(k: SectionKey): void;
   onAdd(): void;
 }) {
   const s = p.section;
-  const toggle = () => p.onToggle(s.key);
+  const rowsId = `crew-section-${s.key}-rows`;
   return (
     <div className={styles.section} data-testid={`crew-section-${s.key}`}>
       <div className={styles.secHead}>
-        <div className={styles.secTitle} onClick={toggle}>
-          {s.title}
-          <Icon name="chevron_right" size={22} />
-        </div>
+        <button
+          type="button"
+          className={styles.secTitle}
+          onClick={() => p.onToggle(s.key)}
+          aria-label={s.open ? `Collapse ${s.title}` : `Expand ${s.title}`}
+          aria-expanded={s.open}
+          aria-controls={rowsId}
+        >
+          <span className={styles.secChevron}>
+            <Icon name="chevron_right" size={28} className={styles.chevron} />
+          </span>
+          <span>{s.title}</span>
+        </button>
         {s.canAdd && (
-          <div className={styles.secBtn} onClick={p.onAdd} aria-label="Add channel">
+          <button
+            type="button"
+            className={styles.secBtn}
+            onClick={p.onAdd}
+            aria-label="Add channel"
+          >
             <Icon name="add" size={28} />
+          </button>
+        )}
+      </div>
+      <div id={rowsId}>
+        {s.items.map((c) => (
+          <div key={c.id} className={styles.sectionRow} aria-hidden={!c.visible} inert={!c.visible}>
+            <div className={styles.sectionClip}>
+              <SidebarRow item={c} muted={p.muted.includes(c.id)} onOpen={p.onOpen} />
+            </div>
+          </div>
+        ))}
+        {s.canAdd && (
+          <div className={styles.sectionRow} aria-hidden={!s.open} inert={!s.open}>
+            <div className={styles.sectionClip}>
+              <button type="button" className={styles.addRow} onClick={p.onAdd}>
+                <span className={styles.addTile}>
+                  <Icon name="add" size={24} />
+                </span>
+                <span>Add channel</span>
+              </button>
+            </div>
           </div>
         )}
-        <div
-          className={styles.secBtn}
-          onClick={toggle}
-          aria-label={s.open ? `Collapse ${s.title}` : `Expand ${s.title}`}
-        >
-          {/* The prototype's expand_less (rotated when closed) is expand_more turned over. */}
-          <Icon
-            name="expand_more"
-            size={30}
-            className={styles.chevron}
-            style={{ transform: s.open ? 'rotate(180deg)' : 'none' }}
-          />
-        </div>
       </div>
-      {s.open && (
-        <>
-          {s.items.map((c) => (
-            <SidebarRow key={c.id} item={c} onOpen={p.onOpen} />
-          ))}
-          {s.canAdd && (
-            <div className={styles.addRow} onClick={p.onAdd}>
-              <Icon name="add" size={26} />
-              <span className={styles.addLabel}>Add channel</span>
-            </div>
-          )}
-        </>
-      )}
     </div>
   );
 }
 
-function SidebarRow({ item: c, onOpen }: { item: SidebarItem; onOpen(id: string): void }) {
+function SidebarRow({
+  item: c,
+  muted,
+  onOpen,
+}: {
+  item: SidebarItem;
+  muted: boolean;
+  onOpen(id: string): void;
+}) {
+  const label = [c.name, c.unread ? `${c.unread} unread` : '', muted ? 'Muted' : '']
+    .filter(Boolean)
+    .join(', ');
   return (
-    <div
-      className={c.unread ? `${styles.item} ${styles.unread}` : styles.item}
+    <button
+      type="button"
+      className={`${styles.item}${c.unread ? ` ${styles.unread}` : ''}${muted ? ` ${styles.muted}` : ''}`}
       onClick={() => onOpen(c.id)}
+      aria-label={label}
     >
-      {c.member ? (
-        <div className={styles.dmAv} style={{ background: c.member.bg }}>
-          {c.member.e}
-        </div>
-      ) : (
-        <span className={styles.hash}>#</span>
+      <span className={styles.tile} style={{ backgroundColor: c.bg }} aria-hidden="true">
+        {c.e}
+      </span>
+      <span className={styles.name}>{c.name}</span>
+      {c.unread > 0 && (
+        <span className={styles.badge} aria-hidden="true">
+          {c.unread}
+        </span>
       )}
-      <div className={styles.name}>{c.name}</div>
-      {c.member && c.unread > 0 && <div className={styles.badge}>{c.unread}</div>}
-    </div>
+      {muted && (
+        <span className={styles.muteIcon} aria-label="Muted">
+          🔕
+        </span>
+      )}
+    </button>
   );
 }

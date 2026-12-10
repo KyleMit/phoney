@@ -1,0 +1,40 @@
+.on,
+.off {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  width: 56px;
+  height: 34px;
+  border-radius: 17px;
+  background: #d6d4d8;
+  transition: background 180ms ease;
+}
+
+.on {
+  background: #1f7a4d;
+}
+
+.on::before,
+.off::before {
+  content: '';
+  width: 28px;
+  height: 28px;
+  margin-left: 3px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 25%);
+  transition: transform 180ms ease;
+}
+
+.on::before {
+  transform: translateX(22px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .on,
+  .off,
+  .on::before,
+  .off::before {
+    transition: none;
+  }
+}

@@ -1,11 +1,12 @@
 /**
  * Crew's persisted state, and the shape checks that make old or corrupt data
- * fall back to the defaults. Drafts, sheets, status and the Notifications
+ * fall back to the defaults. Drafts, sheets and the Notifications
  * toggle still live in memory.
  */
 import { createStore, type Store } from '@/lib/storage';
-import { DEFAULT_STARRED, SEED_CHANNELS } from './data/channels';
+import { DEFAULT_STARRED, RECENT_IDS, SEED_CHANNELS } from './data/channels';
 import { MEMBERS } from './data/members';
+import { STATUSES } from './data/workspace';
 import { channelSlug, seedUnread } from './model';
 import type { AddedChannel, Message, MineMap, SectionsOpen, SentMap, UnreadMap } from './types';
 
@@ -50,6 +51,8 @@ export function isAddedList(x: unknown): x is AddedChannel[] {
         a.id !== '' &&
         a.id === channelSlug(a.id) &&
         typeof a.created === 'string' &&
+        (a.createdAt === undefined ||
+          (typeof a.createdAt === 'number' && Math.abs(a.createdAt) <= 8.64e15)) &&
         (a.e === undefined || typeof a.e === 'string') &&
         (a.bg === undefined || (typeof a.bg === 'string' && /^#[0-9a-f]{6}$/i.test(a.bg))),
     )
@@ -131,4 +134,16 @@ export const sectionsStore = createStore<SectionsOpen>('crew.sections', {
   version: 1,
   defaults: { starred: true, channels: true, dms: true },
   validate: isSectionsOpen,
+});
+
+export const recentStore = createStore<string[]>('crew.recent', {
+  version: 1,
+  defaults: [...RECENT_IDS],
+  validate: (value) => isIdList(value) && value.length <= 6,
+});
+
+export const statusStore = createStore<string>('crew.status', {
+  version: 1,
+  defaults: STATUSES[0]!.e,
+  validate: (value) => STATUSES.some((status) => status.e === value),
 });

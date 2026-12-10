@@ -56,9 +56,16 @@ export function createdChannel(a: AddedChannel): Channel {
     e: a.e ?? DEFAULT_CHANNEL_LOOK.e,
     bg: a.bg ?? DEFAULT_CHANNEL_LOOK.bg,
     memberIds: ['me'],
+    custom: true,
     msgs: [
       { id: `${a.id}:0`, div: 'Today' },
-      { id: `${a.id}:1`, who: 'me', text: CREATED_TEXT, time: a.created },
+      {
+        id: `${a.id}:1`,
+        who: 'me',
+        text: CREATED_TEXT,
+        time: a.created,
+        ...(a.createdAt === undefined ? {} : { at: a.createdAt }),
+      },
     ],
   };
 }
@@ -126,9 +133,11 @@ export function channelSlug(v: string): string {
 export interface SidebarItem {
   id: string;
   name: string;
-  /** Set for a DM (drawn with the member's avatar instead of #). */
-  member?: Member;
+  e: string;
+  bg: string;
   unread: number;
+  /** A collapsed section still shows its unread rows. */
+  visible: boolean;
 }
 
 export interface Section {
@@ -148,23 +157,27 @@ export function homeSections(
   unread: UnreadMap,
 ): Section[] {
   const isStarred = new Set(starred);
-  const item = (id: string): SidebarItem => {
-    const ch = dir.byId[id]!;
-    return { id, name: channelName(ch), member: dmMember(ch), unread: unreadCount(unread, id) };
-  };
   const section = (key: SectionKey, title: string, ids: readonly string[], canAdd = false) => ({
     key,
     title,
     canAdd,
     open: open[key],
-    items: ids.map(item),
+    items: ids.map((id): SidebarItem => {
+      const ch = dir.byId[id]!;
+      const count = unreadCount(unread, id);
+      return {
+        id,
+        name: channelName(ch),
+        e: ch.e,
+        bg: ch.bg,
+        unread: count,
+        visible: open[key] || count > 0,
+      };
+    }),
   });
+  const knownStarred = starred.filter((id) => dir.byId[id]);
   return [
-    section(
-      'starred',
-      'Starred',
-      starred.filter((id) => dir.byId[id]),
-    ),
+    ...(knownStarred.length ? [section('starred', 'Starred', knownStarred)] : []),
     section(
       'channels',
       'Channels',
@@ -222,11 +235,14 @@ export function channelEntries(
   sent: readonly Message[] | undefined,
   now = new Date(),
 ): readonly Entry[] {
-  if (!sent?.length) return ch.msgs;
-  const entries = [...ch.msgs];
+  const creation = ch.custom && lastMessage(ch, undefined);
+  const datedCreation = creation && creation.at !== undefined ? creation : undefined;
+  if (!sent?.length && !datedCreation) return ch.msgs;
+  const entries = datedCreation ? [] : [...ch.msgs];
+  const messages = datedCreation ? [datedCreation, ...(sent ?? [])] : (sent ?? []);
   const usedDays = new Set<string>();
   let previousDay = '';
-  for (const message of sent) {
+  for (const message of messages) {
     const date = message.at === undefined ? now : new Date(message.at);
     const day = dayKey(date);
     if (day !== previousDay) {
@@ -347,22 +363,59 @@ export function bumpUnread(u: UnreadMap, id: string): UnreadMap {
 export interface DmRow {
   id: string;
   member: Member;
-  /** Last message, "You: " first if the user sent it. */
   sub: string;
   time: string;
-  unread: boolean;
+  unread: number;
 }
 
-export function dmRows(dir: Directory, sent: SentMap, unread: UnreadMap): DmRow[] {
-  return dir.dms.map((id) => {
+/** Converts a seed's twelve-hour clock into minutes after midnight. */
+export function clockMinutes(clock: string): number {
+  const match = /^(\d{1,2}):(\d{2}) (AM|PM)$/.exec(clock);
+  if (!match) return 0;
+  return ((Number(match[1]) % 12) + (match[3] === 'PM' ? 12 : 0)) * 60 + Number(match[2]);
+}
+
+function seedDmDate(ch: Channel, last: Message, now: Date): Date {
+  const day = new Date(now);
+  const index = ch.msgs.lastIndexOf(last);
+  if (index < 0) return day;
+  const divider = ch.msgs.slice(0, index).reverse().find(isDivider)?.div;
+  if (divider === 'Yesterday') day.setDate(day.getDate() - 1);
+  day.setHours(0, clockMinutes(last.time), 0, 0);
+  return day;
+}
+
+export function dmRows(
+  dir: Directory,
+  sent: SentMap,
+  unread: UnreadMap,
+  now = new Date(),
+): DmRow[] {
+  const rows = dir.dms.map((id) => {
     const ch = dir.byId[id]!;
-    const last = lastMessage(ch, sentMessages(sent, id));
+    const messages = sentMessages(sent, id);
+    const last = lastMessage(ch, messages);
+    const date = last && (last.at === undefined ? seedDmDate(ch, last, now) : new Date(last.at));
     return {
-      id,
-      member: dmMember(ch)!,
-      sub: last ? (last.who === 'me' ? 'You: ' : '') + last.text : '',
-      time: last?.time ?? '',
-      unread: unreadCount(unread, id) > 0,
+      at: date?.getTime() ?? -Infinity,
+      actual: Boolean(messages?.length),
+      today: Boolean(date && daysAgo(date, now) === 0),
+      row: {
+        id,
+        member: dmMember(ch)!,
+        sub: last ? (last.who === 'me' ? 'You: ' : '') + last.text : '👋 Say hi',
+        time: date && last ? (daysAgo(date, now) === 0 ? last.time : dayLabel(date, now)) : '',
+        unread: unreadCount(unread, id),
+      },
     };
   });
+  const currentTime = now.getTime();
+  const firstActualToday = rows.reduce(
+    (first, row) => (row.actual && row.today ? Math.min(first, row.at) : first),
+    currentTime,
+  );
+  // Illustrative clocks that haven't happened yet sort behind conversations active today.
+  const sortTime = (row: (typeof rows)[number]) =>
+    !row.actual && row.at > currentTime ? firstActualToday - 1 : row.at;
+  return rows.sort((a, b) => sortTime(b) - sortTime(a) || b.at - a.at).map(({ row }) => row);
 }

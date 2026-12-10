@@ -11,6 +11,10 @@
   overflow: hidden;
 }
 
+.content {
+  display: contents;
+}
+
 /* ---------- header on the DMs / Activity / Search / More tabs ---------- */
 
 .head {
@@ -38,9 +42,9 @@
   position: relative;
 }
 
-/* Home: the navy shows behind the white card's rounded top. */
+/* Home: the plum shows behind the white card's rounded top. */
 .bodyHome {
-  background: #1f3d64;
+  background: #4a2c60;
 }
 
 /* ---------- compose button (Home) ---------- */
@@ -48,16 +52,17 @@
 .fab {
   position: absolute;
   right: 16px;
-  bottom: 96px;
-  width: 62px;
-  height: 62px;
-  border-radius: 18px;
-  background: #1f3d64;
+  bottom: 92px;
+  width: 64px;
+  height: 64px;
+  border: 0;
+  border-radius: 20px;
+  background: #4a2c60;
   color: #ffffff;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 6px 16px rgb(74 44 96 / 40%);
   z-index: 3;
 }
 
@@ -72,11 +77,16 @@
   height: 74px;
   display: flex;
   align-items: center;
-  background: #f8f8f8;
+  background: #ffffff;
   border-top: 1px solid #e8e8e8;
 }
 
 .tab {
+  appearance: none;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  font: inherit;
   flex: 1;
   height: 100%;
   display: flex;
@@ -88,6 +98,7 @@
 }
 
 .tabPill {
+  position: relative;
   width: 62px;
   height: 34px;
   border-radius: 17px;
@@ -107,9 +118,29 @@
 }
 
 .tabOn .tabPill {
-  background: #e4e8f0;
+  background: #efe5f5;
+  color: #4a2c60;
 }
 
 .tabOn .tabLabel {
+  font-weight: 900;
+}
+
+.tabBadge {
+  position: absolute;
+  top: -5px;
+  right: 6px;
+  box-sizing: border-box;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid #ffffff;
+  border-radius: 11px;
+  background: #e01e5a;
+  color: #ffffff;
+  font-size: 12px;
   font-weight: 900;
 }

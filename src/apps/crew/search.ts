@@ -27,17 +27,29 @@ export interface SearchResult {
   sub: string;
 }
 
-export function searchResults(query: string, dir: Directory, sent: SentMap): SearchResult[] {
+export function searchResults(
+  query: string,
+  dir: Directory,
+  sent: SentMap,
+  recent: readonly string[] = RECENT_IDS,
+): SearchResult[] {
   const q = query.trim().toLowerCase();
   if (!q) {
-    return RECENT_IDS.filter((id) => dir.byId[id]).map((id) => ({
-      key: `recent:${id}`,
-      chan: id,
-      e: '🕘',
-      bg: '#f4f4f4',
-      title: `#${id}`,
-      sub: 'Recent',
-    }));
+    return recent.flatMap((id) => {
+      const channel = dir.byId[id];
+      return channel
+        ? [
+            {
+              key: `recent:${id}`,
+              chan: id,
+              e: channel.e,
+              bg: channel.bg,
+              title: channelTitle(channel),
+              sub: 'Recent',
+            },
+          ]
+        : [];
+    });
   }
   const ids = allIds(dir);
   const channels: SearchResult[] = [];

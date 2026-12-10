@@ -43,16 +43,30 @@ export const DmsTab = memo(function DmsTab(p: {
   return (
     <>
       {rows.map((r) => (
-        <ListRow
+        <button
+          type="button"
           key={r.id}
-          e={r.member.e}
-          avBg={r.member.bg}
-          title={r.member.name}
-          sub={r.sub}
-          right={r.time}
-          unread={r.unread}
+          className={`${styles.row} ${styles.dmRow} ${r.unread > 0 ? styles.rowUnread : ''}`}
           onClick={() => onOpen(r.id)}
-        />
+        >
+          <span className={styles.av} style={{ backgroundColor: r.member.bg }} aria-hidden="true">
+            {r.member.e}
+          </span>
+          <span className={styles.text}>
+            <span className={styles.title}>{r.member.name}</span>
+            <span className={styles.sub}>{r.sub}</span>
+          </span>
+          {(r.time || r.unread > 0) && (
+            <span className={styles.dmMeta}>
+              {r.time}
+              {r.unread > 0 && (
+                <span className={styles.dmBadge} aria-label={`${r.unread} unread`}>
+                  {r.unread}
+                </span>
+              )}
+            </span>
+          )}
+        </button>
       ))}
     </>
   );

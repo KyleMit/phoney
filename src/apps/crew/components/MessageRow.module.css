@@ -66,6 +66,10 @@
   font-weight: 900;
 }
 
+.status {
+  font-size: 17px;
+}
+
 .time {
   font-size: 14px;
   color: #616061;

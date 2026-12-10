@@ -15,6 +15,7 @@ interface Props {
   /** Arrived while the channel was open: pops in. */
   fresh: boolean;
   flash?: number;
+  status?: string;
   onReact(mid: string, e: string): void;
   onPick(mid: string): void;
   onCard(card: LinkCard): void;
@@ -41,6 +42,7 @@ export const MessageRow = memo(function MessageRow(p: Props) {
       <div className={styles.body}>
         <div className={styles.who}>
           <span className={styles.whoName}>{w.name}</span>
+          {p.status && <span className={styles.status}>{p.status}</span>}
           <span className={styles.time}>{m.time}</span>
         </div>
         <div className={styles.text}>{m.text}</div>

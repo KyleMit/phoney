@@ -11,9 +11,9 @@ describe('searchResults', () => {
   it('shows recent channels for an empty query', () => {
     const r = searchResults('  ', dir, {});
     expect(r.map((x) => [x.title, x.sub, x.e])).toEqual([
-      ['#general', 'Recent', '🕘'],
-      ['#art-club', 'Recent', '🕘'],
-      ['#snacks', 'Recent', '🕘'],
+      ['#general', 'Recent', '👋'],
+      ['#art-club', 'Recent', '🎨'],
+      ['#snacks', 'Recent', '🍎'],
     ]);
   });
 

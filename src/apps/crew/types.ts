@@ -49,6 +49,7 @@ export interface Channel {
   e: string;
   bg: string;
   memberIds: readonly MemberId[];
+  custom?: true;
   /** Shows "Only some people can post." instead of the composer. */
   readOnly?: boolean;
   /** Unread count the phone starts with. */
@@ -63,6 +64,7 @@ export interface AddedChannel {
   id: string;
   /** When it was created ("1:51 PM"), for its first message. */
   created: string;
+  createdAt?: number;
   e?: string;
   bg?: string;
 }
