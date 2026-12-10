@@ -2,17 +2,24 @@ import { memo, useCallback, useLayoutEffect, useMemo, useRef } from 'react';
 import type { MouseEvent } from 'react';
 import { phoneRect } from '@/shell/layers/placement';
 import { useDrag } from '@/shell/gestures/useDrag';
-import { usePhone } from '@/shell/phone/context';
+import { useCallLog, usePhone } from '@/shell/phone/context';
 import { Icon } from '@/shell/Icon';
 import { PEOPLE, type ChatId, type PersonId } from '../data/people';
 import type { StoryOwner } from '../data/stories';
-import { lastChatMsg, rowPreview, type Thread, type Threads } from '../model';
+import {
+  callPreview,
+  completedChatterCalls,
+  latestActivityIsCall,
+  latestChatterCalls,
+  type ChatterCall,
+} from '../calls';
+import { fmtTime, lastChatMsg, rowPreview, type Thread, type Threads } from '../model';
 import { chatOrder, PEOPLE_LIST } from '../search';
 import { storyOrder } from '../stories';
 import { isMutedNow, type Muted } from '../store';
 import type { ListState, Seen } from '../actions';
 import { useChatterActions } from '../context';
-import { Avatar } from './Avatar';
+import { Avatar, ChatAvatar } from './Avatar';
 import styles from './ChatsTab.module.css';
 import ink from './Press.module.css';
 import { MatchText } from './MatchText';
@@ -44,7 +51,9 @@ export function ChatsTab({
 }: Props) {
   const phone = usePhone();
   const act = useChatterActions();
-  const ids = chatOrder(threads, list.q, archive);
+  const log = useCallLog();
+  const latest = useMemo(() => latestChatterCalls(completedChatterCalls(log)), [log]);
+  const ids = chatOrder(threads, list.q, archive, latest);
   const open = useCallback(
     (id: ChatId) => {
       phone.sound('tap');
@@ -97,6 +106,7 @@ export function ChatsTab({
             key={id}
             id={id}
             thread={threads[id]}
+            call={latest[id]}
             active={active}
             muted={isMutedNow(muted, id, muteNow)}
             typing={typing[id]}
@@ -203,6 +213,7 @@ const StoriesRow = memo(function StoriesRow({
 interface RowProps {
   id: ChatId;
   thread: Thread;
+  call?: ChatterCall;
   active: boolean;
   muted: boolean;
   typing?: PersonId;
@@ -214,6 +225,7 @@ interface RowProps {
 const ChatRow = memo(function ChatRow({
   id,
   thread,
+  call,
   active,
   muted,
   typing,
@@ -231,7 +243,8 @@ const ChatRow = memo(function ChatRow({
     onLongPress: () => onActions(id, row.current),
   });
   const last = lastChatMsg(thread);
-  const sent = last?.from === 'me' ? last.id : 0;
+  const shownCall = call && latestActivityIsCall(thread, call) ? call : undefined;
+  const sent = !shownCall && last?.from === 'me' ? last.id : 0;
   const seen = sent > 0 && sent <= thread.seenId;
   const delivered = sent > 0 && sent <= thread.deliveredId;
   return (
@@ -252,10 +265,10 @@ const ChatRow = memo(function ChatRow({
       data-testid={`chat-row-${id}`}
       {...bind}
     >
-      <Avatar id={id} size={58}>
-        {active && p.online && <div className={styles.rowOnline} />}
-        {active && p.ago && <div className={styles.ago}>{p.ago}</div>}
-      </Avatar>
+      <ChatAvatar id={id} size={58}>
+        {active && p.online && <span className={styles.rowOnline} />}
+        {active && p.ago && <span className={styles.ago}>{p.ago}</span>}
+      </ChatAvatar>
       <div className={styles.rowMain}>
         <div className={styles.rowTop}>
           <div className={styles.rowName}>
@@ -277,8 +290,12 @@ const ChatRow = memo(function ChatRow({
             </div>
           ) : (
             <>
-              <div className={styles.rowPreview}>{rowPreview(thread)}</div>
-              <div className={styles.rowTime}>· {thread.time}</div>
+              <div className={styles.rowPreview}>
+                {shownCall ? callPreview(shownCall) : rowPreview(thread)}
+              </div>
+              <div className={styles.rowTime}>
+                · {shownCall ? fmtTime(new Date(shownCall.at)) : thread.time}
+              </div>
             </>
           )}
         </div>

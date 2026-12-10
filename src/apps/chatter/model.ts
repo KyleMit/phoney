@@ -244,10 +244,13 @@ export function avatar(id: PersonId, size: number): AvatarLook {
   };
 }
 
-/** "Active now", "Active 1h ago", "6 members". */
+/** Presence only appears while the local user shares their active status. */
 export function chatStatus(id: ChatId, active = true): string {
   const p = PEOPLE[id];
-  if (p.group) return `${p.group.length + 1} members`;
+  if (p.group) {
+    const member = active && p.group.find((person) => PEOPLE[person].online);
+    return member ? `${PEOPLE[member].name} is active` : `${p.group.length + 1} members`;
+  }
   if (!active) return '';
   return p.online ? 'Active now' : `Active ${p.ago || '2h'} ago`;
 }

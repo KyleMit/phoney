@@ -90,6 +90,22 @@
   padding: 0 6px;
 }
 
+.headBtn,
+.who {
+  min-height: 44px;
+  border: 0;
+  padding: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.headBtn:active,
+.who:active {
+  background: rgba(5, 5, 5, 0.08);
+}
+
 .headBtn {
   width: 44px;
   height: 44px;
@@ -106,6 +122,7 @@
 
 .who {
   flex: 1;
+  color: var(--ch-in-text, #050505);
   min-width: 0;
   display: flex;
   align-items: center;
@@ -120,7 +137,7 @@
   height: 13px;
   border-radius: 50%;
   background: #31a24c;
-  border: 2px solid #fff;
+  border: 2.5px solid var(--ch-head);
 }
 
 .whoText {
@@ -128,7 +145,8 @@
 }
 
 .name {
-  font-size: 18px;
+  display: block;
+  font-size: 17px;
   font-weight: 700;
   white-space: nowrap;
   overflow: hidden;
@@ -136,6 +154,7 @@
 }
 
 .status {
+  display: block;
   font-size: 13.5px;
   color: var(--ch-sub);
 }

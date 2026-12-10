@@ -1,4 +1,5 @@
 /** List ordering and the live name searches (chat list, "To:" field). Pure. */
+import { latestActivityAt, type ChatterCall } from './calls';
 import { CHAT_IDS, PEOPLE, type ChatId } from './data/people';
 import type { Threads } from './model';
 
@@ -6,7 +7,12 @@ const norm = (q: string) => q.trim().toLowerCase();
 const nameHas = (id: ChatId, q: string) => !q || PEOPLE[id].name.toLowerCase().includes(q);
 
 /** Chats whose name contains `query`: pinned first, then newest first. */
-export function chatOrder(threads: Threads, query: string, archived = false): ChatId[] {
+export function chatOrder(
+  threads: Threads,
+  query: string,
+  archived = false,
+  calls?: Partial<Record<ChatId, ChatterCall>>,
+): ChatId[] {
   const q = norm(query);
   return (Object.keys(threads) as ChatId[])
     .filter((id) => threads[id].archived === archived && nameHas(id, q))
@@ -14,7 +20,7 @@ export function chatOrder(threads: Threads, query: string, archived = false): Ch
       const A = threads[a];
       const B = threads[b];
       if (A.pinned !== B.pinned) return A.pinned ? -1 : 1;
-      return B.ts - A.ts;
+      return latestActivityAt(B, calls?.[b]) - latestActivityAt(A, calls?.[a]);
     });
 }
 

@@ -10,3 +10,22 @@
   justify-content: center;
   font-weight: 700;
 }
+
+.group {
+  position: relative;
+  flex: none;
+}
+
+.group .pair {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.group .pair + .pair {
+  top: auto;
+  left: auto;
+  right: 0;
+  bottom: 0;
+  box-shadow: 0 0 0 2px var(--ch-avatar-ring, #fff);
+}

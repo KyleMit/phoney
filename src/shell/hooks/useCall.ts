@@ -17,6 +17,7 @@ export function useCall({ sound, vibrate }: Deps) {
   const [call, dispatch] = useReducer(callReducer, null);
   const [log, setLog] = useState<CallLogEntry[]>([]);
   const callRef = useRef(call);
+  const currentLog = useRef<CallLogEntry | null>(null);
   useEffect(() => {
     callRef.current = call;
   });
@@ -33,13 +34,15 @@ export function useCall({ sound, vibrate }: Deps) {
 
   const start = useCallback(
     (req: CallRequest) => {
-      if (callRef.current) {
+      if (callRef.current || currentLog.current) {
         dispatch({ type: 'start', req }); // restores a minimized call
         return;
       }
       const c = newCall(req);
+      const entry = logEntry(c, Date.now());
+      currentLog.current = entry;
       dispatch({ type: 'start', req });
-      setLog((l) => [logEntry(c, Date.now()), ...l].slice(0, MAX_LOG));
+      setLog((l) => [entry, ...l].slice(0, MAX_LOG));
       sound('ringback');
       stopTimers();
       timers.current.ring = setInterval(() => sound('ringback'), 2000);
@@ -60,7 +63,17 @@ export function useCall({ sound, vibrate }: Deps) {
   const end = useCallback(() => {
     stopTimers();
     const c = callRef.current;
-    if (!c || c.phase === 'ended') return;
+    const entry = currentLog.current;
+    if (!c || c.phase === 'ended' || !entry) return;
+    currentLog.current = null;
+    const at = Date.now();
+    const durationSeconds =
+      c.phase === 'connected' ? Math.max(0, Math.floor((at - c.t0) / 1000)) : null;
+    setLog((log) =>
+      log.map((item) =>
+        item === entry ? { ...item, completed: { at, durationSeconds, video: c.video } } : item,
+      ),
+    );
     sound('end');
     vibrate(30);
     dispatch({ type: 'end' });

@@ -3,6 +3,7 @@ import { Icon } from '@/shell/Icon';
 import { useDrag } from '@/shell/gestures/useDrag';
 import { usePhone } from '@/shell/phone/context';
 import { PEOPLE, type ChatId, type PersonId } from '../data/people';
+import { interleaveCalls, type ChatterCall } from '../calls';
 import type { VoicePlayer } from '../voicePlayback';
 import { isBig, sameSender, type ChatMsg, type PhotoMsg, type Thread } from '../model';
 import { lastSent } from '../threads';
@@ -18,6 +19,7 @@ import {
 } from '../timeline';
 import { threadHighlight } from '../threadSearch';
 import { Avatar } from './Avatar';
+import { CallCards } from './CallCards';
 import { VoiceNote } from './VoiceNote';
 import { PhotoThumbnail } from './PhotoThumbnail';
 import styles from './MessageList.module.css';
@@ -28,6 +30,8 @@ interface ListProps {
   thread: Thread;
   chat: ChatId;
   now: number;
+  calls: readonly ChatterCall[];
+  onCallBack(call: ChatterCall): void;
   freshAfter: number;
   focusId?: number;
   timeId: number | null;
@@ -48,12 +52,15 @@ const REPLY_THRESHOLD = 56;
 
 export const MessageList = memo(function MessageList(p: ListProps) {
   const messages = p.thread.msgs.filter((m) => m.type !== 'date');
+  const calls = interleaveCalls(messages, p.calls);
+  const callTime = (at: number) => timelineTime(at, p.now);
   const byId = new Map(messages.map((message) => [message.id, message]));
   const own = lastSent(messages);
   const tail = messages.at(-1);
   const typing = p.typing;
   const joinsDots = Boolean(
     typing &&
+    !calls.after.length &&
     tail?.from === 'them' &&
     (tail.who ?? p.chat) === typing &&
     !isBig(tail) &&
@@ -66,13 +73,17 @@ export const MessageList = memo(function MessageList(p: ListProps) {
         const previous = messages[index - 1];
         const next = messages[index + 1];
         const timeBlock = startsTimeBlock(message, previous);
-        const joinPrev = !timeBlock && sameSender(previous, message);
+        const insertCalls = calls.before.get(message.id);
+        const joinPrev = !insertCalls && !timeBlock && sameSender(previous, message);
         const joinNext = next
-          ? !startsTimeBlock(next, message) && sameSender(message, next)
+          ? !calls.before.has(next.id) &&
+            !startsTimeBlock(next, message) &&
+            sameSender(message, next)
           : joinsDots;
         const receipt = message === own ? receiptFor(p.thread, message.id) : undefined;
         return (
           <Fragment key={message.id}>
+            <CallCards calls={insertCalls} onCallBack={p.onCallBack} formatTime={callTime} />
             {timeBlock && <div className={styles.date}>{timelineTime(message.at, p.now)}</div>}
             <MessageRow
               m={message}
@@ -99,6 +110,7 @@ export const MessageList = memo(function MessageList(p: ListProps) {
           </Fragment>
         );
       })}
+      <CallCards calls={calls.after} onCallBack={p.onCallBack} formatTime={callTime} />
       {typing && <TypingIndicator who={typing} joined={joinsDots} />}
     </>
   );
