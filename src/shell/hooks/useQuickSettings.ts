@@ -4,6 +4,8 @@ import { usePersistentState } from '@/lib/usePersistentState';
 
 export interface QuickSettings {
   wifi: boolean;
+  /** Saved on entry to Airplane mode, until it is turned off again. */
+  wifiBeforeAirplane?: boolean;
   sound: boolean;
   bt: boolean;
   airplane: boolean;
@@ -15,7 +17,7 @@ export interface QuickSettings {
   brightness: number;
 }
 
-export type QuickToggle = Exclude<keyof QuickSettings, 'brightness'>;
+export type QuickToggle = Exclude<keyof QuickSettings, 'brightness' | 'wifiBeforeAirplane'>;
 
 export const quickStore = createStore<QuickSettings>('shell.quick', {
   version: 1,
@@ -36,7 +38,15 @@ export const MIN_BRIGHTNESS = 0.35;
 
 export function toggleQuick(q: QuickSettings, key: QuickToggle): QuickSettings {
   const next = { ...q, [key]: !q[key] };
-  if (key === 'airplane' && next.airplane) next.wifi = false;
+  if (key === 'airplane') {
+    if (next.airplane) {
+      next.wifiBeforeAirplane = q.wifi;
+      next.wifi = false;
+    } else {
+      next.wifi = q.wifiBeforeAirplane ?? true;
+      delete next.wifiBeforeAirplane;
+    }
+  }
   return next;
 }
 
