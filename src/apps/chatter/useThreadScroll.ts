@@ -24,7 +24,8 @@ function readPosition(el: HTMLDivElement): Position {
       const { top, bottom } = row.getBoundingClientRect();
       if (bottom <= viewport.top) continue;
       if (top >= viewport.bottom) break;
-      anchors.push({ row, offset: top - viewport.top });
+      // A reversed scroller keeps its bottom edge fixed during a resize.
+      anchors.push({ row, offset: top - viewport.bottom });
       // If the history limit drops the first visible row, its neighbor can anchor.
       if (anchors.length === 2) break;
     }
@@ -42,7 +43,7 @@ function restorePosition(el: HTMLDivElement, position: Position) {
   const viewport = el.getBoundingClientRect();
   const scale = viewport.width / el.offsetWidth;
   if (scale <= 0) return;
-  const offset = anchor.row.getBoundingClientRect().top - viewport.top;
+  const offset = anchor.row.getBoundingClientRect().top - viewport.bottom;
   const delta = (offset - anchor.offset) / scale;
   if (Math.abs(delta) >= 0.5) el.scrollTop += delta;
 }
@@ -82,20 +83,6 @@ export function useThreadScroll(messages: readonly Message[], typing: boolean) {
     before.current = readPosition(el);
     // Typing dots also change the content's height below the anchor.
   }, [lastId, messages, typing]);
-
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el || typeof ResizeObserver === 'undefined') return;
-    // The keyboard animates the viewport height without dispatching a scroll.
-    // Keep the older-message anchor current through that layout change.
-    const observer = new ResizeObserver(() => {
-      if (!el.clientHeight || !el.offsetWidth || jumping.current) return;
-      restorePosition(el, before.current);
-      before.current = readPosition(el);
-    });
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
 
   const cancelJump = useCallback(() => {
     jumping.current = false;
