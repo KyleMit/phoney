@@ -14,6 +14,7 @@ import {
   hasMine,
   markRead,
   newMessage,
+  sentMessages,
   toggleId,
   toggleMine,
 } from './model';
@@ -44,7 +45,7 @@ type Timer = ReturnType<typeof setTimeout>;
 interface OpenSheet {
   id: SheetId;
   seq: number;
-  channel: string | null;
+  channel: Channel | undefined;
   closing: boolean;
 }
 
@@ -82,9 +83,9 @@ export function useCrew(phone: PhoneServices, intent: Intent<CrewIntent> | undef
   const dir = useMemo(() => buildDirectory(SEED_CHANNELS, added), [added]);
 
   // Latest state, for actions (which are created once) and for timeouts.
-  const live = useRef({ chan, dir, mine, muted, notif });
+  const live = useRef({ chan, dir, mine, muted, notif, sent });
   useEffect(() => {
-    live.current = { chan, dir, mine, muted, notif };
+    live.current = { chan, dir, mine, muted, notif, sent };
   });
   const pending = useRef(new Map<string, { react: Timer; reply: Timer }>());
 
@@ -99,7 +100,13 @@ export function useCrew(phone: PhoneServices, intent: Intent<CrewIntent> | undef
     };
     const revealSheet = (id: SheetId) => {
       timers.clear(statusTimer.current);
-      setSheet({ id, seq: ++sheetSeq.current, channel: live.current.chan, closing: false });
+      const { chan, dir: currentDir } = live.current;
+      setSheet({
+        id,
+        seq: ++sheetSeq.current,
+        channel: chan ? currentDir.byId[chan] : undefined,
+        closing: false,
+      });
     };
 
     /** Opens a channel without a sound (notifications, intents). */
@@ -272,11 +279,26 @@ export function useCrew(phone: PhoneServices, intent: Intent<CrewIntent> | undef
         setStarred((l) => toggleId(l, cid));
       },
       leaveChannel(cid: string) {
-        if (!live.current.dir.byId[cid]?.custom) return;
+        const channel = live.current.dir.byId[cid];
+        if (!channel?.custom) return;
         const previous = pending.current.get(cid);
         timers.clear(previous?.react);
         timers.clear(previous?.reply);
         pending.current.delete(cid);
+        const messageIds = new Set(
+          [...channel.msgs, ...(sentMessages(live.current.sent, cid) ?? [])].map(
+            (entry) => entry.id,
+          ),
+        );
+        setSent((map) => {
+          if (!Object.hasOwn(map, cid)) return map;
+          const next = { ...map };
+          delete next[cid];
+          return next;
+        });
+        setMine((map) =>
+          Object.fromEntries(Object.entries(map).filter(([id]) => !messageIds.has(id))),
+        );
         setAdded((list) => list.filter((channel) => channel.id !== cid));
         setStarred((list) => list.filter((id) => id !== cid));
         setMuted((list) => list.filter((id) => id !== cid));

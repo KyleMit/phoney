@@ -26,7 +26,7 @@ function Crew({ phone, sb, intent }: AppProps<CrewIntent>) {
   const { tab, dir, actions: a } = crew;
   const channel = crew.chan ? dir.byId[crew.chan] : undefined;
   const sheet = crew.sheet;
-  const sheetChannel = sheet?.channel ? dir.byId[sheet.channel] : undefined;
+  const sheetChannel = sheet?.channel;
   const dmUnread = dir.dms.reduce((total, id) => total + unreadCount(crew.unread, id), 0);
 
   return (

@@ -394,10 +394,15 @@ export function dmRows(
   return dir.dms
     .map((id) => {
       const ch = dir.byId[id]!;
-      const last = lastMessage(ch, sentMessages(sent, id));
+      const messages = sentMessages(sent, id);
+      const last = lastMessage(ch, messages);
       const date = last && (last.at === undefined ? seedDmDate(ch, last, now) : new Date(last.at));
+      const displayedAt = date?.getTime() ?? -Infinity;
+      // Seed clocks are illustrative. A future seed should never outrank a post sent now.
+      const at = messages?.length ? displayedAt : Math.min(displayedAt, now.getTime() - 1);
       return {
-        at: date?.getTime() ?? -Infinity,
+        at,
+        displayedAt,
         row: {
           id,
           member: dmMember(ch)!,
@@ -407,6 +412,6 @@ export function dmRows(
         },
       };
     })
-    .sort((a, b) => b.at - a.at)
+    .sort((a, b) => b.at - a.at || b.displayedAt - a.displayedAt)
     .map(({ row }) => row);
 }

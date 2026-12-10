@@ -342,9 +342,9 @@ describe('Crew', () => {
     expect(within(section('dms')).getByText('Bear')).toBeInTheDocument();
   });
 
-  it('the compose button opens a channel with the keyboard up', () => {
+  it('the compose button opens a channel with the keyboard up only once', () => {
     vi.useFakeTimers();
-    const { phone } = renderApp(Crew);
+    const { phone, pressBack } = renderApp(Crew);
     tap('New message');
     expect(sheet()).toHaveTextContent('New message to…');
     expect(within(sheet()).queryByText('announcements')).toBeNull();
@@ -355,6 +355,11 @@ describe('Crew', () => {
     act(() => vi.advanceTimersByTime(80));
     expect(keyboard(phone)).toMatchObject({ enter: 'send' });
     expect(screen.getByTestId('crew-composer')).not.toHaveTextContent('Message Owl');
+    fireEvent.click(screen.getByTestId('crew-channel-info'));
+    pressBack('crew');
+    finishSheet();
+    act(() => vi.advanceTimersByTime(80));
+    expect(phone.openKeyboard).toHaveBeenCalledTimes(1);
   });
 
   it('attachments send straight away', () => {
@@ -417,6 +422,7 @@ describe('Crew', () => {
     expect(saved('channels')).toEqual([
       expect.objectContaining({ id: 'dinos', e: '🦖', bg: '#dcf5d4' }),
     ]);
+    post(phone, 'Old doodle');
     fireEvent.click(screen.getByTestId('crew-channel-info'));
     click('Mute');
     click('Star');
@@ -429,5 +435,9 @@ describe('Crew', () => {
     expect(saved('muted')).not.toContain('dinos');
     expect(saved('starred')).not.toContain('dinos');
     expect(screen.getByText('toybox')).toBeInTheDocument();
+    tap('Add channel');
+    click('dinos');
+    finishSheet();
+    expect(screen.queryByText('Old doodle')).not.toBeInTheDocument();
   });
 });
