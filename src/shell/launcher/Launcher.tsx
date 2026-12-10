@@ -16,6 +16,7 @@ import { AppIcon } from '../AppIcon';
 import { Icon } from '../Icon';
 import { useDrag } from '../gestures/useDrag';
 import type { SheetName, SheetSwipe } from '../gestures/sheetSwipe';
+import type { PhoneRect } from '../layers/placement';
 import { useNow } from '@/lib/useNow';
 import { fmtClock, fmtLongDate } from '@/lib/time';
 import { APPS, appName, type AppShortcut } from '@/apps/registry';
@@ -48,7 +49,10 @@ export const WallpaperView = memo(function WallpaperView({ wp }: { wp: Wallpaper
 
 export interface LauncherHandle {
   dismissCustomization(): boolean;
+  iconLayout(id: AppId): PhoneRect | undefined;
 }
+
+type OpenApp = (id: LauncherId, intent?: object, icon?: HTMLElement) => void;
 
 interface LauncherProps {
   ref?: Ref<LauncherHandle>;
@@ -60,7 +64,7 @@ interface LauncherProps {
   scale: number;
   children: ReactNode;
   onOpenWallpaper(): void;
-  onOpen(id: LauncherId): void;
+  onOpen: OpenApp;
   onSearch(): void;
   onSurprise(): void;
   onVoice(): void;
@@ -168,7 +172,7 @@ function AppTile({
   grid,
 }: {
   id: LauncherId;
-  onOpen(id: LauncherId): void;
+  onOpen: OpenApp;
   motion: TileMotion | null;
   grid?: boolean;
 }) {
@@ -180,11 +184,17 @@ function AppTile({
     <div
       className={className}
       style={tileOffset(id, motion)}
-      onClick={() => onOpen(id)}
+      onClick={(event) =>
+        onOpen(
+          id,
+          undefined,
+          event.currentTarget.querySelector<HTMLElement>('[data-app-icon]') ?? undefined,
+        )
+      }
       data-app={id}
     >
       <div className={styles.appFace}>
-        <div className={styles.appIcon}>
+        <div className={styles.appIcon} data-app-icon>
           <AppIcon app={id} size={APP_ICON_SIZE} />
         </div>
         <div className={styles.label} style={grid ? undefined : { maxWidth: 'none' }}>
@@ -209,6 +219,8 @@ function WidgetClock({ onOpen }: { onOpen(): void }) {
 export const Launcher = memo(function Launcher({ ref, ...p }: LauncherProps) {
   const phone = usePhone();
   const launcherRef = useRef<HTMLDivElement>(null);
+  const getIcon = (id: AppId) =>
+    launcherRef.current?.querySelector<HTMLElement>(`[data-app="${id}"] [data-app-icon]`);
   const pressed = useRef<AppId | undefined>(undefined);
   const wallpaperHeld = useRef(false);
   const dragging = useRef<DraggedTile | null>(null);
@@ -330,6 +342,21 @@ export const Launcher = memo(function Launcher({ ref, ...p }: LauncherProps) {
       setMenu(null);
       return wasCustomizing;
     },
+    iconLayout(id) {
+      const launcher = launcherRef.current;
+      const icon = getIcon(id);
+      if (!launcher?.offsetWidth || !icon) return;
+      const wrapper = launcher.getBoundingClientRect();
+      const rect = icon.getBoundingClientRect();
+      // Recover the icon's position before both the phone scale and the hidden launcher scale.
+      const scale = wrapper.width / launcher.offsetWidth;
+      return {
+        left: launcher.offsetLeft + (rect.left - wrapper.left) / scale,
+        top: launcher.offsetTop + (rect.top - wrapper.top) / scale,
+        width: rect.width / scale,
+        height: rect.height / scale,
+      };
+    },
   }));
 
   // Keep the pressed node in its original parent throughout capture and the settle animation.
@@ -421,7 +448,7 @@ export const Launcher = memo(function Launcher({ ref, ...p }: LauncherProps) {
                   type="button"
                   onClick={() => {
                     setMenu(null);
-                    phone.open(menu.id, intent);
+                    p.onOpen(menu.id, intent, getIcon(menu.id) ?? undefined);
                   }}
                 >
                   <Icon name={icon} size={24} fill />

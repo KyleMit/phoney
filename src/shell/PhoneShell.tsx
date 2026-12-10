@@ -35,7 +35,7 @@ import { WallpaperSheet } from './launcher/WallpaperSheet';
 import { WALLPAPERS, wallpaperStore, type WallpaperName } from './launcher/wallpapers';
 import { PICS } from './launcher/searchData';
 import { AppLayers } from './layers/AppLayers';
-import type { RecentDrag } from './layers/placement';
+import { phoneRect, type PhoneRect, type RecentDrag } from './layers/placement';
 import { Recents, RecentsScrim } from './layers/Recents';
 import { Keyboard } from './keyboard/Keyboard';
 import { DARK_KEYBOARD_BG } from './keyboard/data/themes';
@@ -153,19 +153,45 @@ export function PhoneShell({ config }: { config: ShellConfig }) {
   };
 
   const actions = {
-    openApp(id: LauncherId, intent?: object) {
+    openApp(id: LauncherId, intent?: object, origin?: PhoneRect) {
       if (id === 'drawer') return actions.openOverlay('drawer');
       if (!(id in APPS)) return;
       if (swipeGuard.active()) return;
       kb.close();
       minimizeOpenCall();
       sound('open');
-      dispatch({ type: 'open', id, intent, seq: ++seq.current });
+      dispatch({ type: 'open', id, intent, seq: ++seq.current, origin });
+    },
+    openIcon(id: LauncherId, intent?: object, icon?: HTMLElement) {
+      const phone = phoneRef.current;
+      actions.openApp(id, intent, icon && phone ? phoneRect(icon, phone, frame.scale) : undefined);
     },
     goHome() {
       kb.close();
       minimizeOpenCall();
-      dispatch({ type: 'home' });
+      const id = nav.active;
+      const rect =
+        nav.view === 'app' && nav.overlay !== 'recents' && id && nav.origins[id]
+          ? launcherRef.current?.iconLayout(id)
+          : undefined;
+      if (!id || !rect) {
+        dispatch({ type: 'home' });
+        return;
+      }
+      const layer = phoneRef.current?.querySelector(`[data-app-layer="${id}"]`);
+      const clip = layer ? getComputedStyle(layer).clipPath : '';
+      const splash = layer?.querySelector('[data-app-splash-icon]');
+      dispatch({
+        type: 'home',
+        motion: {
+          kind: 'closing',
+          id,
+          seq: ++seq.current,
+          rect,
+          from: clip && clip !== 'none' ? clip : 'inset(0 round 0)',
+          splashFrom: splash ? getComputedStyle(splash).transform : 'none',
+        },
+      });
     },
     home() {
       sound('nav');
@@ -356,6 +382,10 @@ export function PhoneShell({ config }: { config: ShellConfig }) {
     const a = () => actionsRef.current;
     return {
       openApp: (id: LauncherId) => a().openApp(id),
+      openIcon: (id: LauncherId, intent?: object, icon?: HTMLElement) =>
+        a().openIcon(id, intent, icon),
+      openDrawerApp: (id: AppId, icon?: HTMLElement) => a().openIcon(id, undefined, icon),
+      appMotionEnd: (seq: number) => dispatch({ type: 'appMotionEnd', seq }),
       home: () => a().home(),
       back: () => a().back(),
       recents: () => a().recents(),
@@ -490,7 +520,7 @@ export function PhoneShell({ config }: { config: ShellConfig }) {
             drawerProgress={sheetMotion?.sheet === 'drawer' ? sheetMotion.progress : undefined}
             scale={frame.scale}
             onOpenWallpaper={on.openWallpaper}
-            onOpen={on.openApp}
+            onOpen={on.openIcon}
             onSearch={on.searchType}
             onSurprise={on.searchSurprise}
             onVoice={on.searchVoice}
@@ -516,6 +546,7 @@ export function PhoneShell({ config }: { config: ShellConfig }) {
               phone={services}
               sb={sbH}
               recentDrag={recentDrag}
+              onMotionEnd={on.appMotionEnd}
             />
           </CallLogContext.Provider>
           {ov === 'recents' && (
@@ -542,7 +573,7 @@ export function PhoneShell({ config }: { config: ShellConfig }) {
             position={sheetMotion?.sheet === 'drawer' ? sheetMotion : undefined}
             bottom={NAV_H + (ov === 'drawer' && kbOpen ? kbH : 0)}
             keyboardOpen={ov === 'drawer' && kbOpen}
-            onOpen={on.openApp}
+            onOpen={on.openDrawerApp}
             startSwipe={on.startDrawerClose}
           />
           {ov === 'search' && search && (

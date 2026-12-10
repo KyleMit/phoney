@@ -4,6 +4,7 @@ import styles from './AppLayers.module.css';
 
 interface Props {
   appName: string;
+  onError?(): void;
   children: ReactNode;
 }
 
@@ -25,6 +26,7 @@ export class AppErrorBoundary extends Component<Props, State> {
 
   componentDidCatch(error: Error) {
     console.error(`[phoney] ${this.props.appName} crashed`, error);
+    this.props.onError?.();
   }
 
   private retry = () => this.setState((s) => ({ error: null, attempt: s.attempt + 1 }));

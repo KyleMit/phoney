@@ -22,6 +22,99 @@
   transition: none;
 }
 
+.opening {
+  transition: none;
+  animation: expandFromIcon 0.42s var(--ease-phone) both;
+}
+
+.closing {
+  transition: none;
+  animation: foldIntoIcon 0.58s both;
+}
+
+.splash {
+  position: absolute;
+  inset: 0;
+  z-index: 45;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.22s;
+}
+
+.splashShown {
+  opacity: 1;
+  pointer-events: auto;
+  transition: none;
+}
+
+.closing .splashShown {
+  transition: opacity 0.2s;
+}
+
+.splashIcon {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+
+.opening .splashIcon {
+  animation: growSplash 0.42s var(--ease-phone) both;
+}
+
+.closing .splashIcon {
+  animation: shrinkSplash 0.38s var(--ease-phone) both;
+  /* The app is paused behind its closing splash. */
+  animation-play-state: running !important;
+}
+
+@keyframes expandFromIcon {
+  from {
+    clip-path: var(--app-icon-clip);
+    z-index: 51;
+  }
+  to {
+    clip-path: inset(0 round 0);
+    z-index: 51;
+  }
+}
+
+@keyframes foldIntoIcon {
+  from {
+    clip-path: var(--app-close-from);
+    opacity: 1;
+    animation-timing-function: var(--ease-phone);
+  }
+  /* The clip finishes at .38s, then opacity fades for .2s. */
+  65.517241% {
+    clip-path: var(--app-icon-clip);
+    opacity: 1;
+    animation-timing-function: ease;
+  }
+  to {
+    clip-path: var(--app-icon-clip);
+    opacity: 0;
+  }
+}
+
+@keyframes growSplash {
+  from {
+    transform: translate(calc(var(--app-icon-x) - 50%), calc(var(--app-icon-y) - 50%)) scale(0.6);
+  }
+  to {
+    transform: translate(0, 0) scale(1);
+  }
+}
+
+@keyframes shrinkSplash {
+  from {
+    transform: var(--app-splash-close-from);
+  }
+  to {
+    transform: translate(calc(var(--app-icon-x) - 50%), calc(var(--app-icon-y) - 50%)) scale(0.6);
+  }
+}
+
 .crash {
   position: absolute;
   inset: 0;
