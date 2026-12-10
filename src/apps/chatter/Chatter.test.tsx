@@ -32,6 +32,14 @@ function typeAndSend(phone: Phone, text: string) {
   act(() => void o.onSubmit?.(text));
 }
 
+const pointer = { pointerId: 1, pointerType: 'touch', isPrimary: true, button: 0 };
+
+function hold(message: HTMLElement) {
+  fireEvent.pointerDown(message, { ...pointer, clientX: 100, clientY: 100 });
+  tick(400);
+  fireEvent.pointerUp(message, { ...pointer, clientX: 100, clientY: 100 });
+}
+
 beforeEach(() => {
   vi.useFakeTimers();
   // Deterministic auto-replies: no reaction, shortest delays, a text answer.
@@ -216,15 +224,81 @@ describe('Chatter', () => {
     );
   });
 
-  it('tapping a bubble opens reactions; picking one reacts', () => {
+  it('a tap shows time, while holding lifts the bubble and offers reactions', () => {
     const { phone } = renderApp(Chatter);
     openChat('dad');
-    click(within(thread()).getByText('Bubbles!!'));
-    click(screen.getByText('😮'));
+    const bubble = within(thread()).getByText('Bubbles!!');
+    click(bubble);
+    expect(screen.getByTestId('bubble-time')).toHaveTextContent(/\d:\d\d [AP]M/);
+    expect(screen.queryByRole('dialog', { name: 'React to message' })).toBeNull();
+    hold(bubble);
+    expect(phone.vibrate).toHaveBeenLastCalledWith(10);
+    click(within(screen.getByRole('dialog', { name: 'React to message' })).getByText('😮'));
     expect(phone.vibrate).toHaveBeenLastCalledWith(15);
     const row = screen.getAllByTestId('msg').at(-1)!;
     expect(row).toHaveClass('reacted');
+    act(() => {
+      vi.advanceTimersToNextFrame();
+    });
     expect(row).toHaveTextContent('😮');
+  });
+
+  it('a vertical move cancels holding, and the scrim dismisses from anywhere', () => {
+    renderApp(Chatter);
+    openChat('dad');
+    const bubble = within(thread()).getByText('Bubbles!!');
+    fireEvent.pointerDown(bubble, { ...pointer, clientX: 100, clientY: 100 });
+    fireEvent.pointerMove(bubble, { ...pointer, clientX: 100, clientY: 115 });
+    tick(450);
+    expect(screen.queryByRole('dialog', { name: 'React to message' })).toBeNull();
+    fireEvent.pointerUp(bubble, { ...pointer, clientX: 100, clientY: 115 });
+    hold(bubble);
+    fireEvent.pointerDown(screen.getByTestId('reaction-scrim'), pointer);
+    expect(screen.queryByRole('dialog', { name: 'React to message' })).toBeNull();
+  });
+
+  it('keeps the other person’s reaction when you remove your own', () => {
+    renderApp(Chatter);
+    openChat('mom');
+    const bubble = within(thread()).getByText('Yes!! We went down the big slide');
+    hold(bubble);
+    click(within(screen.getByRole('dialog', { name: 'React to message' })).getByText('😮'));
+    act(() => {
+      vi.advanceTimersToNextFrame();
+    });
+    click(screen.getByRole('button', { name: 'Show 2 reactions' }));
+    expect(screen.getByRole('dialog', { name: 'Reactions' })).toHaveTextContent('Mommy');
+    click(screen.getByRole('button', { name: 'Remove your 😮 reaction' }));
+    expect(screen.getByRole('button', { name: 'Show 1 reaction' })).toHaveTextContent('💜');
+  });
+
+  it('progresses the newest outgoing message from sending to seen', () => {
+    const { phone } = renderApp(Chatter);
+    openChat('dad');
+    typeAndSend(phone, 'Is it time to play?');
+    expect(screen.getByRole('status')).toHaveTextContent('Sending');
+    tick(180);
+    expect(screen.getByRole('status')).toHaveTextContent('Delivered');
+    tick(1250);
+    expect(screen.getByLabelText('Seen by Daddy')).toBeInTheDocument();
+  });
+
+  it('swipes toward the center for a reply and preserves its message reference', () => {
+    const { phone } = renderApp(Chatter);
+    openChat('playgroup');
+    const bubble = within(thread()).getByText(/I'll bring the bubbles/);
+    fireEvent.pointerDown(bubble, { ...pointer, clientX: 100, clientY: 100 });
+    fireEvent.pointerMove(bubble, { ...pointer, clientX: 165, clientY: 100 });
+    fireEvent.pointerUp(bubble, { ...pointer, clientX: 165, clientY: 100 });
+    expect(screen.getByText('Replying to Kitty')).toBeInTheDocument();
+    typeAndSend(phone, 'I can help!');
+    expect(screen.queryByText('Replying to Kitty')).toBeNull();
+    const reply = screen.getAllByTestId('msg').at(-1)!;
+    expect(reply).toHaveTextContent('I can help!');
+    click(within(reply).getByRole('button', { name: /I'll bring the bubbles/ }));
+    expect(screen.getByTestId('bubble-time')).toBeInTheDocument();
+    const stored = JSON.parse(localStorage.getItem('phoney:chatter.threads')!).d.playgroup;
+    expect(stored.msgs.at(-1)).toMatchObject({ replyTo: 4 });
   });
 
   it('Back closes the picker, then the tray, then the chat, then other tabs', () => {
@@ -232,7 +306,7 @@ describe('Chatter', () => {
     openChat('dad');
     click(screen.getByLabelText('Effects'));
     expect(screen.getByText('Balloons')).toBeInTheDocument();
-    click(within(thread()).getByText('Bubbles!!'));
+    hold(within(thread()).getByText('Bubbles!!'));
     expect(screen.getByText('😢')).toBeInTheDocument();
 
     expect(pressBack('chatter')).toBe(true);

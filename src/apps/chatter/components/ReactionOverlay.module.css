@@ -1,0 +1,190 @@
+.overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  pointer-events: none;
+}
+
+.scrim {
+  position: absolute;
+  inset: 0;
+  pointer-events: auto;
+  background: rgba(0, 0, 0, 0.35);
+  animation: reveal 200ms var(--ease-phone) both;
+}
+
+.lift {
+  position: absolute;
+  overflow: hidden;
+  border-radius: 20px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+  animation: lift 220ms var(--ease-phone) both;
+}
+
+.picker,
+.people,
+.actions {
+  position: absolute;
+  background: white;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.16);
+  color: #050505;
+  pointer-events: auto;
+}
+
+.picker {
+  display: flex;
+  max-width: calc(100% - 16px);
+  border-radius: 26px;
+  padding: 4px 7px;
+  animation: reveal 200ms var(--ease-phone) both;
+}
+
+.pick {
+  display: grid;
+  flex: 0 1 37px;
+  place-items: center;
+  width: 37px;
+  height: 38px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  color: inherit;
+  background: none;
+  font-size: 25px;
+  cursor: pointer;
+  animation: emojiIn 240ms cubic-bezier(0.3, 1.4, 0.5, 1) both;
+}
+
+.pick:nth-child(2) {
+  animation-delay: 30ms;
+}
+.pick:nth-child(3) {
+  animation-delay: 60ms;
+}
+.pick:nth-child(4) {
+  animation-delay: 90ms;
+}
+.pick:nth-child(5) {
+  animation-delay: 120ms;
+}
+.pick:nth-child(6) {
+  animation-delay: 150ms;
+}
+.pick:nth-child(7) {
+  animation-delay: 180ms;
+}
+
+.pick:is(:active, [aria-pressed='true']) {
+  background: #e7f0ff;
+}
+
+.more {
+  color: var(--ch-accent);
+}
+
+.actions {
+  display: flex;
+  padding: 4px;
+  border-radius: 18px;
+  animation: actionsIn 200ms var(--ease-phone) both;
+}
+
+.actions button,
+.person {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+  padding: 8px 10px;
+  border-radius: 12px;
+}
+
+.actions button,
+button.person {
+  cursor: pointer;
+}
+
+.actions button:active,
+button.person:active {
+  background: #f0f2f5;
+}
+
+.people {
+  min-width: 156px;
+  border-radius: 16px;
+  padding: 5px;
+  overflow-y: auto;
+  animation: reveal 150ms ease both;
+}
+
+.person {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.person span:last-child {
+  margin-left: auto;
+}
+
+.flight {
+  position: absolute;
+  z-index: 31;
+  pointer-events: none;
+  font-size: 28px;
+  transform: translate(-50%, -50%);
+}
+
+@keyframes reveal {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes lift {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.05);
+  }
+}
+
+@keyframes emojiIn {
+  from {
+    opacity: 0;
+    transform: scale(0.45);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes actionsIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scrim,
+  .lift,
+  .picker,
+  .pick,
+  .people,
+  .actions {
+    animation: reveal 120ms ease both;
+  }
+}

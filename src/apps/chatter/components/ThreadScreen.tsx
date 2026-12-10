@@ -3,26 +3,36 @@ import {
   useCallback,
   useEffect,
   useImperativeHandle,
+  useRef,
   useState,
   type CSSProperties,
-  type MouseEvent,
   type Ref,
 } from 'react';
+import { useNow } from '@/lib/useNow';
+import { phoneRect } from '@/shell/layers/placement';
 import { usePhone } from '@/shell/phone/context';
 import { Icon } from '@/shell/Icon';
 import { PEOPLE, type ChatId, type PersonId } from '../data/people';
 import { THEMES, type ChatTheme, type ThemeId } from '../data/themes';
 import { MAX_RECORDING_SECS } from '../data/media';
 import type { TrayKind } from '../data/effects';
-import { chatStatus, lastChatMsg, type Thread } from '../model';
+import { chatStatus, lastChatMsg, type ChatMsg, type Thread } from '../model';
 import type { CamState } from '../actions';
 import type { MuteUntil } from '../store';
 import { MuteSheet } from './MuteSheet';
 import { useChatterActions } from '../context';
 import { useVoicePlayer } from '../hooks';
 import { useThreadScroll } from '../useThreadScroll';
+import { useTimelineLayout } from '../useTimelineLayout';
+import { firstEmoji, localScale } from '../timeline';
 import { Avatar } from './Avatar';
-import { MessageList, TypingIndicator } from './MessageList';
+import { MessageList, type ReactionSurface } from './MessageList';
+import {
+  ReactionFlight,
+  ReactionOverlay,
+  type Flight,
+  type ReactionAnchor,
+} from './ReactionOverlay';
 import { Composer, EffectsTray, type Sheet } from './Composer';
 import { CameraSheet, GallerySheet, InfoSheet } from './Sheets';
 import styles from './Thread.module.css';
@@ -55,6 +65,8 @@ const themeVars = (t: ChatTheme) =>
     '--ch-head': t.head,
     '--ch-bar': t.bar,
     '--ch-out': t.out,
+    '--ch-out-top': t.outTop,
+    '--ch-out-bottom': t.outBottom,
     '--ch-in': t.in,
     '--ch-accent': t.accent,
     '--ch-sub': t.sub,
@@ -70,7 +82,12 @@ export const ThreadScreen = memo(function ThreadScreen(p: Props) {
   const phone = usePhone();
   const act = useChatterActions();
   const [tray, setTray] = useState<'closed' | 'open' | 'covering'>('closed');
-  const [pick, setPick] = useState<number | null>(null);
+  const threadRef = useRef<HTMLDivElement>(null);
+  const [timeId, setTimeId] = useState<number | null>(null);
+  const [overlay, setOverlay] = useState<ReactionAnchor | null>(null);
+  const [flight, setFlight] = useState<Flight | null>(null);
+  const [bounce, setBounce] = useState<number>();
+  const [replyId, setReplyId] = useState<number>();
   const [rec, setRec] = useState<number | null>(null);
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const [mutePicker, setMutePicker] = useState(false);
@@ -86,6 +103,20 @@ export const ThreadScreen = memo(function ThreadScreen(p: Props) {
       ?.querySelector('[data-intent-highlight]')
       ?.scrollIntoView?.({ block: 'center' });
   }, [p.alertFocusId, scroll.ref]);
+  const [freshAfter] = useState(() => Math.max(p.freshAfter, lastChatMsg(thread)?.id ?? 0));
+  const onTimelineScroll = useTimelineLayout(
+    scroll.ref,
+    lastChatMsg(thread)?.id ?? 0,
+    Boolean(p.typing),
+    timeId,
+    thread.seenId,
+    thread.msgs,
+  );
+  const find = (id: number | undefined) =>
+    thread.msgs.find((msg): msg is ChatMsg => msg.id === id && msg.type !== 'date');
+  const reply = find(replyId);
+  const picked = find(overlay?.id);
+  const now = useNow().getTime();
 
   // Hold the tray under the keyboard during its 200 ms slide. If Back closes
   // the keyboard partway through, revealing the tray again has no layout jump.
@@ -100,45 +131,97 @@ export const ThreadScreen = memo(function ThreadScreen(p: Props) {
     setRec(null);
   }, [phone]);
 
-  useImperativeHandle(
-    p.ref,
-    () => ({
-      back() {
-        if (mutePicker) setMutePicker(false);
-        else if (sheet) setSheet(null);
-        else if (pick !== null) setPick(null);
-        else if (tray !== 'closed') setTray('closed');
-        else if (rec !== null) cancelRec();
-        else return false;
-        return true;
-      },
-    }),
-    [mutePicker, sheet, pick, tray, rec, cancelRec],
-  );
+  const back = useCallback(() => {
+    if (replyId !== undefined) setReplyId(undefined);
+    else if (mutePicker) setMutePicker(false);
+    else if (sheet) setSheet(null);
+    else if (overlay) setOverlay(null);
+    else if (tray !== 'closed') setTray('closed');
+    else if (rec !== null) cancelRec();
+    else return false;
+    return true;
+  }, [replyId, mutePicker, sheet, overlay, tray, rec, cancelRec]);
+  useImperativeHandle(p.ref, () => ({ back }), [back]);
 
   const onTap = useCallback(
     (id: number) => {
       phone.sound('tap');
-      setPick((cur) => (cur === id ? null : id));
+      setTimeId((current) => (current === id ? null : id));
     },
     [phone],
   );
-  const onReact = useCallback(
-    (id: number, emoji: string) => {
-      act.react(chat, id, emoji);
-      setPick(null);
+  const onReactOverlay = useCallback((id: number, element: HTMLElement, mode: ReactionSurface) => {
+    setOverlay({ id, element, mode });
+  }, []);
+  const dismissReaction = useCallback(() => setOverlay(null), []);
+  const onReply = useCallback((id: number) => {
+    setReplyId(id);
+    setOverlay(null);
+    setTray('closed');
+  }, []);
+  const clearReply = useCallback(() => setReplyId(undefined), []);
+  const onQuote = useCallback(
+    (id: number) => {
+      const viewport = scroll.ref.current;
+      const target = viewport?.querySelector<HTMLElement>(`[data-msg-id="${id}"]`);
+      if (!viewport || !target) return;
+      const view = viewport.getBoundingClientRect();
+      const box = target.getBoundingClientRect();
+      const targetDelta =
+        (box.top + box.height / 2 - view.top - view.height / 2) / localScale(viewport);
+      viewport.scrollTo?.({
+        top: viewport.scrollTop + targetDelta,
+        behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+          ? 'instant'
+          : 'smooth',
+      });
+      setTimeId(id);
     },
-    [act, chat],
+    [scroll.ref],
   );
-  const bgTap = (e: MouseEvent) => {
-    if (e.target === e.currentTarget || e.target === e.currentTarget.firstElementChild) {
-      setPick(null);
+
+  const landReaction = useCallback((id: number) => {
+    setFlight(null);
+    setBounce(id);
+  }, []);
+  const chooseReaction = (emoji: string, source: HTMLElement) => {
+    if (!overlay || !picked) return;
+    const root = threadRef.current;
+    if (root && picked.reacts.me !== emoji) {
+      const scale = localScale(root);
+      const from = phoneRect(source, root, scale);
+      const to = phoneRect(overlay.element, root, scale);
+      setBounce(undefined);
+      setFlight({
+        id: picked.id,
+        emoji,
+        x: from.left + from.width / 2,
+        y: from.top + from.height / 2,
+        toX: to.left + (picked.from === 'me' ? to.width - 19 : 19),
+        toY: to.top + to.height + 3,
+      });
     }
+    act.react(chat, picked.id, emoji);
+    setOverlay(null);
+  };
+  const chooseAnyEmoji = (source: HTMLElement) => {
+    phone.openKeyboard({
+      value: '',
+      enter: 'done',
+      mode: 'emoji',
+      onChange(value) {
+        const emoji = firstEmoji(value);
+        if (!emoji) return;
+        chooseReaction(emoji, source);
+        phone.closeKeyboard();
+      },
+      onClose: dismissReaction,
+    });
   };
 
   const onFocus = useCallback(() => {
     setTray((t) => (t === 'open' ? 'covering' : t));
-    setPick(null);
+    setOverlay(null);
   }, []);
   const onKeyboardClose = useCallback(() => {
     setTray((t) => (t === 'covering' ? 'open' : t));
@@ -154,6 +237,7 @@ export const ThreadScreen = memo(function ThreadScreen(p: Props) {
     (s: Sheet) => {
       phone.closeKeyboard();
       phone.sound('tap');
+      setOverlay(null);
       setSheet(s);
       if (s !== 'info') setTray('closed');
     },
@@ -177,47 +261,66 @@ export const ThreadScreen = memo(function ThreadScreen(p: Props) {
     if (rec === null) return;
     const secs = Math.floor((Date.now() - rec) / 1000);
     setRec(null);
-    act.sendVoice(chat, Math.min(MAX_RECORDING_SECS, Math.max(1, secs)));
-  }, [rec, act, chat]);
+    act.sendVoice(chat, Math.min(MAX_RECORDING_SECS, Math.max(1, secs)), replyId);
+    clearReply();
+  }, [rec, act, chat, replyId, clearReply]);
 
   const sendPhoto = (i: number) => {
     setSheet(null);
-    act.sendPhoto(chat, i);
+    act.sendPhoto(chat, i, replyId);
+    clearReply();
   };
   const onTray = useCallback(
     (kind: TrayKind) => {
       setTray('closed');
-      act.trayEffect(chat, kind);
+      act.trayEffect(chat, kind, replyId);
+      clearReply();
     },
-    [act, chat],
+    [act, chat, replyId, clearReply],
   );
 
   return (
-    <div className={styles.thread} style={THEME_VARS[thread.theme]}>
-      <ThreadHeader chat={chat} sb={p.sb} active={p.active} onInfo={openInfo} />
+    <div ref={threadRef} className={styles.thread} style={THEME_VARS[thread.theme]}>
+      <ThreadHeader
+        chat={chat}
+        sb={p.sb}
+        active={p.active}
+        onInfo={openInfo}
+        onBack={() => {
+          if (!back()) act.goBack();
+        }}
+      />
       <div className={styles.messages}>
         <div
           ref={scroll.ref}
           className={styles.scroll}
-          onClick={bgTap}
-          onScroll={scroll.onScroll}
+          onScroll={() => {
+            onTimelineScroll();
+            scroll.onScroll();
+            if (overlay) dismissReaction();
+          }}
           onTouchStart={scroll.cancelJump}
           onWheel={scroll.cancelJump}
           data-testid="thread"
         >
           <div className={styles.history}>
             <MessageList
-              msgs={thread.msgs}
+              thread={thread}
               chat={chat}
-              freshAfter={p.freshAfter}
-              pickId={pick}
+              now={now}
+              freshAfter={freshAfter}
               focusId={focusId}
+              timeId={timeId}
+              bouncingId={bounce}
+              flyingId={flight?.id}
+              typing={p.typing}
               playingId={voice.playingId}
               onTap={onTap}
-              onReact={onReact}
+              onReactOverlay={onReactOverlay}
+              onReply={onReply}
+              onQuote={onQuote}
               onPlay={voice.toggle}
             />
-            {p.typing && <TypingIndicator who={p.typing} />}
           </div>
         </div>
         {scroll.hasNewMessage && (
@@ -232,6 +335,8 @@ export const ThreadScreen = memo(function ThreadScreen(p: Props) {
         quick={thread.quick}
         tray={tray === 'open'}
         rec={rec}
+        reply={reply}
+        onClearReply={clearReply}
         onFocus={onFocus}
         onKeyboardClose={onKeyboardClose}
         onToggleTray={toggleTray}
@@ -241,6 +346,23 @@ export const ThreadScreen = memo(function ThreadScreen(p: Props) {
         onSendRec={sendRec}
       />
       {tray !== 'closed' && <EffectsTray onPick={onTray} covering={tray === 'covering'} />}
+      {overlay && picked && (
+        <ReactionOverlay
+          anchor={overlay}
+          message={picked}
+          host={threadRef}
+          scroller={scroll.ref}
+          onDismiss={dismissReaction}
+          onChoose={chooseReaction}
+          onMore={chooseAnyEmoji}
+          onReply={() => onReply(picked.id)}
+          onCopy={() => {
+            phone.toast('Copy is unavailable on this phone');
+            dismissReaction();
+          }}
+        />
+      )}
+      {flight && <ReactionFlight flight={flight} onLand={landReaction} />}
       {sheet === 'info' && (
         <InfoSheet
           chat={chat}
@@ -276,16 +398,17 @@ interface HeaderProps {
   sb: number;
   active: boolean;
   onInfo(): void;
+  onBack(): void;
 }
 
-const ThreadHeader = memo(function ThreadHeader({ chat, sb, active, onInfo }: HeaderProps) {
+const ThreadHeader = memo(function ThreadHeader({ chat, sb, active, onInfo, onBack }: HeaderProps) {
   const act = useChatterActions();
   const p = PEOPLE[chat];
   const status = chatStatus(chat, active);
   return (
     <div className={styles.head} style={{ paddingTop: sb }}>
       <div className={styles.headBar}>
-        <div className={styles.headBtn} onClick={act.goBack} aria-label="Back">
+        <div className={styles.headBtn} onClick={onBack} aria-label="Back">
           <Icon name="arrow_back" size={28} />
         </div>
         <div className={styles.who} onClick={onInfo}>

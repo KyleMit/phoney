@@ -31,6 +31,10 @@ export const icons = [
   'palette',
   // thread
   'arrow_back',
+  'reply',
+  'radio_button_unchecked',
+  'check_circle',
+  'content_copy',
   'arrow_downward',
   'call',
   'videocam',

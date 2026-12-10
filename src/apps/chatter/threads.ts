@@ -3,7 +3,14 @@
  * identity, so memoized rows only re-render when their own data changes.
  */
 import type { ChatId, PersonId } from './data/people';
-import { fmtTime, type Message, type NewChatMsg, type Thread, type Threads } from './model';
+import {
+  fmtTime,
+  type ChatMsg,
+  type Message,
+  type NewChatMsg,
+  type Thread,
+  type Threads,
+} from './model';
 
 /** Messages kept per chat (older ones drop off; also bounds what is stored). */
 export const MAX_MESSAGES = 100;
@@ -12,7 +19,8 @@ export type ThreadAction =
   /** Opening a chat marks it read. */
   | { type: 'read'; chat: ChatId }
   /** `viewing`: the chat is on screen, so a message from them doesn't make it unread. */
-  | { type: 'add'; chat: ChatId; msg: NewChatMsg; at: Date; viewing: boolean }
+  | { type: 'add'; chat: ChatId; msg: NewChatMsg; at: Date; viewing: boolean; quoteLast?: boolean }
+  | { type: 'receipt'; chat: ChatId; readers?: readonly PersonId[] }
   /** Toggles a reaction on one message. */
   | { type: 'react'; chat: ChatId; id: number; emoji: string }
   /** Their reaction on my latest message. */
@@ -22,6 +30,11 @@ export type ThreadAction =
 
 export function nextId(msgs: readonly Message[]): number {
   return (msgs[msgs.length - 1]?.id ?? 0) + 1;
+}
+
+export function lastSent(msgs: readonly Message[]): ChatMsg | undefined {
+  const msg = msgs.findLast((m) => m.type !== 'date' && m.from === 'me');
+  return msg?.type === 'date' ? undefined : msg;
 }
 
 function update(s: Threads, chat: ChatId, fn: (t: Thread) => Thread): Threads {
@@ -36,15 +49,37 @@ export function threadsReducer(s: Threads, a: ThreadAction): Threads {
     case 'read':
       return update(s, a.chat, (t) => (t.unread ? { ...t, unread: false } : t));
     case 'add':
-      return update(s, a.chat, (t) => ({
-        ...t,
-        msgs: [...t.msgs, { ...a.msg, id: nextId(t.msgs), at: a.at.getTime() }].slice(
-          -MAX_MESSAGES,
-        ),
-        time: fmtTime(a.at),
-        ts: a.at.getTime(),
-        unread: a.msg.from === 'them' && !a.viewing,
-      }));
+      return update(s, a.chat, (t) => {
+        const quote = a.quoteLast ? lastSent(t.msgs) : undefined;
+        const msg = {
+          ...a.msg,
+          id: nextId(t.msgs),
+          at: a.at.getTime(),
+          ...(quote ? { replyTo: quote.id } : {}),
+        };
+        return {
+          ...t,
+          msgs: [...t.msgs, msg].slice(-MAX_MESSAGES),
+          time: fmtTime(a.at),
+          ts: msg.at,
+          unread: a.msg.from === 'them' && !a.viewing,
+        };
+      });
+    case 'receipt':
+      return update(s, a.chat, (t) => {
+        const sent = lastSent(t.msgs);
+        if (!sent) return t;
+        if (!a.readers) {
+          return t.deliveredId >= sent.id ? t : { ...t, deliveredId: sent.id };
+        }
+        const readers = Object.fromEntries(a.readers.map((who) => [who, sent.id]));
+        return {
+          ...t,
+          deliveredId: Math.max(t.deliveredId, sent.id),
+          seenId: Math.max(t.seenId, sent.id),
+          seenBy: { ...t.seenBy, ...readers },
+        };
+      });
     case 'react':
       return update(s, a.chat, (t) => {
         const i = t.msgs.findIndex((m) => m.id === a.id);
