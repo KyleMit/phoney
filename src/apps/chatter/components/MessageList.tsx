@@ -148,6 +148,20 @@ function Bubble({ m, me, playing, onPlay }: BubbleProps) {
   const tone = me ? styles.out : styles.in;
   switch (m.type) {
     case 'text':
+      if (m.storyReply) {
+        return (
+          <div className={`${styles.text} ${tone}`}>
+            <div className={styles.storyQuote}>
+              <span aria-hidden="true">{m.storyReply.emoji}</span>
+              <div>
+                <span>Replied to your story</span>
+                <strong>{m.storyReply.caption}</strong>
+              </div>
+            </div>
+            {m.text}
+          </div>
+        );
+      }
       return isBig(m) ? (
         <div className={styles.big}>{m.text}</div>
       ) : (

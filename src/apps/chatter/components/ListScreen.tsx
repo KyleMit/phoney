@@ -1,6 +1,7 @@
 import { memo } from 'react';
 import { Icon } from '@/shell/Icon';
 import { TABS, type MenuToggles, type Tab } from '../data/list';
+import type { StoryOwner } from '../data/stories';
 import type { Threads } from '../model';
 import type { ListState, Seen, Waved } from '../actions';
 import { useChatterActions } from '../context';
@@ -13,6 +14,7 @@ interface Props {
   list: ListState;
   threads: Threads;
   seen: Seen;
+  storyOrder?: readonly StoryOwner[];
   waved: Waved;
   alertsRead: boolean;
   menu: MenuToggles;
@@ -26,7 +28,7 @@ export const ListScreen = memo(function ListScreen(p: Props) {
     (t === 'people' && !Object.keys(p.waved).length) || (t === 'alerts' && !p.alertsRead);
 
   return (
-    <div className={styles.screen}>
+    <div className={styles.screen} inert={!!p.storyOrder}>
       <div className={styles.header} style={{ paddingTop: p.sb }}>
         <div className={styles.headerBar}>
           <div className={styles.title}>chatter</div>
@@ -40,7 +42,9 @@ export const ListScreen = memo(function ListScreen(p: Props) {
         </div>
       </div>
       <div className={styles.body}>
-        {tab === 'chats' && <ChatsTab list={p.list} threads={p.threads} seen={p.seen} />}
+        {tab === 'chats' && (
+          <ChatsTab list={p.list} threads={p.threads} seen={p.seen} openingOrder={p.storyOrder} />
+        )}
         {tab === 'people' && <PeopleTab waved={p.waved} />}
         {tab === 'alerts' && <AlertsTab read={p.alertsRead} />}
         {tab === 'menu' && <MenuTab menu={p.menu} />}

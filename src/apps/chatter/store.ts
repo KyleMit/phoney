@@ -33,7 +33,9 @@ export function isMessage(x: unknown): x is Message {
         isStr(x.text) &&
         (x.big === undefined || typeof x.big === 'boolean') &&
         (x.scale === undefined || (isNum(x.scale) && x.scale >= 1 && x.scale <= 3.5)) &&
-        (x.effect === undefined || x.effect === 'balloons' || x.effect === 'confetti')
+        (x.effect === undefined || x.effect === 'balloons' || x.effect === 'confetti') &&
+        (x.storyReply === undefined ||
+          (isObj(x.storyReply) && isStr(x.storyReply.emoji) && isStr(x.storyReply.caption)))
       );
     case 'sticker':
       return isStr(x.emoji);

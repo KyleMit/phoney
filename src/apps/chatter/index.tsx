@@ -9,7 +9,7 @@ import { ListScreen } from './components/ListScreen';
 import { ComposeScreen } from './components/ComposeScreen';
 import { ThreadScreen, type ThreadHandle } from './components/ThreadScreen';
 import { EffectOverlay } from './components/EffectOverlay';
-import { StoryViewer } from './components/StoryViewer';
+import { StoryViewer, type StoryViewerHandle } from './components/StoryViewer';
 import styles from './Chatter.module.css';
 
 /**
@@ -20,11 +20,12 @@ function Chatter({ phone, sb, intent }: AppProps<ChatterIntent>) {
   const c = useChatter(phone);
   const { actions: act, route, list, story } = c;
   const thread = useRef<ThreadHandle>(null);
+  const viewer = useRef<StoryViewerHandle>(null);
 
   useIntent(intent, act.applyIntent);
 
   useBackHandler('chatter', () => {
-    if (story) act.closeStory();
+    if (story) viewer.current?.back();
     else if (route.screen === 'thread' && thread.current?.back()) return true;
     else if (route.screen !== 'list') act.toList();
     else if (list.searching) act.stopSearch();
@@ -42,6 +43,7 @@ function Chatter({ phone, sb, intent }: AppProps<ChatterIntent>) {
             list={list}
             threads={c.threads}
             seen={c.seen}
+            storyOrder={story?.order}
             waved={c.waved}
             alertsRead={c.alertsRead}
             menu={c.menu}
@@ -64,7 +66,16 @@ function Chatter({ phone, sb, intent }: AppProps<ChatterIntent>) {
           />
         )}
         {c.effect && <EffectOverlay key={c.effect.key} effect={c.effect} />}
-        {story && <StoryViewer key={story.key} owner={story.owner} sb={sb} />}
+        {story && (
+          <StoryViewer
+            key={story.key}
+            ref={viewer}
+            owner={story.owner}
+            order={story.order}
+            origin={story.origin}
+            sb={sb}
+          />
+        )}
       </div>
     </ChatterContext.Provider>
   );

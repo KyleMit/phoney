@@ -271,8 +271,11 @@ describe('Chatter', () => {
     expect(screen.getByText('Bear')).toBeInTheDocument();
   });
 
-  it('shows stories: the progress bar moves on, Back closes, the ring turns seen', () => {
+  it('keeps the story ring order until the viewer closes, then moves seen rings back', () => {
     const { phone, pressBack } = renderApp(Chatter);
+    const ringOrder = () =>
+      screen.getAllByTestId(/^story-(me|dad|grandma|auntie|bunny)$/).map((el) => el.dataset.testid);
+    const initialOrder = ringOrder();
     click(screen.getByTestId('story-dad'));
     expect(phone.sound).toHaveBeenLastCalledWith('open');
     expect(screen.getByText('Big hike today')).toBeInTheDocument();
@@ -280,24 +283,61 @@ describe('Chatter', () => {
     expect(screen.getByText('Handstand!')).toBeInTheDocument();
     animationEnd(screen.getByTestId('story-progress'));
     expect(screen.getByText('My garden')).toBeInTheDocument();
+    expect(ringOrder()).toEqual(initialOrder);
     expect(pressBack('chatter')).toBe(true);
+    expect(screen.getByTestId('story')).toBeInTheDocument();
+    tick(370);
     expect(screen.queryByTestId('story')).toBeNull();
+    expect(ringOrder()).toEqual([
+      'story-me',
+      'story-auntie',
+      'story-bunny',
+      'story-dad',
+      'story-grandma',
+    ]);
     const ring = (id: string) => screen.getByTestId(`story-${id}`).firstElementChild;
     expect(ring('dad')).toHaveClass('ringSeen');
     expect(ring('grandma')).toHaveClass('ringSeen');
     expect(ring('auntie')).toHaveClass('ringNew');
   });
 
-  it('replies to a story with a message to that person', () => {
-    const { phone } = renderApp(Chatter);
+  it('persists the exact card behind a text reply and shows it in the chat after an intent', () => {
+    const { phone, sendIntent } = renderApp(Chatter);
+    click(screen.getByTestId('story-dad'));
+    animationEnd(screen.getByTestId('story-progress'));
+    click(screen.getByText('Send message…'));
+    act(() => void kb(phone).onSubmit?.('   '));
+    expect(phone.toast).not.toHaveBeenCalled();
+    act(() => kb(phone).onChange?.('Good landing'));
+    act(() => void kb(phone).onSubmit?.('Good landing'));
+    expect(phone.toast).toHaveBeenCalledWith('Sent to Daddy');
+    expect(screen.getByTestId('story')).toBeInTheDocument();
+    const saved = JSON.parse(localStorage.getItem('phoney:chatter.threads')!).d;
+    expect(saved.dad.msgs.at(-1)).toMatchObject({
+      from: 'me',
+      text: 'Good landing',
+      storyReply: { emoji: '🤸', caption: 'Handstand!' },
+    });
+
+    sendIntent({ chat: 'dad', seq: 1 });
+    expect(screen.queryByTestId('story')).toBeNull();
+    const reply = screen.getAllByTestId('msg').at(-1)!;
+    expect(reply).toHaveTextContent('Replied to your story');
+    expect(reply).toHaveTextContent('Handstand!');
+    expect(reply).toHaveTextContent('Good landing');
+  });
+
+  it('adds a quick reaction as a small reply card instead of a standalone emoji', () => {
+    const { sendIntent } = renderApp(Chatter);
     click(screen.getByTestId('story-auntie'));
     click(screen.getByText('Send message…'));
-    act(() => kb(phone).onChange?.('Pretty bird'));
-    act(() => void kb(phone).onSubmit?.('Pretty bird'));
-    expect(phone.toast).toHaveBeenCalledWith('Sent to Auntie');
-    expect(screen.queryByTestId('story')).toBeNull();
-    const saved = JSON.parse(localStorage.getItem('phoney:chatter.threads')!).d;
-    expect(saved.auntie.msgs.at(-1)).toMatchObject({ from: 'me', text: 'Pretty bird' });
+    click(screen.getByRole('button', { name: 'React 🔥' }));
+    expect(within(screen.getByTestId('story')).getAllByText('🔥')).toHaveLength(2);
+    sendIntent({ chat: 'auntie', seq: 1 });
+    const reply = screen.getAllByTestId('msg').at(-1)!;
+    expect(reply).toHaveTextContent('Replied to your story');
+    expect(reply).toHaveTextContent('Bird friends');
+    expect(reply).toHaveTextContent('🔥');
   });
 
   it('in the background: the recording clock pauses, but replies still arrive and notify', () => {
