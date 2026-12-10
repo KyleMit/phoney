@@ -24,16 +24,16 @@
 }
 
 .search {
-  --search-padding: 18px;
-  margin: 18px 16px 6px;
-  height: 50px;
+  --search-padding: 16px;
+  margin: 30px 14px 6px;
+  height: 54px;
   flex: none;
-  border-radius: 25px;
+  border-radius: 27px;
   background: rgba(255, 255, 255, 0.1);
   display: flex;
   align-items: center;
   color: #c3cbd0;
-  font-size: 16px;
+  font-size: 17px;
 }
 
 .searchField,
@@ -92,8 +92,8 @@
   overflow-y: auto;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  row-gap: 26px;
-  padding: 20px 8px;
+  row-gap: 22px;
+  padding: 28px 12px;
   align-content: start;
 }
 
@@ -112,15 +112,16 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
 }
 
 .app:active {
   transform: scale(0.92);
+  transition: transform 0.12s;
 }
 
 .label {
-  font-size: 13px;
+  font-size: 13.5px;
   color: #eceff1;
   text-align: center;
 }
