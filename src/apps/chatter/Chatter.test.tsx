@@ -73,6 +73,47 @@ describe('Chatter', () => {
     expect(saved.dad.msgs.at(-2)).toMatchObject({ from: 'me', text: 'Hi Daddy' });
   });
 
+  it('hides activity in chats, friend profiles and the People tab when status is off', () => {
+    renderApp(Chatter);
+    expect(screen.getByTestId('chat-row-grandma')).toHaveTextContent('1h');
+    click(screen.getByLabelText('menu'));
+    const status = screen.getByRole('switch', { name: 'Active status' });
+    click(status);
+    expect(status).toHaveAttribute('aria-checked', 'false');
+    expect(screen.getByText(/you won't see when friends are active/i)).toBeInTheDocument();
+    click(screen.getByLabelText('people'));
+    expect(screen.queryByText('Active now · 4')).not.toBeInTheDocument();
+    expect(screen.queryByText('Others')).not.toBeInTheDocument();
+    click(screen.getByRole('button', { name: 'Grandma' }));
+    expect(screen.queryByText(/active 1h ago/i)).not.toBeInTheDocument();
+    click(screen.getByLabelText('Info'));
+    expect(screen.queryByText(/active 1h ago/i)).not.toBeInTheDocument();
+    click(screen.getByLabelText('Close'));
+    click(screen.getByLabelText('Back'));
+    click(screen.getByLabelText('chats'));
+    expect(screen.getByTestId('chat-row-grandma')).not.toHaveTextContent('1h');
+  });
+
+  it('silences incoming replies and notifications while keeping send feedback', () => {
+    const { phone } = renderApp(Chatter);
+    click(screen.getByLabelText('menu'));
+    click(screen.getByRole('switch', { name: 'Notification sounds' }));
+    click(screen.getByLabelText('chats'));
+    openChat('dad');
+    typeAndSend(phone, 'Hi Daddy');
+    expect(phone.sound).toHaveBeenLastCalledWith('pop');
+    tick(4000);
+    expect(screen.getAllByTestId('msg').at(-1)).toHaveTextContent('Good job!!');
+    expect(phone.sound).not.toHaveBeenCalledWith('recv');
+
+    typeAndSend(phone, 'A second hello');
+    phone.isActive.mockReturnValue(false);
+    tick(4000);
+    expect(phone.notify).toHaveBeenCalledWith(
+      expect.objectContaining({ app: 'chatter', silent: true }),
+    );
+  });
+
   it('restores separate drafts across navigation and reload, then clears the sent draft', () => {
     const { phone, unmount } = renderApp(Chatter);
     openChat('dad');
@@ -126,22 +167,40 @@ describe('Chatter', () => {
     expect(screen.getByTestId('chat-row-grandma')).toHaveClass('unread');
   });
 
-  it('sends the quick reaction when the field is empty, and nothing replies when muted', () => {
+  it('keeps replies quiet during a timed mute and clears the mute badge on expiry', () => {
     const { phone } = renderApp(Chatter);
     openChat('bunny');
     click(screen.getByLabelText('Info'));
     click(screen.getByText('Mute'));
+    expect(screen.getByRole('dialog', { name: 'Mute notifications' })).toBeInTheDocument();
+    click(screen.getByRole('button', { name: '15 minutes' }));
     expect(screen.getByText('Unmute')).toBeInTheDocument();
+    expect(screen.getByText(/^Muted until /)).toBeInTheDocument();
     click(screen.getByLabelText('Close'));
+
+    const before = screen.getAllByTestId('msg').length;
     click(screen.getByLabelText('Quick reaction'));
     expect(screen.getAllByTestId('msg').at(-1)).toHaveTextContent('🥕');
     expect(phone.vibrate).toHaveBeenLastCalledWith(20);
+    click(screen.getByLabelText('Back'));
     tick(5000);
-    expect(screen.queryByTestId('typing')).toBeNull();
-    expect(screen.getAllByTestId('msg').at(-1)).toHaveTextContent('🥕');
-    expect(JSON.parse(localStorage.getItem('phoney:chatter.muted')!).d).toEqual({
-      bunny: 'forever',
-    });
+    expect(phone.sound).not.toHaveBeenCalledWith('recv');
+    expect(phone.notify).not.toHaveBeenCalled();
+    expect(
+      within(screen.getByTestId('chat-row-bunny')).getByLabelText('Muted conversation'),
+    ).toBeInTheDocument();
+    openChat('bunny');
+    expect(screen.getAllByTestId('msg')).toHaveLength(before + 2);
+
+    click(screen.getByLabelText('Back'));
+    tick(15 * 60_000 - 5000);
+    expect(
+      within(screen.getByTestId('chat-row-bunny')).queryByLabelText('Muted conversation'),
+    ).not.toBeInTheDocument();
+    openChat('bunny');
+    click(screen.getByLabelText('Quick reaction'));
+    tick(5000);
+    expect(phone.sound).toHaveBeenLastCalledWith('recv');
   });
 
   it('cycles the chat theme from the info sheet and remembers it', () => {
@@ -182,7 +241,7 @@ describe('Chatter', () => {
     expect(screen.getByTestId('chat-search')).toBeInTheDocument();
 
     click(screen.getByLabelText('people'));
-    expect(screen.getByText('Active now')).toBeInTheDocument();
+    expect(screen.getByText('Active now · 4')).toBeInTheDocument();
     expect(pressBack('chatter')).toBe(true);
     expect(screen.getByTestId('chat-search')).toBeInTheDocument();
     expect(pressBack('chatter')).toBe(false);

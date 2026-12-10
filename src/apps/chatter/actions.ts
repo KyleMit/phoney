@@ -31,7 +31,7 @@ import {
 import { threadsReducer, type ThreadAction } from './threads';
 import { makeReply, pickAutoReact, planReply, replyTitle } from './replies';
 import { makeParticles, rollDie, type Particle } from './effects';
-import { draftsStore, isMutedNow, type Muted } from './store';
+import { draftsStore, isMutedNow, type Muted, type MuteUntil } from './store';
 
 export type Route =
   | { screen: 'list' }
@@ -106,11 +106,13 @@ export function createActions(
   phone: PhoneServices,
   timers: ReturnType<typeof useTimeouts>,
   initialMuted: Muted,
+  initialMenu: MenuToggles,
   s: Setters,
 ) {
   // Synchronous mirrors of state that async callbacks (auto-replies) must see.
   let route: Route = LIST;
   let muted = initialMuted;
+  let menu = initialMenu;
   const drafts = draftsStore.get();
   let draftTimer: ReturnType<typeof setTimeout> | undefined;
   const flushDrafts = () => {
@@ -146,7 +148,6 @@ export function createActions(
 
   /** Schedules their reaction, typing dots and answer (replacing any pending one). */
   const reply = (chat: ChatId, sent: Sent | null) => {
-    if (isMutedNow(muted, chat)) return;
     pending.get(chat)?.forEach(timers.clear);
     const plan = planReply(chat);
     const ids: ReturnType<typeof setTimeout>[] = [];
@@ -154,7 +155,7 @@ export function createActions(
     if (plan.reactAfter !== null) {
       const react = () => {
         dispatch({ type: 'reactLast', chat, who: plan.who ?? chat, emoji: pickAutoReact() });
-        phone.sound('tap');
+        if (menu.notif && viewing(chat) && !isMutedNow(muted, chat)) phone.sound('tap');
       };
       ids.push(timers.set(react, plan.reactAfter));
     }
@@ -163,10 +164,18 @@ export function createActions(
       const here = viewing(chat);
       setTyping(chat, null);
       addMsg(chat, m, here);
-      if (here) phone.sound('recv');
-      else {
+      if (isMutedNow(muted, chat)) return;
+      if (here) {
+        if (menu.notif) phone.sound('recv');
+      } else {
         const title = replyTitle(chat, plan.who);
-        phone.notify({ app: 'chatter', title, text: preview(m), intent: { chat } });
+        phone.notify({
+          app: 'chatter',
+          title,
+          text: preview(m),
+          intent: { chat },
+          ...(menu.notif ? {} : { silent: true }),
+        });
       }
     };
     const typing = () => {
@@ -254,7 +263,8 @@ export function createActions(
     },
     toggleMenu(key: keyof MenuToggles) {
       phone.sound('toggle');
-      s.setMenu((m) => ({ ...m, [key]: !m[key] }));
+      menu = { ...menu, [key]: !menu[key] };
+      s.setMenu(menu);
     },
     tapToast(text: string) {
       phone.sound('tap');
@@ -333,12 +343,11 @@ export function createActions(
       phone.sound('pop');
       dispatch({ type: 'set', chat, patch: { quick: after(QUICKS, quick) } });
     },
-    toggleMute(chat: ChatId) {
+    setMute(chat: ChatId, duration?: MuteUntil) {
       phone.sound('toggle');
-      const enabled = isMutedNow(muted, chat);
       muted = { ...muted };
-      if (enabled) delete muted[chat];
-      else muted[chat] = 'forever';
+      if (duration === undefined) delete muted[chat];
+      else muted[chat] = duration === 'forever' ? duration : Date.now() + duration;
       s.setMuted(muted);
     },
     flipCam() {

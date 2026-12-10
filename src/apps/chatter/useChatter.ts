@@ -39,7 +39,7 @@ export function useChatter(phone: PhoneServices) {
   const [cam, setCam] = useState<CamState>(CAM_START);
   const timers = useTimeouts();
   const [actions] = useState(() =>
-    createActions(phone, timers, muted, {
+    createActions(phone, timers, muted, menu, {
       setThreads,
       setMuted,
       setMenu,

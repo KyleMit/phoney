@@ -2,6 +2,7 @@ import { memo, useRef } from 'react';
 import type { AppProps } from '@/shell/phone/types';
 import { useBackHandler, useIntent } from '@/shell/phone/context';
 import { useChatter } from './useChatter';
+import { useMuteClock } from './useMuteClock';
 import { isMutedNow } from './store';
 import type { ChatterIntent } from './actions';
 import { ChatterContext } from './context';
@@ -18,6 +19,7 @@ import styles from './Chatter.module.css';
  */
 function Chatter({ phone, sb, intent }: AppProps<ChatterIntent>) {
   const c = useChatter(phone);
+  const muteNow = useMuteClock(c.muted);
   const { actions: act, route, list, story } = c;
   const thread = useRef<ThreadHandle>(null);
   const viewer = useRef<StoryViewerHandle>(null);
@@ -47,6 +49,8 @@ function Chatter({ phone, sb, intent }: AppProps<ChatterIntent>) {
             waved={c.waved}
             alertsRead={c.alertsRead}
             menu={c.menu}
+            muted={c.muted}
+            muteNow={muteNow}
           />
         )}
         {route.screen === 'compose' && <ComposeScreen sb={sb} />}
@@ -60,8 +64,9 @@ function Chatter({ phone, sb, intent }: AppProps<ChatterIntent>) {
             sb={sb}
             typing={c.typing[route.chat]}
             freshAfter={c.freshAfter[route.chat]}
-            muted={isMutedNow(c.muted, route.chat)}
+            muted={isMutedNow(c.muted, route.chat, muteNow) ? c.muted[route.chat] : undefined}
             vanish={c.menu.vanish}
+            active={c.menu.active}
             cam={c.cam}
           />
         )}

@@ -400,7 +400,7 @@ export function PhoneShell({ config }: { config: ShellConfig }) {
     notify(n: NotificationRequest) {
       if (actions.isAppActive(n.app)) return;
       notes.push(n, !quick.dnd);
-      if (!quick.dnd) {
+      if (!quick.dnd && !n.silent) {
         sound('notify');
         vibrate(40);
       }

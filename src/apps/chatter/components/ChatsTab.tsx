@@ -7,6 +7,7 @@ import type { StoryOwner } from '../data/stories';
 import { rowPreview, type Thread, type Threads } from '../model';
 import { chatOrder } from '../search';
 import { storyOrder } from '../stories';
+import { isMutedNow, type Muted } from '../store';
 import type { ListState, Seen } from '../actions';
 import { useChatterActions } from '../context';
 import { Avatar } from './Avatar';
@@ -17,10 +18,13 @@ interface Props {
   threads: Threads;
   seen: Seen;
   openingOrder?: readonly StoryOwner[];
+  active: boolean;
+  muted: Muted;
+  muteNow: number;
 }
 
 /** Chats tab: live search, stories row and the chat list. */
-export function ChatsTab({ list, threads, seen, openingOrder }: Props) {
+export function ChatsTab({ list, threads, seen, openingOrder, active, muted, muteNow }: Props) {
   const phone = usePhone();
   const act = useChatterActions();
   const ids = chatOrder(threads, list.q);
@@ -54,9 +58,16 @@ export function ChatsTab({ list, threads, seen, openingOrder }: Props) {
           </span>
         )}
       </div>
-      {!list.searching && <StoriesRow seen={seen} openingOrder={openingOrder} />}
+      {!list.searching && <StoriesRow seen={seen} openingOrder={openingOrder} active={active} />}
       {ids.map((id) => (
-        <ChatRow key={id} id={id} thread={threads[id]} onOpen={open} />
+        <ChatRow
+          key={id}
+          id={id}
+          thread={threads[id]}
+          active={active}
+          muted={isMutedNow(muted, id, muteNow)}
+          onOpen={open}
+        />
       ))}
       {!ids.length && <div className={styles.empty}>No chats found</div>}
       <div className={styles.endSpace} />
@@ -67,7 +78,8 @@ export function ChatsTab({ list, threads, seen, openingOrder }: Props) {
 const StoriesRow = memo(function StoriesRow({
   seen,
   openingOrder,
-}: Pick<Props, 'seen' | 'openingOrder'>) {
+  active,
+}: Pick<Props, 'seen' | 'openingOrder' | 'active'>) {
   const act = useChatterActions();
   const order = useMemo(() => openingOrder ?? storyOrder(seen), [seen, openingOrder]);
   const buttons = useRef(new Map<StoryOwner, HTMLButtonElement>());
@@ -123,7 +135,7 @@ const StoriesRow = memo(function StoriesRow({
                     <Icon name="add" size={16} />
                   </div>
                 )}
-                {!me && PEOPLE[id].online && <div className={styles.storyOnline} />}
+                {active && !me && PEOPLE[id].online && <div className={styles.storyOnline} />}
               </Avatar>
             </span>
             <span className={styles.storyName}>{me ? 'Your story' : PEOPLE[id].name}</span>
@@ -137,11 +149,13 @@ const StoriesRow = memo(function StoriesRow({
 interface RowProps {
   id: ChatId;
   thread: Thread;
+  active: boolean;
+  muted: boolean;
   onOpen(id: ChatId): void;
 }
 
 /** One chat in the list. Memoized: only re-renders when its own thread changes. */
-const ChatRow = memo(function ChatRow({ id, thread, onOpen }: RowProps) {
+const ChatRow = memo(function ChatRow({ id, thread, active, muted, onOpen }: RowProps) {
   const p = PEOPLE[id];
   return (
     <div
@@ -150,12 +164,17 @@ const ChatRow = memo(function ChatRow({ id, thread, onOpen }: RowProps) {
       data-testid={`chat-row-${id}`}
     >
       <Avatar id={id} size={58}>
-        {p.online && <div className={styles.rowOnline} />}
-        {p.ago && <div className={styles.ago}>{p.ago}</div>}
+        {active && p.online && <div className={styles.rowOnline} />}
+        {active && p.ago && <div className={styles.ago}>{p.ago}</div>}
       </Avatar>
       <div className={styles.rowMain}>
         <div className={styles.rowTop}>
           <div className={styles.rowName}>{p.name}</div>
+          {muted && (
+            <span aria-label="Muted conversation" className={styles.pin}>
+              <Icon name="notifications_off" size={17} fill />
+            </span>
+          )}
           {thread.pinned && <Icon name="keep" size={16} fill className={styles.pin} />}
           <div className={styles.grow} />
           <div className={styles.rowTime}>{thread.time}</div>

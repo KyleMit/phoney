@@ -120,6 +120,8 @@ export interface CallLogEntry {
 
 export interface NotificationRequest {
   app: AppId;
+  /** Post the notification without audible or haptic feedback. */
+  silent?: boolean;
   title: string;
   text: string;
   intent?: object;

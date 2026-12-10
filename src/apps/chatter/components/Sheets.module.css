@@ -75,7 +75,8 @@
 }
 
 .btnIconOn {
-  background: #ffd9de;
+  background: var(--ch-field);
+  color: var(--ch-accent);
 }
 
 .btnLabel {
@@ -327,4 +328,32 @@
   to {
     opacity: 0;
   }
+}
+
+.muteSubtitle {
+  margin: -8px 0 8px;
+  text-align: center;
+  color: #65676b;
+  font-size: 13px;
+}
+
+.muteExplainer {
+  padding: 0 20px;
+  margin: 0 0 8px;
+  font-size: 14px;
+  color: #65676b;
+}
+
+.muteOption {
+  width: 100%;
+  padding: 13px 20px;
+  border: 0;
+  background: none;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+}
+
+.muteOption:active {
+  background: #f0f2f5;
 }

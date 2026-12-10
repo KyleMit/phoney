@@ -16,6 +16,8 @@ import { MAX_RECORDING_SECS } from '../data/media';
 import type { TrayKind } from '../data/effects';
 import { chatStatus, lastChatMsg, type Thread } from '../model';
 import type { CamState } from '../actions';
+import type { MuteUntil } from '../store';
+import { MuteSheet } from './MuteSheet';
 import { useChatterActions } from '../context';
 import { useVoicePlayer } from '../hooks';
 import { useThreadScroll } from '../useThreadScroll';
@@ -39,8 +41,9 @@ interface Props {
   /** Whose avatar shows the typing dots, if they're typing. */
   typing: PersonId | undefined;
   freshAfter: number;
-  muted: boolean;
+  muted: MuteUntil | undefined;
   vanish: boolean;
+  active: boolean;
   cam: CamState;
 }
 
@@ -69,6 +72,7 @@ export const ThreadScreen = memo(function ThreadScreen(p: Props) {
   const [pick, setPick] = useState<number | null>(null);
   const [rec, setRec] = useState<number | null>(null);
   const [sheet, setSheet] = useState<Sheet | null>(null);
+  const [mutePicker, setMutePicker] = useState(false);
   const voice = useVoicePlayer();
   const scroll = useThreadScroll(thread.msgs, Boolean(p.typing));
   const [focusId] = useState(() => (p.focusNewest ? lastChatMsg(thread)?.id : undefined));
@@ -90,7 +94,8 @@ export const ThreadScreen = memo(function ThreadScreen(p: Props) {
     p.ref,
     () => ({
       back() {
-        if (sheet) setSheet(null);
+        if (mutePicker) setMutePicker(false);
+        else if (sheet) setSheet(null);
         else if (pick !== null) setPick(null);
         else if (tray !== 'closed') setTray('closed');
         else if (rec !== null) cancelRec();
@@ -98,7 +103,7 @@ export const ThreadScreen = memo(function ThreadScreen(p: Props) {
         return true;
       },
     }),
-    [sheet, pick, tray, rec, cancelRec],
+    [mutePicker, sheet, pick, tray, rec, cancelRec],
   );
 
   const onTap = useCallback(
@@ -147,6 +152,7 @@ export const ThreadScreen = memo(function ThreadScreen(p: Props) {
   const openInfo = useCallback(() => openSheet('info'), [openSheet]);
   const closeSheet = () => {
     phone.sound('nav');
+    setMutePicker(false);
     setSheet(null);
   };
 
@@ -178,7 +184,7 @@ export const ThreadScreen = memo(function ThreadScreen(p: Props) {
 
   return (
     <div className={styles.thread} style={THEME_VARS[thread.theme]}>
-      <ThreadHeader chat={chat} sb={p.sb} onInfo={openInfo} />
+      <ThreadHeader chat={chat} sb={p.sb} active={p.active} onInfo={openInfo} />
       <div className={styles.messages}>
         <div
           ref={scroll.ref}
@@ -231,10 +237,15 @@ export const ThreadScreen = memo(function ThreadScreen(p: Props) {
           theme={thread.theme}
           quick={thread.quick}
           muted={p.muted}
+          onMute={() => setMutePicker(true)}
           vanish={p.vanish}
+          active={p.active}
           sb={p.sb}
           onClose={closeSheet}
         />
+      )}
+      {sheet === 'info' && mutePicker && (
+        <MuteSheet chat={chat} onClose={() => setMutePicker(false)} />
       )}
       {sheet === 'gallery' && <GallerySheet onPick={sendPhoto} onClose={closeSheet} />}
       {sheet === 'camera' && (
@@ -253,12 +264,14 @@ export const ThreadScreen = memo(function ThreadScreen(p: Props) {
 interface HeaderProps {
   chat: ChatId;
   sb: number;
+  active: boolean;
   onInfo(): void;
 }
 
-const ThreadHeader = memo(function ThreadHeader({ chat, sb, onInfo }: HeaderProps) {
+const ThreadHeader = memo(function ThreadHeader({ chat, sb, active, onInfo }: HeaderProps) {
   const act = useChatterActions();
   const p = PEOPLE[chat];
+  const status = chatStatus(chat, active);
   return (
     <div className={styles.head} style={{ paddingTop: sb }}>
       <div className={styles.headBar}>
@@ -267,11 +280,11 @@ const ThreadHeader = memo(function ThreadHeader({ chat, sb, onInfo }: HeaderProp
         </div>
         <div className={styles.who} onClick={onInfo}>
           <Avatar id={chat} size={42}>
-            {p.online && <div className={styles.headOnline} />}
+            {active && p.online && <div className={styles.headOnline} />}
           </Avatar>
           <div className={styles.whoText}>
             <div className={styles.name}>{p.name}</div>
-            <div className={styles.status}>{chatStatus(chat)}</div>
+            {status && <div className={styles.status}>{status}</div>}
           </div>
         </div>
         <div className={styles.headBtn} onClick={() => act.call(chat, false)} aria-label="Call">

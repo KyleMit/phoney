@@ -3,6 +3,7 @@ import { Icon } from '@/shell/Icon';
 import { TABS, type MenuToggles, type Tab } from '../data/list';
 import type { StoryOwner } from '../data/stories';
 import type { Threads } from '../model';
+import type { Muted } from '../store';
 import type { ListState, Seen, Waved } from '../actions';
 import { useChatterActions } from '../context';
 import { ChatsTab } from './ChatsTab';
@@ -18,6 +19,8 @@ interface Props {
   waved: Waved;
   alertsRead: boolean;
   menu: MenuToggles;
+  muted: Muted;
+  muteNow: number;
 }
 
 /** The home screen: header, one of four tabs, the compose button and the bottom nav. */
@@ -43,9 +46,17 @@ export const ListScreen = memo(function ListScreen(p: Props) {
       </div>
       <div className={styles.body}>
         {tab === 'chats' && (
-          <ChatsTab list={p.list} threads={p.threads} seen={p.seen} openingOrder={p.storyOrder} />
+          <ChatsTab
+            list={p.list}
+            threads={p.threads}
+            seen={p.seen}
+            openingOrder={p.storyOrder}
+            active={p.menu.active}
+            muted={p.muted}
+            muteNow={p.muteNow}
+          />
         )}
-        {tab === 'people' && <PeopleTab waved={p.waved} />}
+        {tab === 'people' && <PeopleTab waved={p.waved} active={p.menu.active} />}
         {tab === 'alerts' && <AlertsTab read={p.alertsRead} />}
         {tab === 'menu' && <MenuTab menu={p.menu} />}
       </div>

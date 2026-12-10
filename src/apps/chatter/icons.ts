@@ -17,6 +17,7 @@ export const icons = [
   'expand_more',
   'chevron_right',
   'circle',
+  'check',
   'chat',
   'inventory_2',
   'palette',

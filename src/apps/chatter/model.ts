@@ -224,8 +224,9 @@ export function avatar(id: PersonId, size: number): AvatarLook {
 }
 
 /** "Active now", "Active 1h ago", "6 members". */
-export function chatStatus(id: ChatId): string {
+export function chatStatus(id: ChatId, active = true): string {
   const p = PEOPLE[id];
   if (p.group) return `${p.group.length + 1} members`;
+  if (!active) return '';
   return p.online ? 'Active now' : `Active ${p.ago || '2h'} ago`;
 }
