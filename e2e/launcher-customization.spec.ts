@@ -41,6 +41,15 @@ test('the app grid previews a long-press reorder and saves it after release', as
   const first = await tileCenter(tile('puzzles'));
   await hold(page, tile('mochi'));
   await expect(tile('mochi').getByText('Mochi')).toHaveCSS('visibility', 'hidden');
+  await expect
+    .poll(() =>
+      tile('mochi')
+        .locator(':scope > div')
+        .evaluate((face) => {
+          return new DOMMatrixReadOnly(getComputedStyle(face).transform).a;
+        }),
+    )
+    .toBeCloseTo(1.15, 2);
 
   await dragTo(page, first);
   await expect(tile('puzzles')).toHaveCSS('transform', /matrix/);
@@ -99,6 +108,29 @@ test('Clock shortcuts remain after release, dismiss outside or via navigation, a
   await menu.getByRole('button', { name: 'Timer', exact: true }).click();
   await expect(page.getByTestId('clock-title')).toHaveText('Timers');
   await expect(menu).toHaveCount(0);
+});
+
+test('releasing a native touch hold keeps Clock shortcuts open', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Native touch injection requires Chromium CDP');
+  const { launcher, tile } = launcherParts(page);
+  const menu = launcher.getByRole('dialog', { name: 'Clock shortcuts' });
+  const { x, y } = await tileCenter(tile('clock'));
+  const input = await page.context().newCDPSession(page);
+  try {
+    await input.send('Input.dispatchTouchEvent', {
+      type: 'touchStart',
+      touchPoints: [{ x, y }],
+    });
+    await page.clock.fastForward(550);
+    await expect(menu).toBeVisible();
+    await input.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await expect(menu).toBeVisible();
+    await expect(page.locator('[data-app-layer="clock"]')).toHaveAttribute('aria-hidden', 'true');
+    await menu.getByRole('button', { name: 'Stopwatch', exact: true }).tap();
+    await expect(page.getByTestId('clock-title')).toHaveText('Stopwatch');
+  } finally {
+    await input.detach();
+  }
 });
 
 test('a second touch or Home cancels a moved tile without saving', async ({ page }) => {
