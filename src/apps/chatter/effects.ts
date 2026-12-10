@@ -1,5 +1,6 @@
 /** Particles for the full-screen balloon / confetti effects. Pure. */
 import { pick, randInt } from '@/lib/random';
+import { DIE_VALUES } from './model';
 import { BALLOON_EMOJI, CONFETTI_EMOJI, type EffectKind } from './data/effects';
 
 export interface Particle {
@@ -35,4 +36,4 @@ export function makeParticles(kind: EffectKind): Particle[] {
   }));
 }
 
-export const rollDie = (): number => randInt(1, 6);
+export const rollDie = () => pick(DIE_VALUES);

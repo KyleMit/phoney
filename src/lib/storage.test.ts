@@ -25,6 +25,23 @@ describe('createStore', () => {
     expect(createStore('t4', { version: 2, defaults: { a: 1 } }).get()).toEqual({ a: 1 });
   });
 
+  it('validates a migration before writing it back', () => {
+    const old = createStore('migration', { version: 1, defaults: { total: 0 } });
+    old.set({ total: 8 });
+    const current = createStore('migration', {
+      version: 2,
+      defaults: 0,
+      validate: (x) => typeof x === 'number',
+      migrate: (x, version) => version === 1 && (x as { total: unknown }).total,
+    });
+    expect(current.get()).toBe(8);
+    expect(JSON.parse(localStorage.getItem(current.key)!)).toEqual({ v: 2, d: 8 });
+
+    localStorage.setItem(current.key, JSON.stringify({ v: 1, d: { total: 'invalid' } }));
+    expect(current.get()).toBe(0);
+    expect(JSON.parse(localStorage.getItem(current.key)!).v).toBe(1);
+  });
+
   it('ignores corrupt JSON and values that fail validation', () => {
     localStorage.setItem('phoney:t5', '{not json');
     const s = createStore('t5', { version: 1, defaults: [1, 2] });

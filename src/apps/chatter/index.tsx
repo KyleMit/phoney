@@ -2,6 +2,7 @@ import { memo, useRef } from 'react';
 import type { AppProps } from '@/shell/phone/types';
 import { useBackHandler, useIntent } from '@/shell/phone/context';
 import { useChatter } from './useChatter';
+import { isMutedNow } from './store';
 import type { ChatterIntent } from './actions';
 import { ChatterContext } from './context';
 import { ListScreen } from './components/ListScreen';
@@ -56,7 +57,7 @@ function Chatter({ phone, sb, intent }: AppProps<ChatterIntent>) {
             sb={sb}
             typing={c.typing[route.chat]}
             freshAfter={c.freshAfter[route.chat]}
-            muted={!!c.muted[route.chat]}
+            muted={isMutedNow(c.muted, route.chat)}
             vanish={c.menu.vanish}
             cam={c.cam}
           />

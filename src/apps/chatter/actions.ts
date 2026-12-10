@@ -15,6 +15,7 @@ import { STORY_DEFAULT_REPLY, type StoryOwner } from './data/stories';
 import type { MenuToggles, Tab } from './data/list';
 import {
   bigMsg,
+  diceMsg,
   gifMsg,
   photoMsg,
   preview,
@@ -28,7 +29,7 @@ import {
 import { threadsReducer, type ThreadAction } from './threads';
 import { makeReply, pickAutoReact, planReply, replyTitle } from './replies';
 import { makeParticles, rollDie, type Particle } from './effects';
-import type { Muted } from './store';
+import { draftsStore, isMutedNow, type Muted } from './store';
 
 export type Route = { screen: 'list' } | { screen: 'compose' } | { screen: 'thread'; chat: ChatId };
 
@@ -103,12 +104,21 @@ export function createActions(
   // Synchronous mirrors of state that async callbacks (auto-replies) must see.
   let route: Route = LIST;
   let muted = initialMuted;
+  const drafts = draftsStore.get();
+  let draftTimer: ReturnType<typeof setTimeout> | undefined;
+  const flushDrafts = () => {
+    if (draftTimer === undefined) return;
+    timers.clear(draftTimer);
+    draftTimer = undefined;
+    draftsStore.set(drafts);
+  };
   const pending = new Map<ChatId, ReturnType<typeof setTimeout>[]>();
   let effectTimer: ReturnType<typeof setTimeout> | undefined;
   let effectKey = 0;
   let storyKey = 0;
 
   const go = (r: Route) => {
+    flushDrafts();
     route = r;
     s.setRoute(r);
   };
@@ -128,14 +138,14 @@ export function createActions(
 
   /** Schedules their reaction, typing dots and answer (replacing any pending one). */
   const reply = (chat: ChatId, sent: Sent | null) => {
-    if (muted[chat]) return;
+    if (isMutedNow(muted, chat)) return;
     pending.get(chat)?.forEach(timers.clear);
     const plan = planReply(chat);
     const ids: ReturnType<typeof setTimeout>[] = [];
     pending.set(chat, ids);
     if (plan.reactAfter !== null) {
       const react = () => {
-        dispatch({ type: 'reactLast', chat, emoji: pickAutoReact() });
+        dispatch({ type: 'reactLast', chat, who: plan.who ?? chat, emoji: pickAutoReact() });
         phone.sound('tap');
       };
       ids.push(timers.set(react, plan.reactAfter));
@@ -243,6 +253,16 @@ export function createActions(
     },
 
     /* ---------- thread ---------- */
+    getDraft: (chat: ChatId) => drafts[chat] ?? '',
+    setDraft(chat: ChatId, value: string) {
+      if ((drafts[chat] ?? '') === value) return;
+      if (value) drafts[chat] = value;
+      else delete drafts[chat];
+      timers.clear(draftTimer);
+      draftTimer = timers.set(flushDrafts, 300);
+      if (!value) flushDrafts();
+    },
+    flushDrafts,
     sendText(chat: ChatId, text: string) {
       const t = text.trim();
       if (!t) return;
@@ -274,7 +294,7 @@ export function createActions(
     },
     trayEffect(chat: ChatId, kind: TrayKind) {
       if (kind === 'dice') {
-        send(chat, textMsg('me', `🎲 I rolled a ${rollDie()}!`), { type: 'text', text: 'dice' });
+        send(chat, diceMsg('me', rollDie()), { type: 'dice', text: 'dice' });
         phone.sound('coin');
       } else if (kind === 'hug') {
         send(chat, stickerMsg('me', '🤗'), { type: 'sticker', text: '🤗' });
@@ -306,7 +326,10 @@ export function createActions(
     },
     toggleMute(chat: ChatId) {
       phone.sound('toggle');
-      muted = { ...muted, [chat]: !muted[chat] };
+      const enabled = isMutedNow(muted, chat);
+      muted = { ...muted };
+      if (enabled) delete muted[chat];
+      else muted[chat] = 'forever';
       s.setMuted(muted);
     },
     flipCam() {

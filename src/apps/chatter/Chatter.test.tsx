@@ -73,6 +73,41 @@ describe('Chatter', () => {
     expect(saved.dad.msgs.at(-2)).toMatchObject({ from: 'me', text: 'Hi Daddy' });
   });
 
+  it('restores separate drafts across navigation and reload, then clears the sent draft', () => {
+    const { phone, unmount } = renderApp(Chatter);
+    openChat('dad');
+    click(screen.getByTestId('composer-field'));
+    act(() => kb(phone).onChange?.('Later, Daddy'));
+    tick(299);
+    expect(localStorage.getItem('phoney:chatter.drafts')).toBeNull();
+    tick(1);
+    expect(JSON.parse(localStorage.getItem('phoney:chatter.drafts')!).d).toEqual({
+      dad: 'Later, Daddy',
+    });
+
+    click(screen.getByLabelText('Back'));
+    openChat('mom');
+    click(screen.getByTestId('composer-field'));
+    expect(kb(phone).value).toBe('');
+    act(() => kb(phone).onChange?.('Later, Mommy'));
+    unmount();
+
+    const reopened = renderApp(Chatter);
+    openChat('mom');
+    expect(screen.getByTestId('composer-field')).toHaveTextContent('Later, Mommy');
+    click(screen.getByTestId('composer-field'));
+    expect(kb(reopened.phone).value).toBe('Later, Mommy');
+    click(screen.getByLabelText('Send'));
+    expect(within(thread()).getByText('Later, Mommy')).toBeInTheDocument();
+    expect(JSON.parse(localStorage.getItem('phoney:chatter.drafts')!).d).toEqual({
+      dad: 'Later, Daddy',
+    });
+
+    click(screen.getByLabelText('Back'));
+    openChat('dad');
+    expect(screen.getByTestId('composer-field')).toHaveTextContent('Later, Daddy');
+  });
+
   it('notifies (with an intent back to the chat) when the reply lands in the background', () => {
     const fake = fakePhone();
     const { phone } = renderApp(Chatter, { phone: fake });
@@ -104,7 +139,9 @@ describe('Chatter', () => {
     tick(5000);
     expect(screen.queryByTestId('typing')).toBeNull();
     expect(screen.getAllByTestId('msg').at(-1)).toHaveTextContent('🥕');
-    expect(JSON.parse(localStorage.getItem('phoney:chatter.muted')!).d).toEqual({ bunny: true });
+    expect(JSON.parse(localStorage.getItem('phoney:chatter.muted')!).d).toEqual({
+      bunny: 'forever',
+    });
   });
 
   it('cycles the chat theme from the info sheet and remembers it', () => {

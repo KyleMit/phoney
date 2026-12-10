@@ -2,7 +2,7 @@
  * Chatter's app state (persisted and in-memory) plus its actions object,
  * created once so memoized screens never re-render for a new handler.
  */
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { PhoneServices } from '@/shell/phone/types';
 import { usePersistentState } from '@/lib/usePersistentState';
 import { useTimeouts } from '@/lib/timers';
@@ -54,6 +54,15 @@ export function useChatter(phone: PhoneServices) {
       setCam,
     }),
   );
+  useEffect(() => {
+    window.addEventListener('pagehide', actions.flushDrafts);
+    document.addEventListener('visibilitychange', actions.flushDrafts);
+    return () => {
+      window.removeEventListener('pagehide', actions.flushDrafts);
+      document.removeEventListener('visibilitychange', actions.flushDrafts);
+      actions.flushDrafts();
+    };
+  }, [actions]);
   return {
     actions,
     threads,

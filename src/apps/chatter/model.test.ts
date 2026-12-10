@@ -4,6 +4,7 @@ import {
   bigMsg,
   chatStatus,
   dateLine,
+  diceMsg,
   emojiOnly,
   fmtTime,
   isBig,
@@ -30,10 +31,15 @@ const thread = (msgs: Message[]): Thread => ({
   ts: 1,
   unread: false,
   pinned: false,
+  archived: false,
+  vanish: false,
+  deliveredId: 0,
+  seenId: 0,
   msgs,
 });
-const withId = (m: NewMessage, id: number) => ({ ...m, id }) as Message;
-const chatMsg = (m: NewChatMsg) => ({ ...m, id: 1 }) as ChatMsg;
+const withId = (m: NewMessage, id: number): Message =>
+  m.type === 'date' ? { ...m, id } : { ...m, id, at: 0 };
+const chatMsg = (m: NewChatMsg): ChatMsg => ({ ...m, id: 1, at: 0 });
 
 describe('emojiOnly', () => {
   it.each(['👍', '😍😍😍', '❤️', '👨‍👩‍👧', '👋🏽 👋', '🇺🇸'])('%s is emoji only', (s) => {
@@ -66,6 +72,7 @@ describe('preview', () => {
     expect(preview(voiceMsg('me', 3))).toBe('You: 🎤 Voice message');
     expect(preview(stickerMsg('them', '🦄'))).toBe('Sent a sticker 🦄');
     expect(preview(gifMsg('them', { emoji: '🎉', anim: 'none', bg: '#fff' }))).toBe('Sent a GIF');
+    expect(preview(diceMsg('me', 4))).toBe('You: 🎲 Rolled a 4');
     expect(preview(undefined)).toBe('');
   });
 });

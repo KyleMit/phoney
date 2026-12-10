@@ -2,15 +2,8 @@
  * The conversations reducer (pure). Unchanged threads and messages keep their
  * identity, so memoized rows only re-render when their own data changes.
  */
-import type { ChatId } from './data/people';
-import {
-  fmtTime,
-  type ChatMsg,
-  type Message,
-  type NewChatMsg,
-  type Thread,
-  type Threads,
-} from './model';
+import type { ChatId, PersonId } from './data/people';
+import { fmtTime, type Message, type NewChatMsg, type Thread, type Threads } from './model';
 
 /** Messages kept per chat (older ones drop off; also bounds what is stored). */
 export const MAX_MESSAGES = 100;
@@ -23,8 +16,8 @@ export type ThreadAction =
   /** Toggles a reaction on one message. */
   | { type: 'react'; chat: ChatId; id: number; emoji: string }
   /** Their reaction on my latest message. */
-  | { type: 'reactLast'; chat: ChatId; emoji: string }
-  | { type: 'set'; chat: ChatId; patch: Partial<Pick<Thread, 'theme' | 'quick'>> };
+  | { type: 'reactLast'; chat: ChatId; emoji: string; who?: PersonId }
+  | { type: 'set'; chat: ChatId; patch: Partial<Omit<Thread, 'msgs'>> };
 
 export function nextId(msgs: readonly Message[]): number {
   return (msgs[msgs.length - 1]?.id ?? 0) + 1;
@@ -44,7 +37,9 @@ export function threadsReducer(s: Threads, a: ThreadAction): Threads {
     case 'add':
       return update(s, a.chat, (t) => ({
         ...t,
-        msgs: [...t.msgs, { ...a.msg, id: nextId(t.msgs) } as ChatMsg].slice(-MAX_MESSAGES),
+        msgs: [...t.msgs, { ...a.msg, id: nextId(t.msgs), at: a.at.getTime() }].slice(
+          -MAX_MESSAGES,
+        ),
         time: fmtTime(a.at),
         ts: a.at.getTime(),
         unread: a.msg.from === 'them' && !a.viewing,
@@ -54,14 +49,17 @@ export function threadsReducer(s: Threads, a: ThreadAction): Threads {
         const i = t.msgs.findIndex((m) => m.id === a.id);
         const m = t.msgs[i];
         if (!m || m.type === 'date') return t;
-        return withMsg(t, i, { ...m, react: m.react === a.emoji ? '' : a.emoji });
+        const reacts = { ...m.reacts };
+        if (reacts.me === a.emoji) delete reacts.me;
+        else reacts.me = a.emoji;
+        return withMsg(t, i, { ...m, reacts });
       });
     case 'reactLast':
       return update(s, a.chat, (t) => {
         const i = t.msgs.findLastIndex((m) => m.type !== 'date' && m.from === 'me');
         const m = t.msgs[i];
         if (!m || m.type === 'date') return t;
-        return withMsg(t, i, { ...m, react: a.emoji });
+        return withMsg(t, i, { ...m, reacts: { ...m.reacts, [a.who ?? a.chat]: a.emoji } });
       });
     case 'set':
       return update(s, a.chat, (t) => ({ ...t, ...a.patch }));

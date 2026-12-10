@@ -70,12 +70,13 @@ interface RowProps {
 const MessageRow = memo(function MessageRow(p: RowProps) {
   const { m } = p;
   const me = m.from === 'me';
+  const reaction = m.reacts.me ?? Object.values(m.reacts)[0];
   const sender = !me && m.who && !p.joinPrev ? PEOPLE[m.who].name : '';
   const cls = [
     styles.row,
     me ? styles.rowMe : styles.rowThem,
     p.joinPrev && styles.joined,
-    m.react && styles.reacted,
+    reaction && styles.reacted,
     p.fresh && styles.fresh,
   ];
   const tap = (e: MouseEvent) => {
@@ -97,9 +98,9 @@ const MessageRow = memo(function MessageRow(p: RowProps) {
         <div className={styles.bubbleWrap} onClick={tap}>
           {p.picking && <ReactionPicker me={me} onPick={(emoji) => p.onReact(m.id, emoji)} />}
           <Bubble m={m} me={me} playing={p.playing} onPlay={p.onPlay} />
-          {m.react && (
+          {reaction && (
             <div className={`${styles.react} ${me ? styles.reactMe : styles.reactThem}`}>
-              {m.react}
+              {reaction}
             </div>
           )}
         </div>
@@ -143,6 +144,8 @@ function Bubble({ m, me, playing, onPlay }: BubbleProps) {
       ) : (
         <div className={`${styles.text} ${tone}`}>{m.text}</div>
       );
+    case 'dice':
+      return <div className={`${styles.text} ${tone}`}>🎲 I rolled a {m.value}!</div>;
     case 'sticker':
       return <div className={styles.sticker}>{m.emoji}</div>;
     case 'gif':
