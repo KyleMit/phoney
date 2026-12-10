@@ -33,14 +33,10 @@ export const LAUNCHER_GRID: readonly LauncherId[] = [
   'hubbub',
   'crew',
   'files',
-];
-export const LAUNCHER_DOCK: readonly LauncherId[] = [
-  'phone',
-  'chatter',
-  'drawer',
   'clock',
   'calculator',
 ];
+export const LAUNCHER_DOCK: readonly LauncherId[] = ['phone', 'drawer', 'chatter'];
 
 export function appName(id: LauncherId): string {
   return id === 'drawer' ? 'Apps' : APPS[id].name;

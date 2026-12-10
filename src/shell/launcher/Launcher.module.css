@@ -142,16 +142,17 @@
 .dock {
   flex: none;
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
 }
 
 .grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   row-gap: 22px;
-  padding: 0 4px;
+  padding: 0 12px;
 }
 
 .dock {
-  padding: 0 4px 14px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: 0 60px 14px;
 }
 
 .app {
