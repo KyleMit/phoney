@@ -35,6 +35,8 @@ export interface TextMsg extends MsgBase {
   big?: boolean;
   scale?: number;
   effect?: 'balloons' | 'confetti';
+  /** A snapshot of the card this message answers, even if the story changes. */
+  storyReply?: { emoji: string; caption: string };
 }
 export interface StickerMsg extends MsgBase {
   type: 'sticker';

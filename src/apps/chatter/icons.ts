@@ -46,4 +46,5 @@ export const icons = [
   'cameraswitch',
   // stories
   'favorite',
+  'visibility',
 ] as const;

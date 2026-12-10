@@ -4,9 +4,63 @@
   position: absolute;
   inset: 0;
   z-index: 40;
+  container-type: size;
+  color: #ffffff;
+}
+
+.story button {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.motion,
+.surface {
+  position: absolute;
+  inset: 0;
+}
+
+.motion {
+  transform: translateY(var(--story-pull)) scale(var(--story-scale));
+  transition: transform var(--story-duration) var(--ease-phone);
+}
+
+.motion[data-dragging] {
+  transition: none;
+}
+
+.surface {
   display: flex;
   flex-direction: column;
-  color: #ffffff;
+  background: var(--story-bg);
+  animation: story-appear var(--story-duration) var(--ease-phone) both;
+}
+
+.surface[data-from-ring] {
+  animation-name: ring-appear;
+}
+
+.surface[data-closing] {
+  pointer-events: none;
+  animation-name: story-disappear;
+}
+
+.surface[data-from-ring][data-closing] {
+  animation-name: ring-disappear;
+}
+
+.bars,
+.top,
+.foot,
+.controls {
+  transition: opacity 150ms var(--ease-phone);
+}
+
+.surface[data-held] :is(.bars, .top, .foot, .controls) {
+  opacity: 0;
 }
 
 .grow {
@@ -83,17 +137,20 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 22px;
+  gap: clamp(8px, 3cqh, 22px);
+  min-height: 0;
+  overflow: hidden;
+  touch-action: none;
 }
 
 .emoji {
-  font-size: 150px;
+  font-size: clamp(64px, 35cqh, 150px);
   line-height: 1;
   animation: ch-pop 0.4s ease-out;
 }
 
 .caption {
-  font-size: 30px;
+  font-size: clamp(20px, 5cqh, 30px);
   font-weight: 800;
   text-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
   padding: 6px 18px;
@@ -132,15 +189,33 @@
   padding: 10px 12px 18px;
 }
 
-.reply {
+.foot .reply {
   flex: 1;
   height: 46px;
   border-radius: 23px;
   border: 1.5px solid rgba(255, 255, 255, 0.85);
-  display: flex;
-  align-items: center;
   padding: 0 18px;
   font-size: 16px;
+  text-align: left;
+  min-width: 0;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.foot .reply[data-focused] {
+  border-color: transparent;
+  background: rgba(0, 0, 0, 0.25);
+}
+
+.reply[data-focused]::before {
+  content: '';
+  display: inline-block;
+  vertical-align: middle;
+  width: 2px;
+  height: 20px;
+  margin-right: 2px;
+  background: #ffffff;
 }
 
 .footBtn {
@@ -149,6 +224,154 @@
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+.reactions {
+  display: flex;
+  justify-content: space-around;
+  padding: 0 12px;
+}
+
+.reactions button {
+  width: 44px;
+  height: 44px;
+  font-size: 34px;
+  line-height: 1;
+}
+
+.foot .seen {
+  min-height: 46px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 8px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.faces {
+  display: flex;
+}
+
+.faces > * {
+  box-shadow: 0 0 0 2px #7cc5f7;
+}
+
+.faces > * + * {
+  margin-left: -8px;
+}
+
+.viewerOverlay {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-items: end;
+}
+
+.viewerOverlay .viewerScrim {
+  position: absolute;
+  inset: 0;
+  background: rgba(5, 5, 5, 0.35);
+}
+
+.viewerList {
+  position: relative;
+  border-radius: 24px 24px 0 0;
+  padding: 12px 20px 20px;
+  background: #ffffff;
+  color: #050505;
+}
+
+.viewerHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 18px;
+}
+
+.viewerList ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.viewerList li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 46px;
+}
+
+@keyframes ring-appear {
+  from {
+    clip-path: circle(34px at var(--story-x) var(--story-y));
+  }
+  to {
+    clip-path: circle(140% at var(--story-x) var(--story-y));
+  }
+}
+
+@keyframes ring-disappear {
+  from {
+    clip-path: circle(140% at var(--story-x) var(--story-y));
+  }
+  to {
+    clip-path: circle(34px at var(--story-x) var(--story-y));
+  }
+}
+
+@keyframes story-appear {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes story-disappear {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes story-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .motion {
+    transform: none;
+    transition: none;
+  }
+
+  .surface,
+  .surface[data-from-ring] {
+    animation: story-fade-in 150ms both;
+  }
+
+  .surface[data-closing],
+  .surface[data-from-ring][data-closing] {
+    animation: story-disappear 150ms both;
+  }
+
+  .emoji {
+    animation: none;
+  }
+
+  .heart {
+    animation: story-disappear 600ms forwards;
+  }
 }
 
 @keyframes ch-pop {

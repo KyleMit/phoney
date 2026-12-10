@@ -5,13 +5,15 @@
  * synchronous mirrors kept here, never stale render values.
  */
 import type { Dispatch, SetStateAction } from 'react';
+import type { PhoneRect } from '@/shell/layers/placement';
 import type { Intent, PhoneServices, RichAction } from '@/shell/phone/types';
 import type { useTimeouts } from '@/lib/timers';
 import { PEOPLE, isChatId, type ChatId, type PersonId } from './data/people';
 import { QUICKS, THEME_ORDER, type ThemeId } from './data/themes';
 import { SCENES } from './data/media';
 import { EFFECT_MS, EFFECT_TEXT, type EffectKind, type TrayKind } from './data/effects';
-import { STORY_DEFAULT_REPLY, type StoryOwner } from './data/stories';
+import { STORIES, type StoryOwner } from './data/stories';
+import { storyOrder, type StoryPos } from './stories';
 import type { MenuToggles, Tab } from './data/list';
 import {
   bigMsg,
@@ -62,6 +64,8 @@ export interface EffectState {
 export interface StoryState {
   owner: StoryOwner;
   key: number;
+  order: readonly StoryOwner[];
+  origin?: PhoneRect;
 }
 
 /** Chat -> whose avatar shows the typing dots. */
@@ -119,6 +123,7 @@ export function createActions(
   let effectTimer: ReturnType<typeof setTimeout> | undefined;
   let effectKey = 0;
   let storyKey = 0;
+  let seen: Seen = {};
 
   const go = (r: Route) => {
     flushDrafts();
@@ -199,9 +204,10 @@ export function createActions(
     s.setList((l) => ({ ...l, tab, searching: false, q: '' }));
     if (tab === 'alerts') s.setAlertsRead(true);
   };
-  const closeStory = () => {
-    phone.closeKeyboard();
-    s.setStory(null);
+  const markSeen = (owner: StoryOwner) => {
+    if (seen[owner]) return;
+    seen = { ...seen, [owner]: true };
+    s.setSeen(seen);
   };
 
   return {
@@ -345,22 +351,22 @@ export function createActions(
     },
 
     /* ---------- stories ---------- */
-    openStory(owner: StoryOwner) {
+    openStory(owner: StoryOwner, origin?: PhoneRect) {
       phone.closeKeyboard();
       phone.sound('open');
-      s.setSeen((v) => ({ ...v, [owner]: true }));
-      s.setStory({ owner, key: ++storyKey });
+      const order = storyOrder(seen);
+      markSeen(owner);
+      s.setStory({ owner, key: ++storyKey, order, origin });
     },
-    markSeen: (owner: StoryOwner) => s.setSeen((v) => (v[owner] ? v : { ...v, [owner]: true })),
-    closeStory,
-    sendStoryReply(owner: StoryOwner, draft: string) {
-      const chat = owner === 'me' ? null : owner;
-      const t = draft.trim() || STORY_DEFAULT_REPLY;
-      if (chat) send(chat, textMsg('me', t), { type: 'text', text: t });
-      phone.sound('pop');
-      phone.toast(chat ? `Sent to ${PEOPLE[chat].name}` : 'Added to your story ✨');
-      phone.setKbValue('');
-      closeStory();
+    markSeen,
+    closeStory: () => s.setStory(null),
+    sendStoryReply({ owner, idx }: StoryPos, draft: string) {
+      const text = draft.trim();
+      const card = STORIES[owner][idx];
+      if (owner === 'me' || !card || !text) return;
+      const storyReply = { emoji: card.e, caption: card.t };
+      send(owner, { ...textMsg('me', text), storyReply }, { type: 'text', text });
+      phone.toast(`Sent to ${PEOPLE[owner].name}`);
     },
 
     /** Opened from another app or a notification: `{ chat, msg? }`. */

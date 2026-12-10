@@ -1,10 +1,12 @@
-import { memo, useCallback, type MouseEvent } from 'react';
+import { memo, useCallback, useLayoutEffect, useMemo, useRef, type MouseEvent } from 'react';
+import { phoneRect } from '@/shell/layers/placement';
 import { usePhone } from '@/shell/phone/context';
 import { Icon } from '@/shell/Icon';
 import { PEOPLE, type ChatId } from '../data/people';
-import { STORY_ORDER } from '../data/stories';
+import type { StoryOwner } from '../data/stories';
 import { rowPreview, type Thread, type Threads } from '../model';
 import { chatOrder } from '../search';
+import { storyOrder } from '../stories';
 import type { ListState, Seen } from '../actions';
 import { useChatterActions } from '../context';
 import { Avatar } from './Avatar';
@@ -14,10 +16,11 @@ interface Props {
   list: ListState;
   threads: Threads;
   seen: Seen;
+  openingOrder?: readonly StoryOwner[];
 }
 
 /** Chats tab: live search, stories row and the chat list. */
-export function ChatsTab({ list, threads, seen }: Props) {
+export function ChatsTab({ list, threads, seen, openingOrder }: Props) {
   const phone = usePhone();
   const act = useChatterActions();
   const ids = chatOrder(threads, list.q);
@@ -51,7 +54,7 @@ export function ChatsTab({ list, threads, seen }: Props) {
           </span>
         )}
       </div>
-      {!list.searching && <StoriesRow seen={seen} />}
+      {!list.searching && <StoriesRow seen={seen} openingOrder={openingOrder} />}
       {ids.map((id) => (
         <ChatRow key={id} id={id} thread={threads[id]} onOpen={open} />
       ))}
@@ -61,21 +64,59 @@ export function ChatsTab({ list, threads, seen }: Props) {
   );
 }
 
-const StoriesRow = memo(function StoriesRow({ seen }: { seen: Seen }) {
+const StoriesRow = memo(function StoriesRow({
+  seen,
+  openingOrder,
+}: Pick<Props, 'seen' | 'openingOrder'>) {
   const act = useChatterActions();
+  const order = useMemo(() => openingOrder ?? storyOrder(seen), [seen, openingOrder]);
+  const buttons = useRef(new Map<StoryOwner, HTMLButtonElement>());
+  const positions = useRef(new Map<StoryOwner, number>());
+
+  useLayoutEffect(() => {
+    const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const next = new Map<StoryOwner, number>();
+    for (const [id, button] of buttons.current) {
+      const left = button.offsetLeft;
+      const delta = (positions.current.get(id) ?? left) - left;
+      if (delta && !reducedMotion) {
+        button.getAnimations().forEach((animation) => animation.cancel());
+        button.animate([{ transform: `translateX(${delta}px)` }, { transform: 'none' }], {
+          duration: 350,
+          easing: getComputedStyle(button).getPropertyValue('--ease-phone').trim(),
+        });
+      }
+      next.set(id, left);
+    }
+    positions.current = next;
+  }, [order]);
+
+  const openStory = (event: MouseEvent<HTMLButtonElement>, owner: StoryOwner) => {
+    const button = event.currentTarget;
+    const ring = button.firstElementChild;
+    const layer = button.closest<HTMLElement>('[data-app-layer="chatter"]');
+    const scale = layer?.offsetWidth ? layer.getBoundingClientRect().width / layer.offsetWidth : 0;
+    act.openStory(owner, ring && layer && scale > 0 ? phoneRect(ring, layer, scale) : undefined);
+  };
+
   return (
     <div className={styles.stories}>
-      {STORY_ORDER.map((id) => {
+      {order.map((id) => {
         const me = id === 'me';
         const ring = me ? styles.ringMe : seen[id] ? styles.ringSeen : styles.ringNew;
         return (
-          <div
+          <button
             key={id}
+            ref={(button) => {
+              if (button) buttons.current.set(id, button);
+              else buttons.current.delete(id);
+            }}
             className={styles.story}
-            onClick={() => act.openStory(id)}
+            onClick={(event) => openStory(event, id)}
+            aria-label={me ? 'Your story' : `${PEOPLE[id].name}’s story`}
             data-testid={`story-${id}`}
           >
-            <div className={`${styles.ring} ${ring}`}>
+            <span className={`${styles.ring} ${ring}`} aria-hidden="true">
               <Avatar id={id} size={60} fit className={styles.storyAv}>
                 {me && (
                   <div className={styles.storyAdd}>
@@ -84,9 +125,9 @@ const StoriesRow = memo(function StoriesRow({ seen }: { seen: Seen }) {
                 )}
                 {!me && PEOPLE[id].online && <div className={styles.storyOnline} />}
               </Avatar>
-            </div>
-            <div className={styles.storyName}>{me ? 'Your story' : PEOPLE[id].name}</div>
-          </div>
+            </span>
+            <span className={styles.storyName}>{me ? 'Your story' : PEOPLE[id].name}</span>
+          </button>
         );
       })}
     </div>

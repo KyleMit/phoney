@@ -1,10 +1,12 @@
 /** The stories row and the full-screen story viewer. */
+import type { PersonId } from './people';
 
 export interface StoryCard {
   bg: string;
   e: string;
   t: string;
   time: string;
+  viewers?: readonly PersonId[];
 }
 
 export const STORY_OWNERS = ['me', 'dad', 'grandma', 'auntie', 'bunny'] as const;
@@ -14,7 +16,15 @@ export type StoryOwner = (typeof STORY_OWNERS)[number];
 export const STORY_ORDER: readonly StoryOwner[] = STORY_OWNERS;
 
 export const STORIES: Record<StoryOwner, readonly StoryCard[]> = {
-  me: [{ bg: 'linear-gradient(160deg,#89f7fe,#66a6ff)', e: '❄️', t: 'First snow!', time: '2h' }],
+  me: [
+    {
+      bg: 'linear-gradient(160deg,#89f7fe,#66a6ff)',
+      e: '❄️',
+      t: 'First snow!',
+      time: '2h',
+      viewers: ['mom', 'dad', 'grandma'],
+    },
+  ],
   dad: [
     { bg: 'linear-gradient(160deg,#a1c4fd,#c2e9fb)', e: '🏔️', t: 'Big hike today', time: '3h' },
     { bg: 'linear-gradient(160deg,#fbc2eb,#a6c1ee)', e: '🤸', t: 'Handstand!', time: '2h' },
@@ -35,5 +45,4 @@ export const STORY_CARD_MS = 4000;
 /** Like-button hearts. */
 export const STORY_HEARTS: readonly string[] = ['❤️', '💖', '😍', '🥰'];
 
-/** Sent when the reply field is empty. */
-export const STORY_DEFAULT_REPLY = '😍';
+export const STORY_REACTIONS = ['😂', '😮', '😍', '😢', '👏', '🔥'] as const;

@@ -7,17 +7,36 @@ export interface StoryPos {
   idx: number;
 }
 
-/** The next card: this person's next one, else the next person's first; null at the very end. */
-export function nextStory(p: StoryPos): StoryPos | null {
-  if (p.idx < STORIES[p.owner].length - 1) return { owner: p.owner, idx: p.idx + 1 };
-  const i = STORY_ORDER.indexOf(p.owner);
-  const next = STORY_ORDER[i + 1];
-  return i >= 0 && next ? { owner: next, idx: 0 } : null;
+export function storyOrder(seen: Readonly<Partial<Record<StoryOwner, true>>>): StoryOwner[] {
+  const friends = STORY_ORDER.filter((owner) => owner !== 'me');
+  return [
+    'me',
+    ...friends.filter((owner) => !seen[owner]),
+    ...friends.filter((owner) => seen[owner]),
+  ];
 }
 
-/** The previous card of the same person (the first card just restarts). */
-export function prevStory(p: StoryPos): StoryPos {
-  return { owner: p.owner, idx: Math.max(0, p.idx - 1) };
+export function stepStoryOwner(
+  owner: StoryOwner,
+  step: -1 | 1,
+  order: readonly StoryOwner[] = STORY_ORDER,
+): StoryOwner | undefined {
+  const i = order.indexOf(owner);
+  return i < 0 ? undefined : order[i + step];
+}
+
+/** The next card: this person's next one, else the next person's first; null at the very end. */
+export function nextStory(p: StoryPos, order = STORY_ORDER): StoryPos | null {
+  if (p.idx < STORIES[p.owner].length - 1) return { owner: p.owner, idx: p.idx + 1 };
+  const next = stepStoryOwner(p.owner, 1, order);
+  return next ? { owner: next, idx: 0 } : null;
+}
+
+/** The previous card, crossing to the last card of the previous person when needed. */
+export function prevStory(p: StoryPos, order = STORY_ORDER): StoryPos {
+  if (p.idx > 0) return { owner: p.owner, idx: p.idx - 1 };
+  const prev = stepStoryOwner(p.owner, -1, order);
+  return prev ? { owner: prev, idx: STORIES[prev].length - 1 } : p;
 }
 
 export interface Heart {
@@ -31,10 +50,10 @@ export const HEARTS_PER_LIKE = 6;
 export const MAX_HEARTS = 18;
 
 /** One like: a burst of hearts with ids `firstId`, `firstId + 1`, ... */
-export function heartBurst(firstId: number): Heart[] {
-  return Array.from({ length: HEARTS_PER_LIKE }, (_, i) => ({
+export function heartBurst(firstId: number, reaction?: string): Heart[] {
+  return Array.from({ length: reaction ? 1 : HEARTS_PER_LIKE }, (_, i) => ({
     id: firstId + i,
-    x: randInt(55, 90),
-    e: pick(STORY_HEARTS),
+    x: reaction ? 50 : randInt(55, 90),
+    e: reaction ?? pick(STORY_HEARTS),
   }));
 }

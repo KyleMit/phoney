@@ -125,6 +125,26 @@
   word-break: break-word;
 }
 
+.storyQuote {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 -6px 6px;
+  padding: 6px 8px;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.14);
+  white-space: normal;
+}
+
+.storyQuote > span {
+  font-size: 23px;
+}
+
+.storyQuote > div {
+  display: grid;
+  font-size: 12px;
+}
+
 .big {
   font-size: 48px;
   line-height: 1.12;
