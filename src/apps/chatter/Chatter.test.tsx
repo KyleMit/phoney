@@ -225,6 +225,7 @@ describe('Chatter', () => {
     expect(thread().closest('[style*="--ch-bg"]')).toHaveStyle('--ch-accent: #127a53');
     expect(pressBack('chatter')).toBe(true);
     expect(thread().closest('[style*="--ch-bg"]')).toHaveStyle('--ch-accent: #2f6fed');
+    expect(screen.getByRole('button', { name: 'Info' })).toHaveFocus();
 
     tick(320);
     click(screen.getByLabelText('Info'));
@@ -232,9 +233,29 @@ describe('Chatter', () => {
     const pick = screen.getByRole('dialog', { name: 'Chat theme' });
     click(within(pick).getByRole('button', { name: 'Lavender' }));
     click(within(pick).getByRole('button', { name: 'Select' }));
+    expect(screen.getByRole('button', { name: 'Info' })).toHaveFocus();
     expect(JSON.parse(localStorage.getItem('phoney:chatter.threads')!).d.dad.theme).toBe(
       'lavender',
     );
+  });
+
+  it('keeps the same timeline and scroll position while Info covers the thread', () => {
+    renderApp(Chatter);
+    openChat('mom');
+    tick(320);
+    const original = thread();
+    original.scrollTop = -400;
+    fireEvent.scroll(original);
+
+    click(screen.getByRole('button', { name: 'Info' }));
+    tick(320);
+    expect(original.closest('[data-screen="chat"]')).toHaveAttribute('inert');
+    expect(thread()).toBe(original);
+
+    click(screen.getByLabelText('Close'));
+    tick(320);
+    expect(thread()).toBe(original);
+    expect(thread().scrollTop).toBe(-400);
   });
 
   it('keeps both routes briefly while only the active route can interact', () => {
@@ -266,11 +287,28 @@ describe('Chatter', () => {
     expect(kb(phone).mode).toBe('emoji');
     act(() => kb(phone).onChange?.('not an emoji'));
     expect(dialog).toBeInTheDocument();
-    act(() => kb(phone).onChange?.('👍🏽🐶'));
+    act(() => kb(phone).onChange?.('a👍🏽🐶'));
     expect(dialog).not.toBeInTheDocument();
     click(screen.getByLabelText('Close'));
     expect(screen.getByLabelText('Quick reaction')).toHaveTextContent('👍🏽');
     expect(JSON.parse(localStorage.getItem('phoney:chatter.threads')!).d.bunny.quick).toBe('👍🏽');
+  });
+
+  it('discards the custom emoji keyboard session when the quick picker is dismissed', () => {
+    const { phone } = renderApp(Chatter);
+    openChat('bunny');
+    click(screen.getByLabelText('Info'));
+    click(screen.getByText('Quick reaction'));
+    click(screen.getByRole('button', { name: 'More emoji' }));
+    const session = kb(phone);
+    phone.closeKeyboard.mockClear();
+    click(screen.getByRole('button', { name: 'Dismiss' }));
+    expect(phone.closeKeyboard).toHaveBeenCalledOnce();
+    expect(screen.queryByRole('dialog', { name: 'Quick reaction' })).toBeNull();
+
+    act(() => session.onChange?.('🎈'));
+    click(screen.getByLabelText('Close'));
+    expect(screen.getByLabelText('Quick reaction')).toHaveTextContent('🥕');
   });
 
   it('opens individual conversations from group members', () => {

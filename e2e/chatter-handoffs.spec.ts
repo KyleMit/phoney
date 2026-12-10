@@ -154,6 +154,37 @@ test('a long thread opens at the newest message and keeps the reading position a
   await jump.click();
   await expect.poll(scrollTop).toBe(0);
   await expect(jump).toBeHidden();
+
+  await scroll(-270);
+  await expect.poll(scrollTop).toBeLessThan(-200);
+  const beforeInfo = await scrollTop();
+  const original = await thread.elementHandle();
+  await page.getByRole('button', { name: 'Info', exact: true }).tap();
+  await expect(page.locator('[data-screen="chat"]')).toHaveAttribute('data-covered', 'true');
+  await page.getByTestId('info-sheet').getByRole('button', { name: 'Close', exact: true }).tap();
+  await expect(page.getByTestId('info-sheet')).toHaveCount(0);
+  expect(
+    await original!.evaluate((node) => node === document.querySelector('[data-testid="thread"]')),
+  ).toBe(true);
+  expect(await scrollTop()).toBeCloseTo(beforeInfo, 0);
+});
+
+test('Info pickers release their keyboard and return focus to the thread', async ({ page }) => {
+  await openMom(page);
+  const info = page.getByRole('button', { name: 'Info', exact: true });
+  await info.tap();
+  const options = page.getByTestId('info-sheet');
+  await options.getByRole('button', { name: /Quick reaction/ }).tap();
+  await page.getByRole('button', { name: 'More emoji' }).tap();
+  const keyboard = page.getByTestId('keyboard');
+  await expect(keyboard).toHaveAttribute('aria-hidden', 'false');
+  await page.getByRole('button', { name: 'Dismiss' }).tap({ position: { x: 10, y: 60 } });
+  await expect(keyboard).toHaveAttribute('aria-hidden', 'true');
+  await expect(page.getByRole('dialog', { name: 'Quick reaction' })).toHaveCount(0);
+
+  await options.getByRole('button', { name: /Theme/ }).tap();
+  await page.getByRole('button', { name: 'Cancel', exact: true }).tap();
+  await expect(info).toBeFocused();
 });
 
 test('a notification replaces the open camera with its new message and keeps the draft', async ({

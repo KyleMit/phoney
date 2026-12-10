@@ -13,11 +13,19 @@ interface Props<T> {
   screenKey(screen: T): string;
   motion(from: T, to: T): ScreenMotion | null;
   blocked?: boolean;
+  retain?: T;
   children(screen: T, active: boolean): ReactNode;
 }
 
-/** Retain the outgoing screen only while it moves, without leaving interactive controls behind. */
-export function ScreenStack<T>({ screen, screenKey, motion, blocked = false, children }: Props<T>) {
+/** Keep both frames during motion, and optionally retain one covered screen. */
+export function ScreenStack<T>({
+  screen,
+  screenKey,
+  motion,
+  blocked = false,
+  retain,
+  children,
+}: Props<T>) {
   const key = screenKey(screen);
   const [stack, setStack] = useState<{
     current: Screen<T>;
@@ -44,10 +52,17 @@ export function ScreenStack<T>({ screen, screenKey, motion, blocked = false, chi
   }, [stack]);
 
   const frames = stack.leaving ? [stack.leaving, { key, value: screen }] : [{ key, value: screen }];
+  if (retain !== undefined) {
+    const retainKey = screenKey(retain);
+    if (!frames.some((frame) => frame.key === retainKey)) {
+      frames.unshift({ key: retainKey, value: retain });
+    }
+  }
   return (
     <div className={styles.stack} data-motion={stack.motion}>
       {frames.map((frame) => {
         const active = frame.key === key;
+        const leaving = !active && frame.key === stack.leaving?.key;
         return (
           <div
             key={frame.key}
@@ -55,7 +70,8 @@ export function ScreenStack<T>({ screen, screenKey, motion, blocked = false, chi
             inert={!active || blocked}
             aria-hidden={!active || blocked || undefined}
             data-screen={frame.key}
-            data-leaving={!active || undefined}
+            data-leaving={leaving || undefined}
+            data-covered={(!active && !leaving) || undefined}
           >
             {children(frame.value, active)}
           </div>

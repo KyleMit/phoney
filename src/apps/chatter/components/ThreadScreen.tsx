@@ -102,7 +102,16 @@ export const ThreadScreen = memo(function ThreadScreen(p: Props) {
   const [themePreview, setThemePreview] = useState<ThemeId | null>(
     p.editTheme ? thread.theme : null,
   );
+  const infoButton = useRef<HTMLButtonElement>(null);
+  const themeWasOpen = useRef(false);
+  useLayoutEffect(() => {
+    if (themeWasOpen.current && themePreview === null) {
+      infoButton.current?.focus({ preventScroll: true });
+    }
+    themeWasOpen.current = themePreview !== null;
+  }, [themePreview]);
   const [quickPicker, setQuickPicker] = useState(false);
+  const quickKeyboard = useRef<symbol | null>(null);
   const voice = useChatterVoicePlayer();
   const { recording, start, stop, discard, take } = useVoiceRecorder();
   const [photo, setPhoto] = useState<{ message: PhotoMsg; source: HTMLElement } | null>(null);
@@ -162,6 +171,13 @@ export const ThreadScreen = memo(function ThreadScreen(p: Props) {
     phone.closeKeyboard();
   }, [phone]);
 
+  const dismissQuickPicker = useCallback(() => {
+    setQuickPicker(false);
+    if (quickKeyboard.current === null) return;
+    quickKeyboard.current = null;
+    phone.closeKeyboard();
+  }, [phone]);
+
   const back = useCallback(() => {
     if (photo) {
       viewer.current?.close();
@@ -172,7 +188,7 @@ export const ThreadScreen = memo(function ThreadScreen(p: Props) {
       return true;
     }
     if (themePreview !== null) setThemePreview(null);
-    else if (quickPicker) setQuickPicker(false);
+    else if (quickPicker) dismissQuickPicker();
     else if (mutePicker) setMutePicker(false);
     else if (sheet) setSheet(null);
     else if (overlay) dismissReaction();
@@ -185,6 +201,7 @@ export const ThreadScreen = memo(function ThreadScreen(p: Props) {
     photo,
     themePreview,
     quickPicker,
+    dismissQuickPicker,
     mutePicker,
     sheet,
     overlay,
@@ -384,18 +401,23 @@ export const ThreadScreen = memo(function ThreadScreen(p: Props) {
 
   const selectQuick = (emoji: string) => {
     act.setQuick(chat, emoji);
-    setQuickPicker(false);
-    phone.closeKeyboard();
+    dismissQuickPicker();
   };
 
   const chooseEmoji = () => {
+    const session = Symbol();
+    quickKeyboard.current = session;
     phone.openKeyboard({
       value: '',
       enter: 'done',
       mode: 'emoji',
       onChange(value) {
+        if (quickKeyboard.current !== session) return;
         const emoji = firstEmoji(value);
         if (emoji) selectQuick(emoji);
+      },
+      onClose() {
+        if (quickKeyboard.current === session) quickKeyboard.current = null;
       },
     });
   };
@@ -412,6 +434,7 @@ export const ThreadScreen = memo(function ThreadScreen(p: Props) {
         screenKey={(screen) => screen}
         motion={(_, to) => (to === 'info' ? 'push' : 'pop')}
         blocked={mediaShown || mutePicker || themePreview !== null || quickPicker}
+        retain="chat"
       >
         {(screen) =>
           screen === 'info' ? (
@@ -441,6 +464,7 @@ export const ThreadScreen = memo(function ThreadScreen(p: Props) {
                 sb={p.sb}
                 active={p.active}
                 onInfo={openInfo}
+                infoButton={infoButton}
                 onCall={call}
                 onBack={() => {
                   if (!back()) act.goBack();
@@ -554,7 +578,7 @@ export const ThreadScreen = memo(function ThreadScreen(p: Props) {
           current={thread.quick}
           onPick={selectQuick}
           onMore={chooseEmoji}
-          onClose={() => setQuickPicker(false)}
+          onClose={dismissQuickPicker}
         />
       )}
       {sheet === 'info' && mutePicker && (
@@ -581,6 +605,7 @@ interface HeaderProps {
   sb: number;
   active: boolean;
   onInfo(): void;
+  infoButton: Ref<HTMLButtonElement>;
   onBack(): void;
   onCall(video: boolean): void;
 }
@@ -590,6 +615,7 @@ const ThreadHeader = memo(function ThreadHeader({
   sb,
   active,
   onInfo,
+  infoButton,
   onBack,
   onCall,
 }: HeaderProps) {
@@ -616,9 +642,15 @@ const ThreadHeader = memo(function ThreadHeader({
         <div className={styles.headBtn} onClick={() => onCall(true)} aria-label="Video">
           <Icon name="videocam" size={30} fill />
         </div>
-        <div className={styles.headBtn} onClick={onInfo} aria-label="Info">
+        <button
+          ref={infoButton}
+          type="button"
+          className={styles.headBtn}
+          onClick={onInfo}
+          aria-label="Info"
+        >
           <Icon name="info" size={28} fill />
-        </div>
+        </button>
       </div>
     </div>
   );

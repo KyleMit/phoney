@@ -16,6 +16,10 @@
   pointer-events: none;
 }
 
+.frame[data-covered] {
+  visibility: hidden;
+}
+
 .stack[data-motion] > .frame {
   animation-duration: 300ms;
   animation-timing-function: var(--ease-phone);
