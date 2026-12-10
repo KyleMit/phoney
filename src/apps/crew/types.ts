@@ -12,13 +12,19 @@ export interface Member {
 /** Emoji -> count. */
 export type Reactions = Readonly<Record<string, number>>;
 
-/** The preview card under a message (an event, an uploaded picture). Tapping it toasts the title. */
+/** Offline artwork for a picture, playroom location or calendar preview. */
 export interface LinkCard {
   title: string;
   src: string;
   /** Big emoji on the `bg` gradient. */
   e: string;
   bg: string;
+}
+
+export interface Sticker {
+  emoji: string;
+  bg?: string;
+  anim?: string;
 }
 
 export interface Message {
@@ -31,6 +37,7 @@ export interface Message {
   /** Epoch milliseconds, absent in the seed and older saved messages. */
   at?: number;
   card?: LinkCard;
+  sticker?: Sticker;
   reacts?: Reactions;
 }
 
@@ -81,7 +88,7 @@ export type UnreadMap = Readonly<Record<string, number>>;
 export type SectionKey = 'starred' | 'channels' | 'dms';
 export type SectionsOpen = Record<SectionKey, boolean>;
 
-export const TABS = ['home', 'dms', 'activity', 'search', 'more'] as const;
+export const TABS = ['home', 'dms', 'activity', 'search', 'you'] as const;
 export type Tab = (typeof TABS)[number];
 
 export type QuickLabel = 'Catch up' | 'To-dos' | 'Saved';

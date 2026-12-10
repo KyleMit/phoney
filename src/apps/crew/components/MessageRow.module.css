@@ -230,3 +230,22 @@
     animation-duration: 150ms;
   }
 }
+
+.sticker {
+  appearance: none;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  width: 120px;
+  height: 120px;
+  border-radius: 24px;
+  font-size: 76px;
+  animation: var(--sticker-animation, none);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sticker {
+    animation: none;
+  }
+}

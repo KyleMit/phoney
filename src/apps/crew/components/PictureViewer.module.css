@@ -1,0 +1,212 @@
+.layer {
+  position: absolute;
+  inset: 0;
+  z-index: 19;
+  overflow: hidden;
+  color: #ffffff;
+  touch-action: none;
+}
+
+.backdrop,
+.panel {
+  position: absolute;
+  inset: 0;
+}
+
+.backdrop {
+  background: #141414;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+}
+
+.top,
+.footer {
+  z-index: 1;
+  flex: none;
+}
+
+.header {
+  display: flex;
+  height: 64px;
+  align-items: center;
+  gap: 10px;
+  padding: 0 16px 0 4px;
+}
+
+.close {
+  display: grid;
+  width: 56px;
+  height: 56px;
+  flex: none;
+  padding: 0;
+  place-items: center;
+  border: 0;
+  border-radius: 14px;
+  appearance: none;
+  background: none;
+  color: #ffffff;
+}
+
+.close:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: -2px;
+}
+
+.details {
+  min-width: 0;
+}
+
+.title,
+.subtitle {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 900;
+}
+
+.subtitle {
+  margin-top: 3px;
+  color: #c9c7cc;
+  font-size: 14px;
+}
+
+.middle {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  align-items: center;
+}
+
+.frame {
+  width: 100%;
+  height: 330px;
+  max-height: 100%;
+}
+
+.art {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  place-items: center;
+  font-size: 170px;
+  line-height: 1;
+  animation: cr-viewer-in 450ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.footer {
+  padding: 16px 16px 28px;
+}
+
+.backdrop,
+.top,
+.footer {
+  animation: cr-viewer-fade-in 450ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.layer[data-drag] .art {
+  transform: var(--picture-pull, none);
+  animation: none;
+}
+
+.layer[data-drag] .backdrop {
+  opacity: var(--picture-shade, 1);
+  animation: none;
+}
+
+.layer[data-drag='spring'] .art {
+  transition: transform 250ms cubic-bezier(0.2, 0.9, 0.25, 1);
+}
+
+.layer[data-drag='spring'] .backdrop {
+  transition: opacity 250ms cubic-bezier(0.2, 0.9, 0.25, 1);
+}
+
+.layer[data-closing] .art {
+  transition: none;
+  animation: cr-viewer-out 250ms cubic-bezier(0.45, 0, 0.85, 0.55) both;
+}
+
+.layer[data-closing] .backdrop,
+.layer[data-closing] .top,
+.layer[data-closing] .footer {
+  transition: none;
+  animation: cr-viewer-fade-out 250ms cubic-bezier(0.45, 0, 0.85, 0.55) both;
+}
+
+@keyframes cr-viewer-in {
+  from {
+    opacity: var(--picture-open-opacity, 0);
+    transform: var(--picture-origin, translate(-4%, 16%) scale(0.55));
+    border-radius: var(--picture-source-radius, 40px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    border-radius: 0;
+  }
+}
+
+@keyframes cr-viewer-out {
+  from {
+    opacity: var(--picture-close-opacity, 1);
+    transform: var(--picture-close-transform, none);
+    border-radius: var(--picture-close-radius, 0);
+  }
+  to {
+    opacity: 0;
+    transform: var(--picture-destination, translateY(8%) scale(0.9));
+    border-radius: var(--picture-source-radius, 0);
+  }
+}
+
+@keyframes cr-viewer-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes cr-viewer-fade-out {
+  from {
+    opacity: var(--picture-close-shade, 1);
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .art,
+  .backdrop,
+  .top,
+  .footer {
+    animation: cr-viewer-fade-in 150ms ease both;
+  }
+
+  .layer[data-drag] .art {
+    transform: none;
+    transition: none;
+  }
+
+  .layer[data-closing] .art,
+  .layer[data-closing] .backdrop,
+  .layer[data-closing] .top,
+  .layer[data-closing] .footer {
+    animation: cr-viewer-fade-out 150ms ease both;
+  }
+
+  .layer[data-closing] .art {
+    --picture-close-shade: var(--picture-close-opacity, 1);
+  }
+}

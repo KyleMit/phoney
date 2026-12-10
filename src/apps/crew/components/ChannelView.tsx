@@ -1,5 +1,6 @@
 import { memo, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '@/shell/Icon';
+import type { RichAction } from '@/shell/phone/types';
 import { useTimeouts } from '@/lib/timers';
 import { MEMBERS } from '../data/members';
 import { READ_ONLY_REACTS } from '../data/replies';
@@ -100,6 +101,11 @@ export const ChannelView = memo(function ChannelView(p: Props) {
   useLayoutEffect(() => cancelFocusPin, [cancelFocusPin]);
 
   const send = useCallback((text: string) => a.send(ch.id, text), [a, ch.id]);
+  const sendRich = useCallback((action: RichAction) => a.sendRich(ch.id, action), [a, ch.id]);
+  const openCard = useCallback(
+    (id: string, source?: DOMRect) => a.openCard(ch.id, id, source),
+    [a, ch.id],
+  );
   const attach = useCallback(() => a.openSheet('attach'), [a]);
   const openReaction = useCallback((id: string) => a.openReaction(ch.id, id), [a, ch.id]);
   const newest = ch.readOnly ? lastMessage(ch, sent) : undefined;
@@ -168,7 +174,7 @@ export const ChannelView = memo(function ChannelView(p: Props) {
               flash={highlight?.msg === e.id ? highlight.seq : undefined}
               onReact={a.react}
               onPick={openReaction}
-              onCard={a.openCard}
+              onCard={openCard}
             />
           ),
         )}
@@ -189,6 +195,7 @@ export const ChannelView = memo(function ChannelView(p: Props) {
           placeholder={`Message ${member ? member.name : `#${ch.id}`}`}
           autoFocus={p.autoFocus}
           onSend={send}
+          onSendRich={sendRich}
           onAttach={attach}
           onFocus={pinSoon}
         />

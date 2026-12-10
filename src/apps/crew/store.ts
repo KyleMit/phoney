@@ -1,7 +1,6 @@
 /**
  * Crew's persisted state, and the shape checks that make old or corrupt data
- * fall back to the defaults. Drafts, sheets and the Notifications
- * toggle still live in memory.
+ * fall back to the defaults. Drafts and open sheets still live in memory.
  */
 import { createStore, type Store } from '@/lib/storage';
 import { ACTIVITY_SEED } from './data/activity';
@@ -13,7 +12,9 @@ import { channelSlug, seedUnread } from './model';
 import type {
   ActivityItem,
   AddedChannel,
+  LinkCard,
   Message,
+  Sticker,
   MineMap,
   SectionsOpen,
   SentMap,
@@ -30,6 +31,31 @@ function isReactions(x: unknown): boolean {
   return isRecord(x) && Object.values(x).every((n) => typeof n === 'number' && n >= 0);
 }
 
+function isCard(value: unknown): value is LinkCard {
+  return (
+    isRecord(value) &&
+    typeof value.title === 'string' &&
+    typeof value.src === 'string' &&
+    typeof value.e === 'string' &&
+    typeof value.bg === 'string' &&
+    /^linear-gradient\(\s*\d{1,3}deg\s*,\s*#[\da-f]{6}\s*,\s*#[\da-f]{6}\s*\)$/i.test(value.bg)
+  );
+}
+
+export function isSticker(value: unknown): value is Sticker {
+  return (
+    isRecord(value) &&
+    typeof value.emoji === 'string' &&
+    value.emoji.trim() !== '' &&
+    (value.bg === undefined || (typeof value.bg === 'string' && /^#[\da-f]{6}$/i.test(value.bg))) &&
+    (value.anim === undefined ||
+      (typeof value.anim === 'string' &&
+        /^kb-(bounce|spin|wiggle|pulse) (?:\d*\.\d+|\d+)s (ease|ease-in-out|linear) infinite$/.test(
+          value.anim,
+        )))
+  );
+}
+
 export function isMessage(x: unknown): x is Message {
   return (
     isRecord(x) &&
@@ -39,7 +65,9 @@ export function isMessage(x: unknown): x is Message {
     typeof x.text === 'string' &&
     typeof x.time === 'string' &&
     (x.at === undefined || (typeof x.at === 'number' && Math.abs(x.at) <= 8.64e15)) &&
-    (x.reacts === undefined || isReactions(x.reacts))
+    (x.reacts === undefined || isReactions(x.reacts)) &&
+    (x.card === undefined || isCard(x.card)) &&
+    (x.sticker === undefined || isSticker(x.sticker))
   );
 }
 
@@ -194,4 +222,10 @@ export const activityStore = createStore<readonly ActivityItem[]>('crew.activity
   defaults: ACTIVITY_SEED,
   validate: (value) =>
     Array.isArray(value) && value.length <= MAX_ACTIVITY && value.every(isActivityItem),
+});
+
+export const notificationsStore = createStore<boolean>('crew.notif', {
+  version: 1,
+  defaults: true,
+  validate: (value) => typeof value === 'boolean',
 });

@@ -275,7 +275,7 @@ export function lastMessage(
 
 /** The preview shared by lists, links and search. */
 export function messagePreview(message: Message): string {
-  return message.text;
+  return message.sticker ? `${message.sticker.emoji} Sticker` : message.text;
 }
 
 export function findMessage(ch: Channel, sent: SentMap, id: string): Message | undefined {
@@ -284,9 +284,29 @@ export function findMessage(ch: Channel, sent: SentMap, id: string): Message | u
   return sentMessages(sent, ch.id)?.find((message) => message.id === id);
 }
 
+export interface MessageLocation {
+  channel: Channel;
+  message: Message;
+}
+
+export function pictureMessages(dir: Directory, sent: SentMap): MessageLocation[] {
+  const recent: MessageLocation[] = [];
+  const seed: MessageLocation[] = [];
+  for (const channel of Object.values(dir.byId)) {
+    for (const message of sentMessages(sent, channel.id) ?? []) {
+      if (message.card) recent.push({ channel, message });
+    }
+    for (const message of channel.msgs) {
+      if (!isDivider(message) && message.card) seed.push({ channel, message });
+    }
+  }
+  recent.sort((a, b) => (b.message.at ?? 0) - (a.message.at ?? 0));
+  return [...recent, ...seed];
+}
+
 export function savedMessages(dir: Directory, sent: SentMap, ids: readonly string[]) {
   if (!ids.length) return [];
-  const matches = new Map<string, { channel: Channel; message: Message }>();
+  const matches = new Map<string, MessageLocation>();
   const wanted = new Set(ids);
   for (const channel of Object.values(dir.byId)) {
     for (const entry of channel.msgs) {

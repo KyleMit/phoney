@@ -1,0 +1,143 @@
+.screen {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+}
+
+.profile {
+  flex: none;
+  padding: 0 20px 22px;
+  border-bottom: 1px solid #e8e8e8;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.avatar,
+.avatarBadge,
+.tile,
+.notificationTile {
+  display: grid;
+  place-items: center;
+  line-height: 1;
+}
+
+.avatar {
+  position: relative;
+  width: 104px;
+  height: 104px;
+  border-radius: 28px;
+  background: #cfe2ff;
+  font-size: 62px;
+}
+
+.avatarBadge {
+  position: absolute;
+  right: -8px;
+  bottom: -8px;
+  width: 40px;
+  height: 40px;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 18%);
+  font-size: 24px;
+}
+
+.name {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 900;
+}
+
+.editStatus,
+.row {
+  appearance: none;
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.editStatus {
+  display: grid;
+  place-items: center;
+  height: 48px;
+  margin: -2px 0;
+  border-radius: 24px;
+}
+
+.statusPill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 18px;
+  border-radius: 22px;
+  background: #f4f4f4;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.editIcon,
+.count {
+  color: #616061;
+}
+
+.rows {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.row {
+  flex: none;
+  height: 68px;
+  padding: 0 18px;
+  border-bottom: 1px solid #f0f0f0;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  text-align: left;
+}
+
+.row:focus-visible {
+  outline-offset: -3px;
+}
+
+.row:active {
+  background: #f4f4f4;
+}
+
+.tile,
+.notificationTile {
+  flex: none;
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+  font-size: 26px;
+}
+
+.notificationTile {
+  background: #fff1c2;
+}
+
+.rowTitle {
+  flex: 1;
+  font-size: 17px;
+  font-weight: 900;
+}
+
+.count {
+  font-size: 16px;
+}
+
+.chevron {
+  color: #8a898a;
+}

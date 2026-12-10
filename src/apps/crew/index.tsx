@@ -7,17 +7,19 @@ import { findMessage, sentMessages, unreadCount } from './model';
 import { TODOS } from './data/quick';
 import { useCrew } from './useCrew';
 import { HomeHeader, HomeTab } from './components/HomeTab';
-import { ActivityTab, DmsTab, MoreTab } from './components/ListTabs';
+import { ActivityTab, DmsTab } from './components/ListTabs';
 import { SearchTab } from './components/SearchTab';
 import { TabBar } from './components/TabBar';
 import { ChannelView } from './components/ChannelView';
 import { CrewSheet } from './components/Sheet';
+import { FilesScreen } from './components/FilesScreen';
+import { PictureViewer } from './components/PictureViewer';
+import { YouTab } from './components/YouTab';
 import styles from './Crew.module.css';
 
-const TITLES: Record<Exclude<Tab, 'home' | 'search'>, string> = {
+const TITLES: Record<Exclude<Tab, 'home' | 'search' | 'you'>, string> = {
   dms: 'Direct messages',
   activity: 'Activity',
-  more: 'More',
 };
 
 /** Team chat: workspace home, channels, DMs, activity, search. Ported from Crew.dc.html. */
@@ -27,6 +29,11 @@ function Crew({ phone, sb, intent }: AppProps<CrewIntent>) {
   const channel = crew.chan ? dir.byId[crew.chan] : undefined;
   const sheet = crew.sheet;
   const sheetChannel = sheet?.channel;
+  const picture = crew.picture;
+  const pictureEntry =
+    picture &&
+    (crew.files.find(({ message }) => message.id === picture.entry.message.id) ?? picture.entry);
+  const modal = Boolean(picture || crew.filesOpen || (sheet && !sheet.closing));
   const dmUnread = dir.dms.reduce((total, id) => total + unreadCount(crew.unread, id), 0);
   const activityUnread = tab === 'activity' ? 0 : crew.activity.filter((item) => !item.seen).length;
   const todoCount = TODOS.filter((todo) => !crew.done.includes(todo.id)).length;
@@ -37,7 +44,7 @@ function Crew({ phone, sb, intent }: AppProps<CrewIntent>) {
 
   return (
     <div className={styles.root}>
-      <div className={styles.content} inert={Boolean(sheet && !sheet.closing)}>
+      <div className={styles.content} inert={modal}>
         {channel ? (
           <ChannelView
             key={channel.id}
@@ -65,6 +72,18 @@ function Crew({ phone, sb, intent }: AppProps<CrewIntent>) {
                 recent={crew.recent}
                 onOpen={a.openChan}
                 onMessage={a.openMessage}
+              />
+            ) : tab === 'you' ? (
+              <YouTab
+                sb={sb}
+                status={crew.status}
+                notif={crew.notif}
+                savedCount={crew.savedItems.length}
+                filesCount={crew.files.length}
+                onStatus={() => a.openSheet('status')}
+                onSaved={() => a.openSheet('q-Saved')}
+                onFiles={a.openFiles}
+                onToggleNotif={a.toggleNotif}
               />
             ) : (
               <>
@@ -96,14 +115,6 @@ function Crew({ phone, sb, intent }: AppProps<CrewIntent>) {
                   {tab === 'activity' && (
                     <ActivityTab dir={dir} items={crew.activity} onMessage={a.openMessage} />
                   )}
-                  {tab === 'more' && (
-                    <MoreTab
-                      notif={crew.notif}
-                      savedCount={crew.savedItems.length}
-                      onSheet={a.openSheet}
-                      onToggleNotif={a.toggleNotif}
-                    />
-                  )}
                 </div>
               </>
             )}
@@ -121,9 +132,34 @@ function Crew({ phone, sb, intent }: AppProps<CrewIntent>) {
           </>
         )}
       </div>
+      {crew.filesOpen && (
+        <FilesScreen
+          sb={sb}
+          files={crew.files}
+          onBack={a.closeFiles}
+          onOpen={a.openCard}
+          covered={Boolean(picture || sheet)}
+        />
+      )}
+      {picture && pictureEntry && (
+        <PictureViewer
+          key={`picture:${picture.seq}`}
+          entry={pictureEntry}
+          sb={sb}
+          source={picture.source}
+          closing={picture.closing}
+          covered={Boolean(sheet)}
+          mine={crew.mine[pictureEntry.message.id]}
+          effect={crew.reactionEffects[pictureEntry.message.id]}
+          onClose={a.closePicture}
+          onExited={() => a.finishPicture(picture.seq)}
+          onReact={a.react}
+          onPick={(mid) => a.openReaction(pictureEntry.channel.id, mid)}
+        />
+      )}
       {sheet && (
         <CrewSheet
-          key={sheet.seq}
+          key={`sheet:${sheet.seq}`}
           sheet={sheet.id}
           dir={dir}
           channel={sheetChannel}

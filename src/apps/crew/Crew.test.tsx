@@ -107,13 +107,14 @@ describe('Crew', () => {
     act(() => vi.advanceTimersByTime(3200));
     expect(phone.notify).not.toHaveBeenCalled();
 
-    // More -> Notifications off silences every channel.
+    // You → Notifications off silences every channel.
     phone.isActive.mockReturnValue(true);
     pressBack('crew');
-    click('More');
-    click('Notifications');
+    click('You');
+    const notifications = screen.getByRole('switch', { name: 'Notifications' });
+    fireEvent.click(notifications);
     expect(phone.sound).toHaveBeenLastCalledWith('toggle');
-    expect(screen.getByText('Off')).toBeInTheDocument();
+    expect(notifications).not.toBeChecked();
     click('Home');
     click('random');
     post(phone, 'Hi');
@@ -429,7 +430,8 @@ describe('Crew', () => {
     expect(within(newest).getByLabelText('🎉 1')).toHaveAttribute('aria-pressed', 'true');
     expect(phone.toast).not.toHaveBeenCalled();
     click('Toy Cleanup Party · Fri 3:00 PM');
-    expect(phone.toast).toHaveBeenLastCalledWith('Toy Cleanup Party · Fri 3:00 PM');
+    expect(screen.getByTestId('crew-picture-viewer')).toBeInTheDocument();
+    expect(phone.toast).not.toHaveBeenCalled();
   });
 
   it('searches channels, DMs and messages', () => {
@@ -497,15 +499,84 @@ describe('Crew', () => {
     expect(phone.openKeyboard).toHaveBeenCalledTimes(1);
   });
 
-  it('attachments send straight away', () => {
-    const { phone } = renderApp(Crew);
+  it('sends a local drawing without losing the draft and opens it from the Files screen', () => {
+    vi.useFakeTimers();
+    vi.spyOn(Math, 'random').mockReturnValue(0);
+    const { phone, pressBack } = renderApp(Crew);
     click('general');
+    fireEvent.click(screen.getByTestId('crew-composer'));
+    act(() => keyboard(phone).onChange!('A draft to keep'));
     tap('Add to message');
     expect(phone.closeKeyboard).toHaveBeenCalled();
     click('Drawing');
     expect(sheet()).toHaveAttribute('inert');
-    expect(screen.getByText('🎨 I drew a rainbow 🌈')).toBeInTheDocument();
+    expect(screen.getByText('I drew this!')).toBeInTheDocument();
+    expect(screen.getByTestId('crew-composer')).toHaveTextContent('A draft to keep');
+    expect(saved('sent').general[0].card.title).toBe('sunshine.png');
     expect(phone.sound).toHaveBeenLastCalledWith('pop');
+    finishSheet();
+    pressBack('crew');
+    click('You');
+    fireEvent.click(screen.getByRole('button', { name: /Files.*3/ }));
+    const files = screen.getByTestId('crew-files');
+    expect(files).toHaveTextContent('sunshine.png');
+    fireEvent.click(within(files).getByRole('button', { name: /sunshine.png/ }));
+    const viewer = screen.getByTestId('crew-picture-viewer');
+    expect(viewer).toHaveTextContent('sunshine.png');
+    expect(phone.setTone).toHaveBeenLastCalledWith('crew', 'light');
+    fireEvent.click(within(viewer).getByLabelText('Add reaction'));
+    fireEvent.click(within(sheet()).getByRole('button', { name: /🎉/ }));
+    finishSheet();
+    expect(within(viewer).getByLabelText('🎉 1')).toHaveAttribute('aria-pressed', 'true');
+    expect(pressBack('crew')).toBe(true);
+    act(() => vi.advanceTimersByTime(310));
+    expect(screen.queryByTestId('crew-picture-viewer')).toBeNull();
+    expect(screen.getByTestId('crew-files')).toBeVisible();
+    expect(phone.setTone).toHaveBeenLastCalledWith('crew', 'dark');
+  });
+
+  it('persists the You Notifications switch across Crew mounts', () => {
+    const { unmount } = renderApp(Crew);
+    click('You');
+    const notifications = screen.getByRole('switch', { name: 'Notifications' });
+    expect(notifications).toBeChecked();
+    fireEvent.click(notifications);
+    expect(saved('notif')).toBe(false);
+    unmount();
+    renderApp(Crew);
+    click('You');
+    expect(screen.getByRole('switch', { name: 'Notifications' })).not.toBeChecked();
+  });
+
+  it('sends keyboard GIFs and stickers without replacing the typed draft', () => {
+    const { phone, pressBack, unmount } = renderApp(Crew);
+    click('Bear');
+    fireEvent.click(screen.getByTestId('crew-composer'));
+    const kb = keyboard(phone);
+    act(() => kb.onChange!('My draft'));
+    act(() =>
+      kb.onRich!({
+        type: 'gif',
+        emoji: '🐶',
+        bg: '#ffe0b2',
+        anim: 'kb-bounce .8s ease-in-out infinite',
+      }),
+    );
+    act(() => kb.onRich!({ type: 'sticker', emoji: '🦖' }));
+    expect(screen.getByTestId('crew-composer')).toHaveTextContent('My draft');
+    expect(screen.getByRole('button', { name: '🐶 Sticker' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '🦖 Sticker' })).toBeInTheDocument();
+    expect(saved('sent')['dm-bear'][0]).toMatchObject({ text: '', sticker: { emoji: '🐶' } });
+    pressBack('crew');
+    click('DMs');
+    expect(screen.getByText('You: 🦖 Sticker')).toBeInTheDocument();
+
+    unmount();
+    const { phone: fresh } = renderApp(Crew);
+    click('Search');
+    fireEvent.click(screen.getByTestId('crew-search'));
+    act(() => keyboard(fresh).onChange!('sticker'));
+    expect(screen.getAllByText('Sticker', { exact: false }).length).toBeGreaterThan(1);
   });
 
   it('shows the current status on posts, persists recent places, and opens all six workspace DMs', () => {

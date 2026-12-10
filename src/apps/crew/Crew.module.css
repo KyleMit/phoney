@@ -144,3 +144,18 @@
   font-size: 12px;
   font-weight: 900;
 }
+
+.tabAvatar {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: #cfe2ff;
+  line-height: 1;
+  font-size: 18px;
+}
+
+.tabOn .tabAvatar {
+  box-shadow: 0 0 0 2px #1d1c1d;
+}

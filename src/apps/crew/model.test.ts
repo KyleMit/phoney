@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { ATTACHMENTS } from './data/attachments';
 import { DEFAULT_STARRED, SEED_CHANNELS } from './data/channels';
 import {
   MAX_SENT,
@@ -18,6 +19,7 @@ import {
   lastMessage,
   markRead,
   newMessage,
+  pictureMessages,
   reactionChips,
   seedUnread,
   toggleId,
@@ -213,6 +215,22 @@ describe('sent log', () => {
     expect(d.byId.constructor).toMatchObject({ id: 'constructor' });
     expect(appendSent({}, 'constructor', msg('a'))['constructor']).toEqual([msg('a')]);
     expect(bumpUnread({}, 'constructor')['constructor']).toBe(1);
+  });
+
+  it('lists newest sent pictures before seed pictures regardless of directory order', () => {
+    const [photo, drawing] = ATTACHMENTS;
+    const a = { ...msg('photo'), at: 3, card: photo!.cards[0] };
+    const b = { ...msg('drawing'), at: 8, card: drawing!.cards[0] };
+    expect(
+      pictureMessages(dir, { general: [a], snacks: [msg('text'), b] }).map(
+        ({ channel, message }) => [channel.id, message.id],
+      ),
+    ).toEqual([
+      ['snacks', 'drawing'],
+      ['general', 'photo'],
+      ['announcements', 'announcements:1'],
+      ['art-club', 'art-club:1'],
+    ]);
   });
 
   it('finds the last message after the seed', () => {

@@ -1,15 +1,19 @@
 import { memo } from 'react';
 import { Icon } from '@/shell/Icon';
 import type { IconName } from '@/shell/iconNames';
+import { MEMBERS } from '../data/members';
 import type { Tab } from '../types';
 import styles from '../Crew.module.css';
 
-const TAB_ITEMS: readonly { k: Tab; icon: IconName; label: string }[] = [
+type TabItem =
+  { k: Exclude<Tab, 'you'>; icon: IconName; label: string } | { k: 'you'; label: string };
+
+const TAB_ITEMS: readonly TabItem[] = [
   { k: 'home', icon: 'home', label: 'Home' },
   { k: 'dms', icon: 'forum', label: 'DMs' },
   { k: 'activity', icon: 'notifications', label: 'Activity' },
   { k: 'search', icon: 'search', label: 'Search' },
-  { k: 'more', icon: 'more_horiz', label: 'More' },
+  { k: 'you', label: 'You' },
 ];
 
 export const TabBar = memo(function TabBar({
@@ -35,14 +39,20 @@ export const TabBar = memo(function TabBar({
             className={t.k === tab ? `${styles.tab} ${styles.tabOn}` : styles.tab}
             onClick={() => onTab(t.k)}
           >
-            <div className={styles.tabPill}>
-              <Icon name={t.icon} size={28} fill={t.k === tab} />
+            <span className={styles.tabPill}>
+              {t.k === 'you' ? (
+                <span className={styles.tabAvatar} aria-hidden="true">
+                  {MEMBERS.me.e}
+                </span>
+              ) : (
+                <Icon name={t.icon} size={28} fill={t.k === tab} />
+              )}
               {count > 0 && (
                 <span className={styles.tabBadge} aria-label={`${count} unread`}>
                   {count}
                 </span>
               )}
-            </div>
+            </span>
             <span className={styles.tabLabel}>{t.label}</span>
           </button>
         );

@@ -47,6 +47,30 @@
   color: #1264a3;
 }
 
+.dark {
+  margin-top: 0;
+}
+
+.dark .pill {
+  min-height: 48px;
+  align-items: center;
+}
+
+.dark .visual {
+  height: 40px;
+}
+
+.dark .visual.mine {
+  background: #2c2c2e;
+  color: #ffffff;
+}
+
+.dark .pill:focus-visible,
+.dark .add:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+
 .emoji {
   position: relative;
   font-size: 22px;
