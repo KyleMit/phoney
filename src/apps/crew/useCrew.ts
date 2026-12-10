@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Intent, PhoneServices } from '@/shell/phone/types';
 import { useAppVisible, useBackHandler, useIntent, useStatusTone } from '@/shell/phone/context';
-import { useTimeouts } from '@/lib/timers';
+import { useInterval, useTimeouts } from '@/lib/timers';
 import { usePersistentState } from '@/lib/usePersistentState';
 import { SEED_CHANNELS } from './data/channels';
 import {
@@ -501,6 +501,11 @@ export function useCrew(phone: PhoneServices, intent: Intent<CrewIntent> | undef
     // An intent delivered with this render may already have navigated elsewhere.
     if (activityShown) rememberActivity();
   }, [activityItems, activityShown, rememberActivity]);
+  // The shade and lock screen can uncover the active tab without changing its props.
+  useInterval(
+    rememberActivity,
+    activityShown && activityItems.some((item) => !item.seen) ? 250 : null,
+  );
 
   useStatusTone('crew', chan || tab !== 'home' ? 'dark' : 'light');
 

@@ -1,5 +1,6 @@
-import { act, fireEvent, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { AppVisibleContext, PhoneContext } from '@/shell/phone/context';
 import type { KeyboardOptions } from '@/shell/phone/types';
 import { fakePhone, renderApp } from '@/test/renderApp';
 import Crew from './index';
@@ -308,6 +309,31 @@ describe('Crew', () => {
         name: 'Home',
       }),
     );
+    expect(saved('activity').every((item: { seen: boolean }) => item.seen)).toBe(true);
+  });
+
+  it('remembers Activity after the shade closes and the phone goes Home', () => {
+    vi.useFakeTimers();
+    const { phone, pressBack } = fakePhone();
+    const ui = (visible: boolean) => (
+      <PhoneContext.Provider value={phone}>
+        <AppVisibleContext.Provider value={visible}>
+          <Crew phone={phone} sb={0} />
+        </AppVisibleContext.Provider>
+      </PhoneContext.Provider>
+    );
+    const { rerender } = render(ui(true));
+    click('general');
+    post(phone, 'Read before pressing phone Home');
+    pressBack('crew');
+    click('Activity');
+    phone.isActive.mockReturnValue(false);
+    act(() => vi.advanceTimersByTime(3200));
+    expect(saved('activity').filter((item: { seen: boolean }) => !item.seen)).toHaveLength(2);
+    phone.isActive.mockReturnValue(true);
+    act(() => vi.advanceTimersByTime(500));
+    phone.isActive.mockReturnValue(false);
+    rerender(ui(false));
     expect(saved('activity').every((item: { seen: boolean }) => item.seen)).toBe(true);
   });
 
