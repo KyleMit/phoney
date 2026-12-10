@@ -64,6 +64,16 @@
 
 .batteryText {
   position: relative;
+  display: flex;
+  align-items: center;
   font-size: 10.5px;
   font-weight: 800;
+}
+
+.batteryCharging {
+  padding: 0 4px 0 3px;
+}
+
+.batteryBolt {
+  margin-right: 1px;
 }
