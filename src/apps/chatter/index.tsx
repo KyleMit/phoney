@@ -45,7 +45,8 @@ function Chatter({ phone, sb, intent }: AppProps<ChatterIntent>) {
 
   useIntent(intent, act.applyIntent);
   useEffect(() => {
-    if (!visible) act.leaveConversation();
+    if (visible) act.readConversation();
+    else act.leaveConversation();
   }, [act, visible]);
   useEffect(() => {
     if (route.screen !== 'thread' && !story) phone.setTone('chatter', 'dark');

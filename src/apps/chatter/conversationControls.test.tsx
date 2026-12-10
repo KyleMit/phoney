@@ -42,6 +42,49 @@ it('highlights every literal hit, steps through messages, and restores the same 
   expect(scroller.querySelector('mark')).toBeNull();
 });
 
+it('keeps the selected message when a new reply matches the search', () => {
+  const { phone, sendIntent } = renderApp(Chatter);
+  sendIntent({ chat: 'dad', msg: 'More bubbles!!?', seq: 1 });
+  click(screen.getByTestId('composer-field'));
+  act(() => phone.openKeyboard.mock.lastCall?.[0].onSubmit?.('Hi Daddy'));
+  click(screen.getByLabelText('Info'));
+  click(screen.getByText('Search in conversation', { exact: true }));
+  act(() => phone.openKeyboard.mock.lastCall?.[0].onChange?.('!!'));
+  const header = within(screen.getByTestId('thread-search'));
+  click(header.getByRole('button', { name: 'Next match' }));
+  const match = thread().querySelector('[data-search-selected]');
+  expect(match).toHaveTextContent('Bubbles!!');
+  expect(header.getByText('2 of 2')).toBeInTheDocument();
+
+  tick(4500);
+  expect(thread().querySelector('[data-search-selected]')).toBe(match);
+  expect(header.getByText('3 of 3')).toBeInTheDocument();
+  click(header.getByRole('button', { name: 'Next match' }));
+  expect(thread().querySelector('[data-search-selected]')).toHaveTextContent('Good job!!');
+});
+
+it('restores the visible message and its offset when the timeline shifts during search', () => {
+  const { pressBack } = renderApp(Chatter);
+  openChat('dad');
+  const scroller = thread();
+  const row = within(scroller).getByText('Bubbles!!').closest('[data-msg-id]')!;
+  scroller.scrollTop = -105;
+  let contentShift = 0;
+  Object.defineProperty(scroller, 'offsetWidth', { value: 100 });
+  vi.spyOn(scroller, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 100, 100, 300));
+  vi.spyOn(row, 'getBoundingClientRect').mockImplementation(
+    () => new DOMRect(0, 180 + contentShift - (scroller.scrollTop + 105), 100, 20),
+  );
+
+  click(screen.getByLabelText('Info'));
+  click(screen.getByText('Search in conversation', { exact: true }));
+  scroller.scrollTop = -210;
+  contentShift = -45;
+  expect(pressBack('chatter')).toBe(true);
+  expect(row.getBoundingClientRect().top).toBe(180);
+  expect(scroller.scrollTop).toBe(-150);
+});
+
 it('uses the menu as a master switch and only purges seen vanishing messages in the current chat', () => {
   const { phone, pressBack } = renderApp(Chatter);
   openChat('dad');
@@ -57,6 +100,11 @@ it('uses the menu as a master switch and only purges seen vanishing messages in 
   click(screen.getByText('Disappearing messages'));
   expect(screen.getByText('Seen messages disappear when you leave this chat.')).toBeInTheDocument();
   expect(phone.setTone).toHaveBeenLastCalledWith('chatter', 'light');
+  click(screen.getByLabelText('Info'));
+  tick(320);
+  expect(phone.setTone).toHaveBeenLastCalledWith('chatter', 'light');
+  click(screen.getByLabelText('Close'));
+  tick(320);
   click(screen.getByTestId('composer-field'));
   act(() => phone.openKeyboard.mock.lastCall?.[0].onSubmit?.(vanishMessage));
   tick(4500);

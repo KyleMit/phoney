@@ -18,6 +18,7 @@ export const MAX_MESSAGES = 100;
 export type ThreadAction =
   /** Opening a chat marks it read. */
   | { type: 'read'; chat: ChatId }
+  | { type: 'readVanish'; chat: ChatId; id: number }
   /** `viewing`: the chat is on screen, so a message from them doesn't make it unread. */
   | {
       type: 'add';
@@ -46,6 +47,13 @@ export function lastSent(msgs: readonly Message[]): ChatMsg | undefined {
   return msg?.type === 'date' ? undefined : msg;
 }
 
+export function purgeSeenVanish(threads: Threads): Threads {
+  return (Object.keys(threads) as ChatId[]).reduce(
+    (current, chat) => threadsReducer(current, { type: 'leave', chat }),
+    threads,
+  );
+}
+
 function update(s: Threads, chat: ChatId, fn: (t: Thread) => Thread): Threads {
   const t = s[chat];
   if (!t) return s;
@@ -56,14 +64,11 @@ function update(s: Threads, chat: ChatId, fn: (t: Thread) => Thread): Threads {
 export function threadsReducer(s: Threads, a: ThreadAction): Threads {
   switch (a.type) {
     case 'read':
-      return update(s, a.chat, (t) => {
-        const latest = t.msgs.findLast(
-          (m) => m.type !== 'date' && m.from === 'them' && m.vanishing,
-        );
-        const read = t.vanishReadId ?? 0;
-        if (latest && latest.id > read) return { ...t, unread: false, vanishReadId: latest.id };
-        return t.unread ? { ...t, unread: false } : t;
-      });
+      return update(s, a.chat, (t) => (t.unread ? { ...t, unread: false } : t));
+    case 'readVanish':
+      return update(s, a.chat, (t) =>
+        a.id > (t.vanishReadId ?? 0) ? { ...t, unread: false, vanishReadId: a.id } : t,
+      );
     case 'add':
       return update(s, a.chat, (t) => {
         const quote = a.quoteLast ? lastSent(t.msgs) : undefined;
@@ -79,7 +84,6 @@ export function threadsReducer(s: Threads, a: ThreadAction): Threads {
         const incoming = msg.from === 'them';
         return {
           ...t,
-          ...(msg.vanishing && incoming && a.viewing ? { vanishReadId: id } : {}),
           msgs: [...t.msgs, msg].slice(-MAX_MESSAGES),
           time: fmtTime(a.at),
           ts: a.at.getTime(),

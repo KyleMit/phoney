@@ -2,6 +2,7 @@ import { useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'reac
 import { usePhone } from '@/shell/phone/context';
 import type { Message } from './model';
 import { findThreadMatches } from './threadSearch';
+import { readPosition, restorePosition } from './useThreadScroll';
 
 export function useConversationSearch(
   messages: readonly Message[],
@@ -9,18 +10,29 @@ export function useConversationSearch(
 ) {
   const phone = usePhone();
   const [query, setQuery] = useState<string | null>(null);
-  const [index, setIndex] = useState(0);
-  const startPosition = useRef(0);
+  const [selectedId, setSelectedId] = useState<number>();
+  const startPosition = useRef<{ position: ReturnType<typeof readPosition>; top: number }>(null);
   const results = useMemo(
     () => (query === null ? [] : findThreadMatches(messages, query)),
     [messages, query],
   );
-  const selected = Math.max(0, Math.min(index, results.length - 1));
+  const index = selectedId === undefined ? -1 : results.indexOf(selectedId);
+  const selected = Math.max(0, index);
   const currentId = results[selected];
+  if (selectedId !== currentId) setSelectedId(currentId);
 
   useLayoutEffect(() => {
     const viewport = scroller.current;
-    if (!viewport || currentId === undefined) return;
+    if (!viewport) return;
+    if (query === null) {
+      const original = startPosition.current;
+      startPosition.current = null;
+      if (original && !restorePosition(viewport, original.position)) {
+        viewport.scrollTo?.({ top: original.top });
+      }
+      return;
+    }
+    if (currentId === undefined) return;
     const row = viewport.querySelector(`[data-msg-id="${currentId}"]`);
     if (!row) return;
     const outer = viewport.getBoundingClientRect();
@@ -38,7 +50,7 @@ export function useConversationSearch(
       max: 80,
       enter: 'search',
       onChange(text) {
-        setIndex(0);
+        setSelectedId(undefined);
         setQuery(text);
       },
       onSubmit(text) {
@@ -54,19 +66,27 @@ export function useConversationSearch(
     count: results.length,
     currentId,
     start() {
-      startPosition.current = scroller.current?.scrollTop ?? 0;
+      const viewport = scroller.current;
+      if (viewport) {
+        startPosition.current = {
+          position: readPosition(viewport, '[data-msg-id]'),
+          top: viewport.scrollTop,
+        };
+      }
       setQuery('');
-      setIndex(0);
+      setSelectedId(undefined);
       focus('');
     },
     focus,
     move(delta: -1 | 1) {
-      if (results.length > 1) setIndex((selected + delta + results.length) % results.length);
+      if (results.length > 1) {
+        const next = (selected + delta + results.length) % results.length;
+        setSelectedId(results[next]);
+      }
     },
     close() {
       phone.closeKeyboard();
       setQuery(null);
-      scroller.current?.scrollTo?.({ top: startPosition.current });
     },
   };
 }

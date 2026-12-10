@@ -10,8 +10,9 @@ import {
   type Ref,
 } from 'react';
 import { useNow } from '@/lib/useNow';
+import { useInterval } from '@/lib/timers';
 import { phoneRect } from '@/shell/layers/placement';
-import { usePhone } from '@/shell/phone/context';
+import { useAppVisible, usePhone } from '@/shell/phone/context';
 import { Icon } from '@/shell/Icon';
 import { PEOPLE, type ChatId, type PersonId } from '../data/people';
 import { THEMES, VANISH_THEME, type ChatTheme, type ThemeId } from '../data/themes';
@@ -172,9 +173,34 @@ export const ThreadScreen = memo(function ThreadScreen(p: Props) {
     thread.msgs.find((msg): msg is ChatMsg => msg.id === id && msg.type !== 'date');
   const reply = find(replyId);
   const picked = find(overlay?.id);
+  const photoRemoved = photo !== null && !find(photo.message.id);
   const now = useNow().getTime();
+  const appVisible = useAppVisible();
+  const canReadVanish =
+    appVisible && p.routeActive !== false && !sheet && !photo && !overlay && themePreview === null;
+  const unreadVanish = (thread.vanishReadId ?? 0) + 1;
+  const hasUnreadVanish = thread.msgs.some(
+    (msg) => msg.type !== 'date' && msg.from === 'them' && msg.vanishing && msg.id >= unreadVanish,
+  );
+  const readVisibleVanish = useCallback(() => {
+    if (!canReadVanish || !hasUnreadVanish || document.hidden || !phone.isActive('chatter')) return;
+    const viewport = scroll.ref.current;
+    if (!viewport) return;
+    const { top, bottom } = viewport.getBoundingClientRect();
+    const seen = thread.msgs.findLast((msg) => {
+      if (msg.type === 'date' || msg.from === 'me' || !msg.vanishing || msg.id < unreadVanish)
+        return false;
+      const row = viewport.querySelector(`[data-msg-id="${msg.id}"] [data-msg-anchor]`);
+      const bounds = row?.getBoundingClientRect();
+      return bounds && bounds.top < bottom && bounds.bottom > top;
+    });
+    if (seen) act.readVanish(chat, seen.id);
+  }, [act, canReadVanish, chat, hasUnreadVanish, phone, scroll.ref, thread.msgs, unreadVanish]);
+  useLayoutEffect(readVisibleVanish, [readVisibleVanish]);
+  // Unlocking or returning from the browser's background can leave layout unchanged.
+  useInterval(readVisibleVanish, canReadVanish && hasUnreadVanish ? 250 : null);
 
-  const lightStatus = photo !== null || sheet === 'camera' || (dark && sheet !== 'info');
+  const lightStatus = photo !== null || sheet === 'camera' || dark;
   useEffect(() => {
     if (p.routeActive !== false) phone.setTone('chatter', lightStatus ? 'light' : 'dark');
   }, [p.routeActive, phone, lightStatus]);
@@ -199,6 +225,12 @@ export const ThreadScreen = memo(function ThreadScreen(p: Props) {
     reactionKeyboard.current = null;
     phone.closeKeyboard();
   }, [phone]);
+
+  useLayoutEffect(() => {
+    if (replyId !== undefined && !reply) setReplyId(undefined);
+    if (overlay && !picked) dismissReaction();
+    if (photoRemoved) setPhoto(null);
+  }, [replyId, reply, overlay, picked, dismissReaction, photoRemoved]);
 
   const dismissQuickPicker = useCallback(() => {
     setQuickPicker(false);
@@ -545,6 +577,7 @@ export const ThreadScreen = memo(function ThreadScreen(p: Props) {
                     onTimelineScroll();
                     scroll.onScroll();
                     pull.onScroll();
+                    readVisibleVanish();
                     // The reversed history can scroll as WebKit fits the emoji keyboard.
                     // Its scrim still dismisses on deliberate touch, wheel, or click.
                     if (overlay && reactionKeyboard.current === null) dismissReaction();

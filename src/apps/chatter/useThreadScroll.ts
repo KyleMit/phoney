@@ -5,6 +5,7 @@ const FOLLOW_DISTANCE = 80;
 
 interface Anchor {
   row: Element;
+  messageId: string | null;
   offset: number;
 }
 
@@ -13,7 +14,7 @@ interface Position {
   anchors: Anchor[];
 }
 
-function readPosition(el: HTMLDivElement): Position {
+export function readPosition(el: HTMLDivElement, selector?: string): Position {
   // A column-reverse scroller has negative offsets above its starting position.
   // Safari's rubber band can also produce positive offsets below the newest row.
   const nearBottom = el.scrollTop >= -FOLLOW_DISTANCE;
@@ -24,8 +25,13 @@ function readPosition(el: HTMLDivElement): Position {
       const { top, bottom } = row.getBoundingClientRect();
       if (bottom <= viewport.top) continue;
       if (top >= viewport.bottom) break;
+      if (selector && !row.matches(selector)) continue;
       // A reversed scroller keeps its bottom edge fixed during a resize.
-      anchors.push({ row, offset: top - viewport.bottom });
+      anchors.push({
+        row,
+        messageId: row.getAttribute('data-msg-id'),
+        offset: top - viewport.bottom,
+      });
       // If the history limit drops the first visible row, its neighbor can anchor.
       if (anchors.length === 2) break;
     }
@@ -33,19 +39,26 @@ function readPosition(el: HTMLDivElement): Position {
   return { nearBottom, anchors };
 }
 
-function restorePosition(el: HTMLDivElement, position: Position) {
+export function restorePosition(el: HTMLDivElement, position: Position): boolean {
   if (position.nearBottom) {
     if (el.scrollTop) el.scrollTop = 0;
-    return;
+    return true;
   }
-  const anchor = position.anchors.find(({ row }) => el.contains(row));
-  if (!anchor) return;
   const viewport = el.getBoundingClientRect();
   const scale = viewport.width / el.offsetWidth;
-  if (scale <= 0) return;
-  const offset = anchor.row.getBoundingClientRect().top - viewport.bottom;
-  const delta = (offset - anchor.offset) / scale;
-  if (Math.abs(delta) >= 0.5) el.scrollTop += delta;
+  if (!(scale > 0)) return false;
+  for (const anchor of position.anchors) {
+    let row: Element | null = anchor.row;
+    if (!el.contains(row)) {
+      row = anchor.messageId ? el.querySelector(`[data-msg-id="${anchor.messageId}"]`) : null;
+    }
+    if (!row) continue;
+    const offset = row.getBoundingClientRect().top - viewport.bottom;
+    const delta = (offset - anchor.offset) / scale;
+    if (Math.abs(delta) >= 0.5) el.scrollTop += delta;
+    return true;
+  }
+  return false;
 }
 
 /** Anchor to the newest message, or keep the same visible rows while reading back. */

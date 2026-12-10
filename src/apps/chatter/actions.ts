@@ -282,6 +282,14 @@ export function createActions(
     },
     toList,
     leaveConversation,
+    readConversation() {
+      if (route.screen === 'thread' && viewing(route.chat)) {
+        dispatch({ type: 'read', chat: route.chat });
+      }
+    },
+    readVanish(chat: ChatId, id: number) {
+      dispatch({ type: 'readVanish', chat, id });
+    },
     goBack() {
       phone.sound('nav');
       toList();
