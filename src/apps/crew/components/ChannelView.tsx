@@ -103,7 +103,7 @@ export const ChannelView = memo(function ChannelView(p: Props) {
   const send = useCallback((text: string) => a.send(ch.id, text), [a, ch.id]);
   const sendRich = useCallback((action: RichAction) => a.sendRich(ch.id, action), [a, ch.id]);
   const openCard = useCallback(
-    (id: string, source?: DOMRect) => a.openCard(ch.id, id, source),
+    (id: string, source?: HTMLElement) => a.openCard(ch.id, id, source),
     [a, ch.id],
   );
   const attach = useCallback(() => a.openSheet('attach'), [a]);

@@ -3,14 +3,14 @@ import { Icon } from '@/shell/Icon';
 import { useDrag } from '@/shell/gestures/useDrag';
 import { MEMBERS } from '../data/members';
 import { channelTitle } from '../model';
-import type { Channel, LinkCard, Message, ReactionEffect } from '../types';
+import type { Channel, LinkCard, Message, PictureSource, ReactionEffect } from '../types';
 import { ReactionPills } from './ReactionPills';
 import styles from './PictureViewer.module.css';
 
 interface Props {
   entry: { channel: Channel; message: Message };
   sb: number;
-  source?: DOMRect;
+  source?: PictureSource;
   closing: boolean;
   covered: boolean;
   mine: readonly string[] | undefined;
@@ -106,15 +106,13 @@ function ViewerPanel({
 
   useLayoutEffect(() => {
     const el = layer.current!;
-    const origin = pictureOrigin(source, el, frame.current!);
+    const origin = pictureOrigin(source?.rect, el, frame.current!);
     if (!origin) return;
     el.style.setProperty('--picture-origin', origin);
-    el.style.setProperty('--picture-destination', origin);
     el.style.setProperty('--picture-source-radius', '16px');
     el.style.setProperty('--picture-open-opacity', '1');
     return () => {
       el.style.removeProperty('--picture-origin');
-      el.style.removeProperty('--picture-destination');
       el.style.removeProperty('--picture-source-radius');
       el.style.removeProperty('--picture-open-opacity');
     };
@@ -172,6 +170,10 @@ function ViewerPanel({
     const el = layer.current!;
     const picture = getComputedStyle(art.current!);
     const shade = getComputedStyle(backdrop.current!);
+    const destination = source?.element.isConnected
+      ? pictureOrigin(source.element.getBoundingClientRect(), el, frame.current!)
+      : undefined;
+    if (destination) el.style.setProperty('--picture-destination', destination);
     // Back and Close can interrupt the opening or a swipe. Start from the visible frame.
     el.style.setProperty('--picture-close-transform', picture.transform);
     el.style.setProperty('--picture-close-radius', picture.borderRadius);
@@ -191,7 +193,7 @@ function ViewerPanel({
       window.clearTimeout(fallback);
       exit.current = null;
     };
-  }, [cancel, closing, finish]);
+  }, [cancel, closing, finish, source]);
 
   const handleKey = (event: KeyboardEvent<HTMLElement>) => {
     if (event.key === 'Escape') {

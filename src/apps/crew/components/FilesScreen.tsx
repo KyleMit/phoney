@@ -9,7 +9,7 @@ interface Props {
   sb: number;
   files: readonly { channel: Channel; message: Message }[];
   onBack(): void;
-  onOpen(channelId: string, messageId: string, source?: DOMRect): void;
+  onOpen(channelId: string, messageId: string, source?: HTMLElement): void;
   covered?: boolean;
 }
 
@@ -65,7 +65,7 @@ function FileTile({
       className={styles.file}
       aria-label={card.title}
       aria-describedby={subtitle}
-      onClick={() => onOpen(channel.id, message.id, art.current?.getBoundingClientRect())}
+      onClick={() => onOpen(channel.id, message.id, art.current ?? undefined)}
     >
       <span ref={art} className={styles.art} style={{ background: card.bg }} aria-hidden="true">
         {card.e}

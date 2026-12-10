@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { Intent, PhoneServices, RichAction } from '@/shell/phone/types';
 import { useAppVisible, useBackHandler, useIntent, useStatusTone } from '@/shell/phone/context';
 import { useInterval, useTimeouts } from '@/lib/timers';
@@ -51,6 +51,7 @@ import type {
   Message,
   MemberId,
   ReactionEffect,
+  PictureSource,
   MessageAnchor,
   SectionKey,
   SheetId,
@@ -69,7 +70,7 @@ interface OpenSheet {
 
 interface Picture {
   entry: MessageLocation;
-  source?: DOMRect;
+  source?: PictureSource;
   seq: number;
   closing: boolean;
 }
@@ -92,6 +93,13 @@ export function useCrew(phone: PhoneServices, intent: Intent<CrewIntent> | undef
   const [chan, setChan] = useState<string | null>(null);
   const [sheet, setSheet] = useState<OpenSheet | null>(null);
   const [filesOpen, setFilesOpen] = useState(false);
+  const filesTrigger = useRef<HTMLButtonElement | null>(null);
+  useLayoutEffect(() => {
+    if (filesOpen || !filesTrigger.current) return;
+    const trigger = filesTrigger.current;
+    filesTrigger.current = null;
+    if (trigger.isConnected) trigger.focus({ preventScroll: true });
+  }, [filesOpen]);
   const [picture, setPicture] = useState<Picture | null>(null);
   const pictureSeq = useRef(0);
   const sheetSeq = useRef(0);
@@ -386,11 +394,15 @@ export function useCrew(phone: PhoneServices, intent: Intent<CrewIntent> | undef
         phone.sound(sound);
         setSaved((ids) => (ids.includes(id) ? ids.filter((entry) => entry !== id) : [id, ...ids]));
       },
-      openCard(cid: string, mid: string, source?: DOMRect) {
+      openCard(cid: string, mid: string, sourceElement?: HTMLElement) {
         const { dir: currentDir, sent: currentSent } = live.current;
         const channel = currentDir.byId[cid];
         const message = channel && findMessage(channel, currentSent, mid);
         if (!channel || !message?.card) return;
+        const source = sourceElement && {
+          element: sourceElement,
+          rect: sourceElement.getBoundingClientRect(),
+        };
         phone.sound('tap');
         phone.closeKeyboard();
         setPicture({
@@ -409,7 +421,8 @@ export function useCrew(phone: PhoneServices, intent: Intent<CrewIntent> | undef
       finishPicture(seq: number) {
         setPicture((current) => (current?.seq === seq && current.closing ? null : current));
       },
-      openFiles() {
+      openFiles(trigger: HTMLButtonElement) {
+        filesTrigger.current = trigger;
         phone.sound('tap');
         phone.closeKeyboard();
         setFilesOpen(true);

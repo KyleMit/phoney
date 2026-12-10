@@ -110,6 +110,11 @@ export interface MessageAnchor {
   seq: number;
 }
 
+export interface PictureSource {
+  element: HTMLElement;
+  rect: DOMRect;
+}
+
 export interface ActivityItem {
   id: string;
   kind: 'reply' | 'react' | 'post';

@@ -535,6 +535,20 @@ describe('Crew', () => {
     expect(phone.setTone).toHaveBeenLastCalledWith('crew', 'dark');
   });
 
+  it('returns focus to the You Files button when leaving Files', () => {
+    const { pressBack } = renderApp(Crew);
+    click('You');
+    const trigger = screen.getByRole('button', { name: /Files/ });
+    trigger.focus();
+    fireEvent.click(trigger);
+    expect(
+      within(screen.getByTestId('crew-files')).getByRole('button', { name: 'Back' }),
+    ).toHaveFocus();
+    pressBack('crew');
+    expect(screen.queryByTestId('crew-files')).toBeNull();
+    expect(trigger).toHaveFocus();
+  });
+
   it('persists the You Notifications switch across Crew mounts', () => {
     const { unmount } = renderApp(Crew);
     click('You');

@@ -13,7 +13,7 @@ interface Props {
   filesCount: number;
   onStatus(): void;
   onSaved(): void;
-  onFiles(): void;
+  onFiles(trigger: HTMLButtonElement): void;
   onToggleNotif(): void;
 }
 
@@ -72,10 +72,10 @@ function CountRow({
 }: {
   item: (typeof rows)[keyof typeof rows];
   count: number;
-  onOpen(): void;
+  onOpen(trigger: HTMLButtonElement): void;
 }) {
   return (
-    <button type="button" className={styles.row} onClick={onOpen}>
+    <button type="button" className={styles.row} onClick={(event) => onOpen(event.currentTarget)}>
       <span className={styles.tile} style={{ backgroundColor: item.bg }} aria-hidden="true">
         {item.e}
       </span>

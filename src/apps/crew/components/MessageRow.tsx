@@ -17,7 +17,7 @@ interface Props {
   status?: string;
   onReact(mid: string, e: string): void;
   onPick(mid: string): void;
-  onCard(mid: string, source?: DOMRect): void;
+  onCard(mid: string, source?: HTMLElement): void;
 }
 
 /** One message. Memoized: typing, or a reaction elsewhere, doesn't re-render it. */
@@ -91,14 +91,10 @@ function MessageAvatar({ who }: { who: MemberId }) {
   );
 }
 
-function MessageCard({ card, onOpen }: { card: LinkCard; onOpen(source?: DOMRect): void }) {
+function MessageCard({ card, onOpen }: { card: LinkCard; onOpen(source?: HTMLElement): void }) {
   const art = useRef<HTMLSpanElement>(null);
   return (
-    <button
-      type="button"
-      className={styles.card}
-      onClick={() => onOpen(art.current?.getBoundingClientRect())}
-    >
+    <button type="button" className={styles.card} onClick={() => onOpen(art.current ?? undefined)}>
       <span className={styles.cardHead}>
         <span className={styles.cardTitle}>{card.title}</span>
         <span className={styles.cardSrc}>{card.src}</span>
