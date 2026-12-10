@@ -102,7 +102,7 @@ export function ReactionOverlay(p: Props) {
     <div className={styles.overlay}>
       <div
         className={styles.scrim}
-        onPointerDown={p.onDismiss}
+        onPointerCancel={p.onDismiss}
         onWheel={p.onDismiss}
         onClick={p.onDismiss}
         data-testid="reaction-scrim"

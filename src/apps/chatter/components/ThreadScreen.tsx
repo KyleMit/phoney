@@ -85,6 +85,7 @@ export const ThreadScreen = memo(function ThreadScreen(p: Props) {
   const threadRef = useRef<HTMLDivElement>(null);
   const [timeId, setTimeId] = useState<number | null>(null);
   const [overlay, setOverlay] = useState<ReactionAnchor | null>(null);
+  const reactionKeyboard = useRef<symbol | null>(null);
   const [flight, setFlight] = useState<Flight | null>(null);
   const [bounce, setBounce] = useState<number>();
   const [replyId, setReplyId] = useState<number>();
@@ -131,16 +132,23 @@ export const ThreadScreen = memo(function ThreadScreen(p: Props) {
     setRec(null);
   }, [phone]);
 
+  const dismissReaction = useCallback(() => {
+    setOverlay(null);
+    if (reactionKeyboard.current === null) return;
+    reactionKeyboard.current = null;
+    phone.closeKeyboard();
+  }, [phone]);
+
   const back = useCallback(() => {
-    if (replyId !== undefined) setReplyId(undefined);
-    else if (mutePicker) setMutePicker(false);
+    if (mutePicker) setMutePicker(false);
     else if (sheet) setSheet(null);
-    else if (overlay) setOverlay(null);
+    else if (overlay) dismissReaction();
     else if (tray !== 'closed') setTray('closed');
+    else if (replyId !== undefined) setReplyId(undefined);
     else if (rec !== null) cancelRec();
     else return false;
     return true;
-  }, [replyId, mutePicker, sheet, overlay, tray, rec, cancelRec]);
+  }, [mutePicker, sheet, overlay, dismissReaction, tray, replyId, rec, cancelRec]);
   useImperativeHandle(p.ref, () => ({ back }), [back]);
 
   const onTap = useCallback(
@@ -153,12 +161,14 @@ export const ThreadScreen = memo(function ThreadScreen(p: Props) {
   const onReactOverlay = useCallback((id: number, element: HTMLElement, mode: ReactionSurface) => {
     setOverlay({ id, element, mode });
   }, []);
-  const dismissReaction = useCallback(() => setOverlay(null), []);
-  const onReply = useCallback((id: number) => {
-    setReplyId(id);
-    setOverlay(null);
-    setTray('closed');
-  }, []);
+  const onReply = useCallback(
+    (id: number) => {
+      setReplyId(id);
+      dismissReaction();
+      setTray('closed');
+    },
+    [dismissReaction],
+  );
   const clearReply = useCallback(() => setReplyId(undefined), []);
   const onQuote = useCallback(
     (id: number) => {
@@ -202,20 +212,25 @@ export const ThreadScreen = memo(function ThreadScreen(p: Props) {
       });
     }
     act.react(chat, picked.id, emoji);
-    setOverlay(null);
+    dismissReaction();
   };
   const chooseAnyEmoji = (source: HTMLElement) => {
+    const session = Symbol();
+    reactionKeyboard.current = session;
     phone.openKeyboard({
       value: '',
       enter: 'done',
       mode: 'emoji',
       onChange(value) {
+        if (reactionKeyboard.current !== session) return;
         const emoji = firstEmoji(value);
-        if (!emoji) return;
-        chooseReaction(emoji, source);
-        phone.closeKeyboard();
+        if (emoji) chooseReaction(emoji, source);
       },
-      onClose: dismissReaction,
+      onClose() {
+        if (reactionKeyboard.current !== session) return;
+        reactionKeyboard.current = null;
+        setOverlay(null);
+      },
     });
   };
 

@@ -253,8 +253,47 @@ describe('Chatter', () => {
     expect(screen.queryByRole('dialog', { name: 'React to message' })).toBeNull();
     fireEvent.pointerUp(bubble, { ...pointer, clientX: 100, clientY: 115 });
     hold(bubble);
-    fireEvent.pointerDown(screen.getByTestId('reaction-scrim'), pointer);
+    click(screen.getByTestId('reaction-scrim'));
     expect(screen.queryByRole('dialog', { name: 'React to message' })).toBeNull();
+  });
+
+  it('closes the reaction keyboard on dismissal and ignores the expired callback', () => {
+    const { phone } = renderApp(Chatter);
+    openChat('dad');
+    hold(within(thread()).getByText('Bubbles!!'));
+    click(screen.getByRole('button', { name: 'More reactions' }));
+    const session = kb(phone);
+    expect(session.mode).toBe('emoji');
+    phone.closeKeyboard.mockClear();
+
+    fireEvent.scroll(thread());
+    expect(phone.closeKeyboard).toHaveBeenCalledOnce();
+    expect(screen.queryByRole('dialog', { name: 'React to message' })).toBeNull();
+    act(() => session.onChange?.('🎈'));
+    expect(screen.getByRole('button', { name: 'Show 1 reaction' })).toHaveTextContent('❤️');
+  });
+
+  it('dismisses an overlay before clearing the reply underneath it', () => {
+    const { pressBack } = renderApp(Chatter);
+    openChat('mom');
+    const bubble = within(thread()).getByText('Good morning sunshine ☀️');
+    fireEvent.pointerDown(bubble, { ...pointer, clientX: 100, clientY: 100 });
+    fireEvent.pointerMove(bubble, { ...pointer, clientX: 165, clientY: 100 });
+    fireEvent.pointerUp(bubble, { ...pointer, clientX: 165, clientY: 100 });
+    expect(screen.getByText('Replying to Mommy')).toBeInTheDocument();
+
+    click(screen.getByLabelText('Gallery'));
+    expect(screen.getByTestId('gallery')).toBeInTheDocument();
+    expect(pressBack('chatter')).toBe(true);
+    expect(screen.queryByTestId('gallery')).toBeNull();
+    expect(screen.getByText('Replying to Mommy')).toBeInTheDocument();
+
+    hold(bubble);
+    expect(pressBack('chatter')).toBe(true);
+    expect(screen.queryByRole('dialog', { name: 'React to message' })).toBeNull();
+    expect(screen.getByText('Replying to Mommy')).toBeInTheDocument();
+    expect(pressBack('chatter')).toBe(true);
+    expect(screen.queryByText('Replying to Mommy')).toBeNull();
   });
 
   it('keeps the other person’s reaction when you remove your own', () => {

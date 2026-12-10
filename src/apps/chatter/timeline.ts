@@ -30,7 +30,10 @@ export function timelineTime(at: number, now: number): string {
 export const messageAuthor = (message: ChatMsg, chat: ChatId) =>
   message.from === 'me' ? PEOPLE.me.name : PEOPLE[message.who ?? chat].name;
 
-export const quotedText = (message: ChatMsg) => preview({ ...message, from: 'them' });
+export function quotedText(message: ChatMsg): string {
+  if (message.type === 'text' && message.wave) return '👋 Wave';
+  return preview({ ...message, from: 'them' });
+}
 
 export type Receipt = 'sending' | 'delivered' | 'seen';
 

@@ -62,6 +62,47 @@ test('swiping a bubble selects it as a reply and opening the quote shows its tim
   await expect(thread.getByTestId('bubble-time')).toBeVisible();
 });
 
+test('an outside touch only dismisses the reaction picker', async ({ page }) => {
+  await openMom(page);
+  const message = page.getByTestId('thread').getByText('Yes!! We went down the big slide', {
+    exact: true,
+  });
+  const info = page.getByLabel('Info', { exact: true });
+  const effects = page.getByLabel('Effects', { exact: true });
+
+  for (const control of [info, effects]) {
+    const box = (await control.boundingBox())!;
+    await hold(page, message);
+    await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+    await expect(page.getByTestId('reaction-scrim')).toHaveCount(0);
+    await expect(page.getByTestId('info-sheet')).toHaveCount(0);
+    await expect(page.getByText('Balloons', { exact: true })).toHaveCount(0);
+  }
+});
+
+test('the full emoji keyboard reacts only while the picker is open', async ({ page }) => {
+  await openMom(page);
+  const thread = page.getByTestId('thread');
+  const message = thread.getByText('Yes!! We went down the big slide', { exact: true });
+  const keyboard = page.getByTestId('keyboard');
+  const openEmoji = async () => {
+    await hold(page, message);
+    await page.getByRole('button', { name: 'More reactions' }).tap();
+    await expect(keyboard).toHaveAttribute('aria-hidden', 'false');
+    await expect(keyboard.getByText('🌞', { exact: true })).toBeVisible();
+  };
+
+  await openEmoji();
+  await page.getByTestId('reaction-scrim').tap({ position: { x: 8, y: 48 } });
+  await expect(keyboard).toHaveAttribute('aria-hidden', 'true');
+  await expect(thread.getByRole('button', { name: 'Show 1 reaction' })).toHaveText('💜');
+
+  await openEmoji();
+  await keyboard.getByText('🌞', { exact: true }).tap();
+  await expect(keyboard).toHaveAttribute('aria-hidden', 'true');
+  await expect(thread.getByRole('button', { name: 'Show 2 reactions' })).toContainText('🌞');
+});
+
 test('outgoing gradients stay pinned to the viewport while the list scrolls', async ({ page }) => {
   await page.addInitScript(() => {
     const now = Date.now();

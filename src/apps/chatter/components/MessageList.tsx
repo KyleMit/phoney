@@ -326,7 +326,7 @@ const Bubble = memo(function Bubble({ m, me, playing, onPlay }: BubbleProps) {
     case 'text':
       if (m.storyReply) {
         return (
-          <div className={`${styles.text} ${tone}`}>
+          <div className={`${styles.text} ${tone}`} data-bubble-gradient={me || undefined}>
             <div className={styles.storyQuote}>
               <span aria-hidden="true">{m.storyReply.emoji}</span>
               <div>
