@@ -56,11 +56,15 @@
   pointer-events: none;
 }
 
-.searchPill {
-  position: relative;
+.searchPillSlot {
   margin: 0 14px;
   height: 54px;
   flex: none;
+}
+
+.searchPill {
+  position: relative;
+  height: 100%;
   border-radius: 27px;
   background: var(--search-pill-bg);
   display: flex;

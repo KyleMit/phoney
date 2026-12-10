@@ -110,7 +110,7 @@ function pressedApp(target: EventTarget, layout: LauncherLayout): AppId | undefi
 function isWallpaperHit(target: EventTarget): boolean {
   return (
     target instanceof Element &&
-    !target.closest(`[data-app], .${styles.searchPill}, .${styles.widget}`)
+    !target.closest(`[data-app], .${styles.searchPillSlot}, .${styles.widget}`)
   );
 }
 
@@ -393,30 +393,32 @@ export const Launcher = memo(function Launcher({ ref, ...p }: LauncherProps) {
         <div className={styles.gap1} />
         <div
           ref={searchPillRef}
-          className={styles.searchPill}
+          className={styles.searchPillSlot}
           data-testid="search-pill"
           inert={!p.interactive}
         >
-          <button type="button" className={styles.searchHit} onClick={p.onSearch}>
-            <Icon name="search" size={28} />
-            <span>Search</span>
-          </button>
-          <button
-            type="button"
-            className={styles.pillBtn}
-            onClick={p.onSurprise}
-            aria-label="Surprise search"
-          >
-            <Icon name="auto_awesome" size={26} />
-          </button>
-          <button
-            type="button"
-            className={styles.pillBtn}
-            onClick={p.onVoice}
-            aria-label="Voice search"
-          >
-            <Icon name="mic" size={26} fill />
-          </button>
+          <div className={styles.searchPill}>
+            <button type="button" className={styles.searchHit} onClick={p.onSearch}>
+              <Icon name="search" size={28} />
+              <span>Search</span>
+            </button>
+            <button
+              type="button"
+              className={styles.pillBtn}
+              onClick={p.onSurprise}
+              aria-label="Surprise search"
+            >
+              <Icon name="auto_awesome" size={26} />
+            </button>
+            <button
+              type="button"
+              className={styles.pillBtn}
+              onClick={p.onVoice}
+              aria-label="Voice search"
+            >
+              <Icon name="mic" size={26} fill />
+            </button>
+          </div>
         </div>
         <div className={styles.gap2} />
         <div className={styles.widget}>
