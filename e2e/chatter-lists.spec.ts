@@ -1,25 +1,26 @@
 import { expect, test } from '@playwright/test';
-import { openApp, pressNav } from './helpers';
+import { finishChatterMotion, openApp, pressNav } from './helpers';
 
 test('Chatter search keeps Back and Clear separate', async ({ page }) => {
   await page.goto('/?lock=0');
   await openApp(page, 'Chatter');
   await page.getByTestId('chat-search').click();
+  const search = page.locator('[data-screen="search"]');
   const keyboard = page.getByTestId('keyboard');
   const tabs = page.getByRole('navigation', { name: 'Chatter tabs' });
   await expect(tabs).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Search', exact: true })).toBeVisible();
+  await expect(search.getByRole('button', { name: 'Search', exact: true })).toBeVisible();
 
   for (const key of ['g', 'r', 'a', 'n', 'd']) {
     await keyboard.locator(`[data-k="${key}"]`).tap();
   }
-  await expect(page.getByTestId('chat-row-grandma').locator('strong')).toHaveText('Grand');
-  await expect(page.getByTestId('chat-row-mom')).toHaveCount(0);
+  await expect(search.getByTestId('chat-row-grandma').locator('strong')).toHaveText('Grand');
+  await expect(search.getByTestId('chat-row-mom')).toHaveCount(0);
   await pressNav(page, 'Back');
   await expect(keyboard).toHaveAttribute('aria-hidden', 'true');
   await expect(page.getByLabel('Clear search')).toBeVisible();
   await pressNav(page, 'Back');
-  await expect(page.getByRole('button', { name: 'Search', exact: true })).toBeVisible();
+  await expect(search.getByRole('button', { name: 'Search', exact: true })).toBeVisible();
   await expect(tabs).toHaveCount(0);
   await pressNav(page, 'Back');
   await expect(tabs).toBeVisible();
@@ -60,6 +61,7 @@ test('Menu switches and the first-recipient chip fit at a narrow width', async (
   expect(trackBounds.x + trackBounds.width).toBeLessThan(appBounds.x + appBounds.width);
 
   await app.getByRole('button', { name: 'New message' }).click();
+  await finishChatterMotion(page);
   const chip = app.getByText('↵ Open', { exact: true });
   await expect(chip).toBeVisible();
   const chipBounds = (await chip.boundingBox())!;

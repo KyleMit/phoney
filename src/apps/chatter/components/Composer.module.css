@@ -204,6 +204,19 @@
   line-height: 1;
 }
 
+.quickGlyph {
+  animation: quick-bounce 200ms cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+
+@keyframes quick-bounce {
+  from {
+    transform: scale(0.6);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
 .sendArrow,
 .sendDraft .quick {
   opacity: 0;
@@ -233,6 +246,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .quickGlyph {
+    animation: none;
+  }
+
   .tools,
   .toolStrip,
   .more,

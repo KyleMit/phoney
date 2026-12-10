@@ -56,4 +56,5 @@ test('a photo expands, zooms, closes by swipe, and opens the shared react and re
   await expect(viewer).toBeVisible();
   await pressNav(page, 'Back');
   await expect(viewer).toHaveCount(0);
+  await expect(thumb).toBeFocused();
 });

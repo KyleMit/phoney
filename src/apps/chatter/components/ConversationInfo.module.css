@@ -1,15 +1,10 @@
-/* Values from Chatter.dc.html: the conversation info sheet. */
-
-/* ---------- info ---------- */
-
 .info {
-  position: absolute;
-  inset: 0;
-  z-index: 35;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
   background: #ffffff;
   display: flex;
   flex-direction: column;
-  animation: ch-pop 0.2s ease-out;
 }
 
 .infoTop {
@@ -109,45 +104,71 @@
   color: #65676b;
 }
 
-@keyframes ch-pop {
-  0% {
-    transform: scale(0.5);
-    opacity: 0;
-  }
-  70% {
-    transform: scale(1.06);
-    opacity: 1;
-  }
-  100% {
-    transform: scale(1);
-  }
+.info button {
+  border: 0;
+  background: transparent;
+  color: #050505;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.back,
+.btn {
+  padding: 0;
+}
+
+.profileStatus {
+  text-align: center;
+}
+
+.row {
+  text-align: left;
+}
+
+.rowValue {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .muteSubtitle {
-  margin: -8px 0 8px;
+  margin: -5px 18px 14px;
   text-align: center;
-  color: #65676b;
-  font-size: 13px;
-}
-
-.muteExplainer {
-  padding: 0 20px;
-  margin: 0 0 8px;
   font-size: 14px;
   color: #65676b;
 }
 
-.muteOption {
-  box-sizing: border-box;
-  width: 100%;
-  padding: 13px 20px;
-  border: 0;
-  background: none;
-  text-align: left;
-  font: inherit;
-  color: inherit;
+.members {
+  margin: 0 22px;
+  padding-bottom: 12px;
 }
 
-.muteOption:active {
-  background: #f0f2f5;
+.members h2 {
+  color: #65676b;
+  font-size: 14px;
+  font-weight: 600;
+  margin: 0 0 6px;
+}
+
+.member {
+  padding: 7px 0;
+  min-height: 38px;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #050505;
+  font-size: 16px;
+  text-align: left;
+}
+
+.member > span {
+  flex: 1;
+}
+
+.member small {
+  display: block;
+  color: #65676b;
+  font-size: 13px;
+  margin-top: 3px;
 }

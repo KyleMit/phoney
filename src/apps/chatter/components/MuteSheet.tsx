@@ -1,7 +1,7 @@
 import type { ChatId } from '../data/people';
 import { useChatterActions } from '../context';
 import { BottomSheet } from './BottomSheet';
-import styles from './Sheets.module.css';
+import styles from './MuteSheet.module.css';
 
 const durations = [
   ['15 minutes', 15 * 60_000],

@@ -12,10 +12,6 @@
   flex-direction: column;
 }
 
-.threadBody {
-  display: contents;
-}
-
 /* ---------- header ---------- */
 
 .head {
@@ -38,6 +34,9 @@
   width: 44px;
   height: 44px;
   flex: none;
+  border: 0;
+  padding: 0;
+  background: transparent;
   border-radius: 22px;
   display: flex;
   align-items: center;
@@ -107,6 +106,10 @@
 .history {
   flex: none;
   padding: 8px 0 14px;
+}
+
+.thread[data-theme-preview] .history {
+  padding-bottom: min(224px, 35dvh);
 }
 
 .newMessage {

@@ -1,11 +1,12 @@
 /// <reference lib="dom" />
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { openApp } from './helpers';
+import { finishChatterMotion, openApp } from './helpers';
 
 async function openMom(page: Page) {
   await page.goto('/?lock=0');
   await openApp(page, 'Chatter');
   await page.getByTestId('chat-row-mom').click();
+  await finishChatterMotion(page);
 }
 
 async function hold(page: Page, target: Locator) {

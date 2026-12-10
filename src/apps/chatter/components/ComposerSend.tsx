@@ -122,7 +122,9 @@ export function ComposerSend({ quick, hasDraft, onSend, onQuick }: Props) {
       }}
     >
       <span className={styles.quick} aria-hidden="true">
-        {quick}
+        <span key={quick} className={styles.quickGlyph}>
+          {quick}
+        </span>
       </span>
       <span className={styles.sendArrow} aria-hidden="true">
         <Icon name="send" size={30} fill />

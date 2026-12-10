@@ -178,6 +178,7 @@ export function MenuTab({ menu, onArchive }: { menu: MenuToggles; onArchive(): v
             onClick={() => {
               if (m.kind === 'toggle') act.toggleMenu(m.key);
               else if (m.kind === 'archive') onArchive();
+              else if (m.kind === 'theme') act.openLastTheme();
               else act.tapToast(m.toast);
             }}
             role={isToggle ? 'switch' : undefined}

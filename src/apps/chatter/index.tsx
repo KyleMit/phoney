@@ -4,14 +4,29 @@ import { useBackHandler, useIntent } from '@/shell/phone/context';
 import { useChatter } from './useChatter';
 import { useMuteClock } from './useMuteClock';
 import { isMutedNow } from './store';
-import type { ChatterIntent } from './actions';
+import type { ChatterIntent, Route } from './actions';
 import { ChatterContext } from './context';
 import { ListScreen, type ListHandle } from './components/ListScreen';
 import { ComposeScreen } from './components/ComposeScreen';
 import { ThreadScreen, type ThreadHandle } from './components/ThreadScreen';
 import { EffectOverlay } from './components/EffectOverlay';
 import { StoryViewer, type StoryViewerHandle } from './components/StoryViewer';
+import { ScreenStack, type ScreenMotion } from './components/ScreenStack';
 import styles from './Chatter.module.css';
+
+type AppScreen = Route | { screen: 'search' };
+
+function screenKey(route: AppScreen): string {
+  return route.screen === 'thread'
+    ? `thread-${route.chat}-${route.intentSeq ?? 'chat'}`
+    : route.screen;
+}
+
+function screenMotion(from: AppScreen, to: AppScreen): ScreenMotion | null {
+  if (from.screen === to.screen || (to.screen === 'thread' && to.intentSeq !== undefined))
+    return null;
+  return to.screen === 'list' ? 'pop' : 'push';
+}
 
 /**
  * Messenger-style chat. Ported from Chatter.dc.html.
@@ -24,6 +39,8 @@ function Chatter({ phone, sb, intent }: AppProps<ChatterIntent>) {
   const thread = useRef<ThreadHandle>(null);
   const listRef = useRef<ListHandle>(null);
   const viewer = useRef<StoryViewerHandle>(null);
+  const appScreen: AppScreen =
+    route.screen === 'list' && list.searching ? { screen: 'search' } : route;
 
   useIntent(intent, act.applyIntent);
 
@@ -42,40 +59,50 @@ function Chatter({ phone, sb, intent }: AppProps<ChatterIntent>) {
   return (
     <ChatterContext.Provider value={act}>
       <div className={styles.root}>
-        {route.screen === 'list' && (
-          <ListScreen
-            ref={listRef}
-            typing={c.typing}
-            sb={sb}
-            list={list}
-            threads={c.threads}
-            seen={c.seen}
-            storyOrder={story?.order}
-            waved={c.waved}
-            alertsRead={c.alertsRead}
-            menu={c.menu}
-            muted={c.muted}
-            muteNow={muteNow}
-          />
-        )}
-        {route.screen === 'compose' && <ComposeScreen sb={sb} />}
-        {route.screen === 'thread' && (
-          <ThreadScreen
-            key={`${route.chat}-${route.intentSeq ?? 'chat'}`}
-            ref={thread}
-            focusNewest={route.intentSeq !== undefined}
-            alertFocusId={route.focusId}
-            chat={route.chat}
-            thread={c.threads[route.chat]}
-            sb={sb}
-            typing={c.typing[route.chat]}
-            freshAfter={c.freshAfter[route.chat]}
-            muted={isMutedNow(c.muted, route.chat, muteNow) ? c.muted[route.chat] : undefined}
-            vanish={c.menu.vanish}
-            active={c.menu.active}
-            cam={c.cam}
-          />
-        )}
+        <ScreenStack screen={appScreen} screenKey={screenKey} motion={screenMotion}>
+          {(screen, current) => {
+            if (screen.screen === 'list' || screen.screen === 'search') {
+              return (
+                <ListScreen
+                  ref={current ? listRef : undefined}
+                  typing={c.typing}
+                  sb={sb}
+                  list={
+                    screen.screen === 'search'
+                      ? { ...list, searching: true }
+                      : { ...list, searching: false, q: '', qFocus: false }
+                  }
+                  threads={c.threads}
+                  seen={c.seen}
+                  storyOrder={story?.order}
+                  waved={c.waved}
+                  alertsRead={c.alertsRead}
+                  menu={c.menu}
+                  muted={c.muted}
+                  muteNow={muteNow}
+                />
+              );
+            }
+            if (screen.screen === 'compose') return <ComposeScreen sb={sb} />;
+            return (
+              <ThreadScreen
+                ref={current ? thread : undefined}
+                focusNewest={screen.intentSeq !== undefined}
+                alertFocusId={screen.focusId}
+                editTheme={screen.editTheme}
+                chat={screen.chat}
+                thread={c.threads[screen.chat]}
+                sb={sb}
+                typing={c.typing[screen.chat]}
+                freshAfter={c.freshAfter[screen.chat]}
+                muted={isMutedNow(c.muted, screen.chat, muteNow) ? c.muted[screen.chat] : undefined}
+                vanish={c.menu.vanish}
+                active={c.menu.active}
+                cam={c.cam}
+              />
+            );
+          }}
+        </ScreenStack>
         {c.effect && <EffectOverlay key={c.effect.key} effect={c.effect} />}
         {story && (
           <StoryViewer

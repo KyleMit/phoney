@@ -35,10 +35,12 @@ import {
   type ReactionAnchor,
 } from './ReactionOverlay';
 import { Composer, EffectsTray, type Sheet } from './Composer';
-import { InfoSheet } from './Sheets';
 import { CameraSheet, type CameraHandle } from './CameraSheet';
 import { GallerySheet } from './GallerySheet';
 import { PhotoViewer, type PhotoAction, type PhotoViewerHandle } from './PhotoViewer';
+import { ConversationInfo } from './ConversationInfo';
+import { QuickPicker, ThemePicker } from './InfoPickers';
+import { ScreenStack } from './ScreenStack';
 import styles from './Thread.module.css';
 
 /** The root asks the open thread to handle Back first (sheet, picker, tray, recording). */
@@ -51,6 +53,7 @@ interface Props {
   chat: ChatId;
   focusNewest: boolean;
   alertFocusId?: number;
+  editTheme?: boolean;
   thread: Thread;
   sb: number;
   /** Whose avatar shows the typing dots, if they're typing. */
@@ -96,6 +99,19 @@ export const ThreadScreen = memo(function ThreadScreen(p: Props) {
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const [mutePicker, setMutePicker] = useState(false);
   const camera = useRef<CameraHandle>(null);
+  const [themePreview, setThemePreview] = useState<ThemeId | null>(
+    p.editTheme ? thread.theme : null,
+  );
+  const infoButton = useRef<HTMLButtonElement>(null);
+  const themeWasOpen = useRef(false);
+  useLayoutEffect(() => {
+    if (themeWasOpen.current && themePreview === null) {
+      infoButton.current?.focus({ preventScroll: true });
+    }
+    themeWasOpen.current = themePreview !== null;
+  }, [themePreview]);
+  const [quickPicker, setQuickPicker] = useState(false);
+  const quickKeyboard = useRef<symbol | null>(null);
   const voice = useChatterVoicePlayer();
   const { recording, start, stop, discard, take } = useVoiceRecorder();
   const [photo, setPhoto] = useState<{ message: PhotoMsg; source: HTMLElement } | null>(null);
@@ -155,6 +171,13 @@ export const ThreadScreen = memo(function ThreadScreen(p: Props) {
     phone.closeKeyboard();
   }, [phone]);
 
+  const dismissQuickPicker = useCallback(() => {
+    setQuickPicker(false);
+    if (quickKeyboard.current === null) return;
+    quickKeyboard.current = null;
+    phone.closeKeyboard();
+  }, [phone]);
+
   const back = useCallback(() => {
     if (photo) {
       viewer.current?.close();
@@ -164,7 +187,9 @@ export const ThreadScreen = memo(function ThreadScreen(p: Props) {
       if (sheet !== 'camera' || !camera.current?.retake()) setSheet(null);
       return true;
     }
-    if (mutePicker) setMutePicker(false);
+    if (themePreview !== null) setThemePreview(null);
+    else if (quickPicker) dismissQuickPicker();
+    else if (mutePicker) setMutePicker(false);
     else if (sheet) setSheet(null);
     else if (overlay) dismissReaction();
     else if (tray !== 'closed') setTray('closed');
@@ -172,7 +197,20 @@ export const ThreadScreen = memo(function ThreadScreen(p: Props) {
     else if (recording) cancelRec();
     else return false;
     return true;
-  }, [photo, mutePicker, sheet, overlay, dismissReaction, tray, replyId, recording, cancelRec]);
+  }, [
+    photo,
+    themePreview,
+    quickPicker,
+    dismissQuickPicker,
+    mutePicker,
+    sheet,
+    overlay,
+    dismissReaction,
+    tray,
+    replyId,
+    recording,
+    cancelRec,
+  ]);
   useImperativeHandle(p.ref, () => ({ back }), [back]);
 
   const onTap = useCallback(
@@ -204,6 +242,7 @@ export const ThreadScreen = memo(function ThreadScreen(p: Props) {
     },
     [phone],
   );
+
   const closePhoto = (action?: PhotoAction) => {
     setPhoto(null);
     if (!photo) return;
@@ -360,98 +399,160 @@ export const ThreadScreen = memo(function ThreadScreen(p: Props) {
     [act, chat, replyId, clearReply],
   );
 
+  const selectQuick = (emoji: string) => {
+    act.setQuick(chat, emoji);
+    dismissQuickPicker();
+  };
+
+  const chooseEmoji = () => {
+    const session = Symbol();
+    quickKeyboard.current = session;
+    phone.openKeyboard({
+      value: '',
+      enter: 'done',
+      mode: 'emoji',
+      onChange(value) {
+        if (quickKeyboard.current !== session) return;
+        const emoji = firstEmoji(value);
+        if (emoji) selectQuick(emoji);
+        else if (value) phone.setKbValue('');
+      },
+      onClose() {
+        if (quickKeyboard.current === session) quickKeyboard.current = null;
+      },
+    });
+  };
+
   return (
-    <div ref={threadRef} className={styles.thread} style={THEME_VARS[thread.theme]}>
-      <div className={styles.threadBody} inert={mediaShown}>
-        <ThreadHeader
-          chat={chat}
-          sb={p.sb}
-          active={p.active}
-          onInfo={openInfo}
-          onCall={call}
-          onBack={() => {
-            if (!back()) act.goBack();
+    <div
+      ref={threadRef}
+      className={styles.thread}
+      data-theme-preview={themePreview !== null || undefined}
+      style={THEME_VARS[themePreview ?? thread.theme]}
+    >
+      <ScreenStack
+        screen={sheet === 'info' ? 'info' : 'chat'}
+        screenKey={(screen) => screen}
+        motion={(_, to) => (to === 'info' ? 'push' : 'pop')}
+        blocked={mediaShown || mutePicker || themePreview !== null || quickPicker}
+        retain="chat"
+      >
+        {(screen) =>
+          screen === 'info' ? (
+            <ConversationInfo
+              chat={chat}
+              theme={thread.theme}
+              quick={thread.quick}
+              muted={p.muted}
+              onMute={() => setMutePicker(true)}
+              onCall={call}
+              vanish={p.vanish}
+              onVanish={() => act.toggleMenu('vanish')}
+              active={p.active}
+              sb={p.sb}
+              onTheme={() => {
+                setSheet(null);
+                setThemePreview(thread.theme);
+              }}
+              onQuick={() => setQuickPicker(true)}
+              onSearch={() => act.tapToast('No matches found 🔍')}
+              onClose={closeSheet}
+            />
+          ) : (
+            <>
+              <ThreadHeader
+                chat={chat}
+                sb={p.sb}
+                active={p.active}
+                onInfo={openInfo}
+                infoButton={infoButton}
+                onCall={call}
+                onBack={() => {
+                  if (!back()) act.goBack();
+                }}
+              />
+              <div className={styles.messages}>
+                <div
+                  ref={scroll.ref}
+                  className={styles.scroll}
+                  onScroll={() => {
+                    onTimelineScroll();
+                    scroll.onScroll();
+                    // The reversed history can scroll as WebKit fits the emoji keyboard.
+                    // Its scrim still dismisses on deliberate touch, wheel, or click.
+                    if (overlay && reactionKeyboard.current === null) dismissReaction();
+                  }}
+                  onTouchStart={scroll.cancelJump}
+                  onWheel={scroll.cancelJump}
+                  data-testid="thread"
+                >
+                  <div className={styles.history}>
+                    <MessageList
+                      thread={thread}
+                      chat={chat}
+                      now={now}
+                      freshAfter={freshAfter}
+                      focusId={focusId}
+                      timeId={timeId}
+                      bouncingId={bounce}
+                      flyingId={flight?.id}
+                      typing={p.typing}
+                      voice={voice}
+                      onTap={onTap}
+                      onReactOverlay={onReactOverlay}
+                      onReply={onReply}
+                      onQuote={onQuote}
+                      onPhoto={openPhoto}
+                    />
+                  </div>
+                </div>
+                {scroll.hasNewMessage && (
+                  <button type="button" className={styles.newMessage} onClick={scroll.jump}>
+                    <Icon name="arrow_downward" size={18} />
+                    New message
+                  </button>
+                )}
+              </div>
+              <Composer
+                chat={chat}
+                quick={thread.quick}
+                tray={tray === 'open'}
+                recording={recording}
+                voice={voice}
+                reply={reply}
+                onClearReply={clearReply}
+                onFocus={onFocus}
+                onKeyboardClose={onKeyboardClose}
+                onToggleTray={toggleTray}
+                onSheet={openSheet}
+                onStartRec={startRec}
+                onStopRec={stop}
+                onCancelRec={cancelRec}
+                onSendRec={sendRec}
+              />
+              {tray !== 'closed' && <EffectsTray onPick={onTray} covering={tray === 'covering'} />}
+            </>
+          )
+        }
+      </ScreenStack>
+      {overlay && picked && (
+        <ReactionOverlay
+          anchor={overlay}
+          message={picked}
+          voice={voice}
+          host={threadRef}
+          scroller={scroll.ref}
+          onDismiss={dismissReaction}
+          onChoose={chooseReaction}
+          onMore={chooseAnyEmoji}
+          onReply={() => onReply(picked.id)}
+          onCopy={() => {
+            phone.toast('Copy is unavailable on this phone');
+            dismissReaction();
           }}
         />
-        <div className={styles.messages}>
-          <div
-            ref={scroll.ref}
-            className={styles.scroll}
-            onScroll={() => {
-              onTimelineScroll();
-              scroll.onScroll();
-              // The reversed history can scroll as WebKit fits the emoji keyboard.
-              // Its scrim still dismisses on deliberate touch, wheel, or click.
-              if (overlay && reactionKeyboard.current === null) dismissReaction();
-            }}
-            onTouchStart={scroll.cancelJump}
-            onWheel={scroll.cancelJump}
-            data-testid="thread"
-          >
-            <div className={styles.history}>
-              <MessageList
-                thread={thread}
-                chat={chat}
-                now={now}
-                freshAfter={freshAfter}
-                focusId={focusId}
-                timeId={timeId}
-                bouncingId={bounce}
-                flyingId={flight?.id}
-                typing={p.typing}
-                voice={voice}
-                onTap={onTap}
-                onReactOverlay={onReactOverlay}
-                onReply={onReply}
-                onQuote={onQuote}
-                onPhoto={openPhoto}
-              />
-            </div>
-          </div>
-          {scroll.hasNewMessage && (
-            <button type="button" className={styles.newMessage} onClick={scroll.jump}>
-              <Icon name="arrow_downward" size={18} />
-              New message
-            </button>
-          )}
-        </div>
-        <Composer
-          chat={chat}
-          quick={thread.quick}
-          tray={tray === 'open'}
-          recording={recording}
-          voice={voice}
-          reply={reply}
-          onClearReply={clearReply}
-          onFocus={onFocus}
-          onKeyboardClose={onKeyboardClose}
-          onToggleTray={toggleTray}
-          onSheet={openSheet}
-          onStartRec={startRec}
-          onStopRec={stop}
-          onCancelRec={cancelRec}
-          onSendRec={sendRec}
-        />
-        {tray !== 'closed' && <EffectsTray onPick={onTray} covering={tray === 'covering'} />}
-        {overlay && picked && (
-          <ReactionOverlay
-            anchor={overlay}
-            message={picked}
-            voice={voice}
-            host={threadRef}
-            scroller={scroll.ref}
-            onDismiss={dismissReaction}
-            onChoose={chooseReaction}
-            onMore={chooseAnyEmoji}
-            onReply={() => onReply(picked.id)}
-            onCopy={() => {
-              phone.toast('Copy is unavailable on this phone');
-              dismissReaction();
-            }}
-          />
-        )}
-        {flight && <ReactionFlight flight={flight} onLand={landReaction} />}
-      </div>
+      )}
+      {flight && <ReactionFlight flight={flight} onLand={landReaction} />}
       {photo && (
         <PhotoViewer
           ref={viewer}
@@ -462,18 +563,23 @@ export const ThreadScreen = memo(function ThreadScreen(p: Props) {
           onClose={closePhoto}
         />
       )}
-      {sheet === 'info' && (
-        <InfoSheet
-          chat={chat}
-          theme={thread.theme}
-          quick={thread.quick}
-          muted={p.muted}
-          onMute={() => setMutePicker(true)}
-          onCall={call}
-          vanish={p.vanish}
-          active={p.active}
-          sb={p.sb}
-          onClose={closeSheet}
+      {themePreview !== null && (
+        <ThemePicker
+          selected={themePreview}
+          onPreview={setThemePreview}
+          onSelect={() => {
+            act.setTheme(chat, themePreview);
+            setThemePreview(null);
+          }}
+          onClose={() => setThemePreview(null)}
+        />
+      )}
+      {quickPicker && (
+        <QuickPicker
+          current={thread.quick}
+          onPick={selectQuick}
+          onMore={chooseEmoji}
+          onClose={dismissQuickPicker}
         />
       )}
       {sheet === 'info' && mutePicker && (
@@ -500,6 +606,7 @@ interface HeaderProps {
   sb: number;
   active: boolean;
   onInfo(): void;
+  infoButton: Ref<HTMLButtonElement>;
   onBack(): void;
   onCall(video: boolean): void;
 }
@@ -509,6 +616,7 @@ const ThreadHeader = memo(function ThreadHeader({
   sb,
   active,
   onInfo,
+  infoButton,
   onBack,
   onCall,
 }: HeaderProps) {
@@ -535,9 +643,15 @@ const ThreadHeader = memo(function ThreadHeader({
         <div className={styles.headBtn} onClick={() => onCall(true)} aria-label="Video">
           <Icon name="videocam" size={30} fill />
         </div>
-        <div className={styles.headBtn} onClick={onInfo} aria-label="Info">
+        <button
+          ref={infoButton}
+          type="button"
+          className={styles.headBtn}
+          onClick={onInfo}
+          aria-label="Info"
+        >
           <Icon name="info" size={28} fill />
-        </div>
+        </button>
       </div>
     </div>
   );
