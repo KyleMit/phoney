@@ -393,6 +393,7 @@ export function PhoneShell({ config }: { config: ShellConfig }) {
           <Launcher
             shown={nav.view === 'home'}
             interactive={nav.view === 'home' && !ov}
+            scale={frame.scale}
             onOpen={on.openApp}
             onSearch={on.searchType}
             onSurprise={on.searchSurprise}
@@ -429,6 +430,7 @@ export function PhoneShell({ config }: { config: ShellConfig }) {
           )}
           <AppDrawer
             open={ov === 'drawer'}
+            scale={frame.scale}
             onOpen={on.openApp}
             onSearch={on.searchType}
             onClose={on.closeOverlay}
@@ -459,6 +461,7 @@ export function PhoneShell({ config }: { config: ShellConfig }) {
           </div>
           <QuickSettings
             open={ov === 'shade'}
+            scale={frame.scale}
             quick={quick}
             notifications={notes.list}
             onToggle={on.toggleQuick}
@@ -483,6 +486,7 @@ export function PhoneShell({ config }: { config: ShellConfig }) {
           {showStatusBar && (
             <StatusBar
               tone={tone}
+              scale={frame.scale}
               quick={quick}
               muted={!soundOn}
               callT0={c?.min ? c.t0 : null}

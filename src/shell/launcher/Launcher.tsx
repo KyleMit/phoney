@@ -1,7 +1,8 @@
-import { memo, useRef, useState, type PointerEvent } from 'react';
+import { memo, useState } from 'react';
 import type { LauncherId } from '../phone/types';
 import { AppIcon } from '../AppIcon';
 import { Icon } from '../Icon';
+import { useDrag } from '../gestures/useDrag';
 import { useNow } from '@/lib/useNow';
 import { fmtClock, fmtLongDate } from '@/lib/time';
 import { LAUNCHER_DOCK, LAUNCHER_GRID, appName } from '@/apps/registry';
@@ -22,6 +23,7 @@ export const WallpaperView = memo(function WallpaperView({ wp }: { wp: Wallpaper
 interface LauncherProps {
   shown: boolean;
   interactive: boolean;
+  scale: number;
   onOpen(id: LauncherId): void;
   onSearch(): void;
   onSurprise(): void;
@@ -63,32 +65,22 @@ function WidgetClock({ onOpen }: { onOpen(): void }) {
 
 /** Home screen: search pill, weather/clock widget, app grid and dock. Swipe up = drawer, down = shade. */
 export const Launcher = memo(function Launcher(p: LauncherProps) {
-  const start = useRef<{ x: number; y: number } | null>(null);
-  const onPointerDown = (e: PointerEvent) => {
-    start.current = { x: e.clientX, y: e.clientY };
-  };
-  const onPointerUp = (e: PointerEvent) => {
-    const g = start.current;
-    start.current = null;
-    if (!g) return;
-    const dx = e.clientX - g.x;
-    const dy = e.clientY - g.y;
-    if (Math.abs(dy) > SWIPE_MIN_PX && Math.abs(dy) > Math.abs(dx) * 1.3) {
-      p.onSwipe(dy < 0 ? 'up' : 'down');
-    }
-  };
+  const { bind } = useDrag({
+    scale: p.scale,
+    axis: 'both',
+    shouldStart: () => p.interactive,
+    onEnd({ dx, dy }) {
+      if (p.interactive && Math.abs(dy) > SWIPE_MIN_PX && Math.abs(dy) > Math.abs(dx) * 1.3) {
+        p.onSwipe(dy < 0 ? 'up' : 'down');
+      }
+    },
+  });
   let cls = styles.home;
   if (!p.shown) cls += ` ${styles.homeHidden}`;
   if (!p.interactive) cls += ` ${styles.inert}`;
 
   return (
-    <div
-      className={cls}
-      onPointerDown={onPointerDown}
-      onPointerUp={onPointerUp}
-      data-testid="launcher"
-      aria-hidden={!p.shown}
-    >
+    <div className={cls} {...bind} data-testid="launcher" aria-hidden={!p.shown}>
       <div className={styles.gap1} />
       <div className={styles.searchPill}>
         <div className={styles.searchHit} onClick={p.onSearch}>
