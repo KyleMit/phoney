@@ -28,7 +28,11 @@ export const ChannelView = memo(function ChannelView(p: Props) {
   // Messages that arrive while the channel is open pop in.
   const [seen] = useState(() => new Set(entries.map((e) => e.id)));
   const lastId = entries.at(-1)?.id;
+  const [resumedAt, setResumedAt] = useState<number>();
+  const anchored = highlight !== null && resumedAt !== highlight.seq;
   const scrollRef = useRef<HTMLDivElement>(null);
+  const focusFrame = useRef<number | undefined>(undefined);
+  const focusTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const timers = useTimeouts();
   const member = dmMember(ch);
 
@@ -36,15 +40,23 @@ export const ChannelView = memo(function ChannelView(p: Props) {
     const el = scrollRef.current;
     if (el) el.scrollTop = el.scrollHeight;
   }, []);
-  // Once more after things settle (fonts, the keyboard resizing the layer).
+  const cancelFocusPin = useCallback(() => {
+    if (focusFrame.current !== undefined) cancelAnimationFrame(focusFrame.current);
+    timers.clear(focusTimer.current);
+  }, [timers]);
+
+  // Resuming the composer restores auto-scroll after reading a linked message.
   const pinSoon = useCallback(() => {
-    requestAnimationFrame(pin);
-    timers.set(pin, 250);
-  }, [pin, timers]);
+    if (highlight) setResumedAt(highlight.seq);
+    cancelFocusPin();
+    focusFrame.current = requestAnimationFrame(pin);
+    focusTimer.current = timers.set(pin, 250);
+  }, [cancelFocusPin, highlight, pin, timers]);
 
   // A jump owns this visit's initial scroll, including after the keyboard collapses.
   useLayoutEffect(() => {
     if (!highlight) return;
+    cancelFocusPin();
     const center = () => {
       const scroller = scrollRef.current;
       const target =
@@ -62,14 +74,16 @@ export const ChannelView = memo(function ChannelView(p: Props) {
     center();
     const frame = requestAnimationFrame(center);
     return () => cancelAnimationFrame(frame);
-  }, [highlight, pin]);
+  }, [cancelFocusPin, highlight, pin]);
 
   useLayoutEffect(() => {
-    if (highlight) return;
+    if (anchored) return;
     pin();
     const timer = timers.set(pin, 250);
     return () => timers.clear(timer);
-  }, [highlight, lastId, pin, timers]);
+  }, [anchored, lastId, pin, timers]);
+
+  useLayoutEffect(() => cancelFocusPin, [cancelFocusPin]);
 
   const send = useCallback((text: string) => a.send(ch.id, text), [a, ch.id]);
   const attach = useCallback(() => a.openSheet('attach'), [a]);

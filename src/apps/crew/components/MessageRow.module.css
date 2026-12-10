@@ -28,6 +28,7 @@
 
 .msg {
   position: relative;
+  isolation: isolate;
   display: flex;
   gap: 12px;
   padding: 10px 16px 4px;
@@ -189,6 +190,7 @@
 
 .flash {
   position: absolute;
+  z-index: -1;
   inset: 0;
   pointer-events: none;
   animation: flash 2600ms ease-out both;

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Intent, PhoneServices } from '@/shell/phone/types';
-import { useBackHandler, useIntent, useStatusTone } from '@/shell/phone/context';
+import { useAppVisible, useBackHandler, useIntent, useStatusTone } from '@/shell/phone/context';
 import { useTimeouts } from '@/lib/timers';
 import { usePersistentState } from '@/lib/usePersistentState';
 import { SEED_CHANNELS } from './data/channels';
@@ -41,6 +41,7 @@ type Timer = ReturnType<typeof setTimeout>;
  */
 export function useCrew(phone: PhoneServices, intent: Intent<CrewIntent> | undefined) {
   const timers = useTimeouts();
+  const visible = useAppVisible();
   const [tab, setTabState] = useState<Tab>('home');
   const [chan, setChan] = useState<string | null>(null);
   const [sheet, setSheet] = useState<SheetId | null>(null);
@@ -70,13 +71,14 @@ export function useCrew(phone: PhoneServices, intent: Intent<CrewIntent> | undef
 
   const actions = useMemo(() => {
     const viewing = (cid: string) => live.current.chan === cid && phone.isActive('crew');
+    const read = (id: string) => setUnread((u) => markRead(u, id));
 
     /** Opens a channel without a sound (notifications, intents). */
     const show = (id: string, focus = false, msg?: string) => {
       if (!live.current.dir.byId[id]) return;
       phone.closeKeyboard();
       live.current.chan = id;
-      setUnread((u) => markRead(u, id));
+      read(id);
       setChan(id);
       setSheet(null);
       setPicking(null);
@@ -93,6 +95,8 @@ export function useCrew(phone: PhoneServices, intent: Intent<CrewIntent> | undef
     };
     const leave = () => {
       phone.closeKeyboard();
+      const { chan: current } = live.current;
+      if (current && viewing(current)) read(current);
       live.current.chan = null;
       setChan(null);
       setHighlight(null);
@@ -150,6 +154,7 @@ export function useCrew(phone: PhoneServices, intent: Intent<CrewIntent> | undef
       show,
       openChan,
       openMessage,
+      read,
       leave,
       setTab,
       closeSheet,
@@ -236,6 +241,10 @@ export function useCrew(phone: PhoneServices, intent: Intent<CrewIntent> | undef
       },
     };
   }, [phone, timers, setSent, setMine, setAdded, setStarred, setMuted, setOpen, setUnread]);
+
+  useEffect(() => {
+    if (visible && chan && phone.isActive('crew')) actions.read(chan);
+  }, [actions, chan, phone, visible]);
 
   useBackHandler('crew', () => {
     if (sheet) actions.closeSheet();

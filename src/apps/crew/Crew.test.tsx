@@ -142,6 +142,19 @@ describe('Crew', () => {
     expect(within(section('starred')).getByText('random').parentElement).not.toHaveClass('unread');
   });
 
+  it('clears a background unread after returning to and leaving the retained channel', () => {
+    vi.useFakeTimers();
+    const { phone, pressBack } = renderApp(Crew);
+    click('general');
+    post(phone, 'Background reply');
+    phone.isActive.mockReturnValue(false);
+    act(() => vi.advanceTimersByTime(3200));
+    expect(saved('unread').general).toBe(1);
+    phone.isActive.mockReturnValue(true);
+    pressBack('crew');
+    expect(saved('unread').general).toBeUndefined();
+  });
+
   it('keeps independent reply timers and remembers read channels on a new mount', () => {
     vi.useFakeTimers();
     const { phone, pressBack, unmount } = renderApp(Crew);
