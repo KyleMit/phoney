@@ -1,13 +1,25 @@
+import { useState } from 'react';
+import { useNow } from '@/lib/useNow';
+import { useTimeouts } from '@/lib/timers';
 import { usePhone } from '@/shell/phone/context';
 import { Icon } from '@/shell/Icon';
+import type { IconName } from '@/shell/iconNames';
 import { PEOPLE, type ChatId } from '../data/people';
-import { ALERTS, MENU_ROWS, NEW_ALERTS, PROFILE_TOAST, type MenuToggles } from '../data/list';
+import {
+  ALERTS,
+  MENU_ROWS,
+  NEW_ALERTS,
+  PROFILE_TOAST,
+  type Alert,
+  type MenuToggles,
+} from '../data/list';
 import { chatStatus } from '../model';
 import { PEOPLE_LIST } from '../search';
-import type { Waved } from '../actions';
+import { waveDay, type Waved } from '../waves';
 import { useChatterActions } from '../context';
 import { Avatar } from './Avatar';
 import styles from './OtherTabs.module.css';
+import ink from './Press.module.css';
 
 const online = PEOPLE_LIST.filter((id) => PEOPLE[id].online);
 const offline = PEOPLE_LIST.filter((id) => !PEOPLE[id].online);
@@ -16,15 +28,16 @@ const offline = PEOPLE_LIST.filter((id) => !PEOPLE[id].online);
 export function PeopleTab({ waved, active }: { waved: Waved; active: boolean }) {
   const phone = usePhone();
   const act = useChatterActions();
+  const day = waveDay(useNow());
   const open = (id: ChatId) => {
     phone.sound('tap');
     act.openChat(id);
   };
   const rows = (ids: readonly ChatId[]) =>
     ids.map((id) => {
-      const w = !!waved[id];
+      const w = waved[id] === day;
       return (
-        <div className={styles.person} key={id} onClick={() => open(id)}>
+        <div className={`${styles.person} ${ink.press}`} key={id} onClick={() => open(id)}>
           <button
             type="button"
             className={styles.personOpen}
@@ -43,17 +56,7 @@ export function PeopleTab({ waved, active }: { waved: Waved; active: boolean }) 
               )}
             </span>
           </button>
-          <button
-            type="button"
-            className={w ? `${styles.wave} ${styles.waved}` : styles.wave}
-            aria-disabled={w}
-            onClick={(e) => {
-              e.stopPropagation();
-              if (!w) act.wave(id);
-            }}
-          >
-            {w ? 'Waved ✓' : '👋 Wave'}
-          </button>
+          <WavePill waved={w} onWave={() => act.wave(id)} />
         </div>
       );
     });
@@ -69,40 +72,85 @@ export function PeopleTab({ waved, active }: { waved: Waved; active: boolean }) 
   );
 }
 
-/** Alerts tab: a few canned notifications that open a chat or a story. */
+function WavePill({ waved, onWave }: { waved: boolean; onWave(): boolean }) {
+  const [waving, setWaving] = useState(false);
+  const timers = useTimeouts();
+  const done = waved && !waving;
+  return (
+    <button
+      type="button"
+      className={done ? `${styles.wave} ${styles.waved}` : styles.wave}
+      aria-disabled={waved}
+      onClick={(event) => {
+        event.stopPropagation();
+        if (waved || !onWave() || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
+          return;
+        setWaving(true);
+        timers.set(() => setWaving(false), 600);
+      }}
+    >
+      {done ? (
+        '✓ Waved'
+      ) : (
+        <>
+          <span className={waving ? styles.waving : styles.hand}>👋</span> Wave
+        </>
+      )}
+    </button>
+  );
+}
+
+const alertIcons: Record<Alert['kind'], IconName> = {
+  story: 'auto_awesome',
+  reaction: 'favorite',
+  mention: 'alternate_email',
+  photo: 'image',
+};
+
 export function AlertsTab({ read }: { read: boolean }) {
   const phone = usePhone();
   const act = useChatterActions();
   return (
     <>
-      <div className={styles.alertsTitle}>Notifications</div>
-      {ALERTS.map((a, i) => (
-        <div
-          key={a.text}
-          className={!read && i < NEW_ALERTS ? `${styles.alert} ${styles.alertNew}` : styles.alert}
-          onClick={() => {
-            phone.sound('tap');
-            if (a.story) act.openStory(a.id);
-            else act.openChat(a.id);
-          }}
-        >
-          <Avatar id={a.id} size={52} />
-          <div className={styles.alertMain}>
-            <div className={styles.alertText}>{a.text}</div>
-            <div className={styles.alertTime}>{a.time}</div>
-          </div>
-        </div>
-      ))}
+      {ALERTS.map((a, i) => {
+        const fresh = !read && i < NEW_ALERTS;
+        const person = a.kind === 'mention' ? 'bunny' : a.id;
+        return (
+          <button
+            type="button"
+            key={a.text}
+            className={`${styles.alert} ${ink.press} ${fresh ? styles.alertNew : ''}`}
+            onClick={() => {
+              phone.sound('tap');
+              if (a.kind === 'story') act.openStory(a.id);
+              else act.openAlert(a.id, a.msgId);
+            }}
+          >
+            <Avatar id={person} size={52}>
+              <span className={styles.alertType}>
+                <Icon name={alertIcons[a.kind]} size={14} fill />
+              </span>
+            </Avatar>
+            <span className={styles.alertMain}>
+              <span className={styles.alertText}>
+                <strong>{PEOPLE[person].name}</strong> {a.text}
+              </span>
+              <span className={styles.alertTime}>{a.time}</span>
+            </span>
+            {fresh && <span className={styles.alertDot} aria-label="New" />}
+          </button>
+        );
+      })}
     </>
   );
 }
 
 /** Menu tab: profile, preferences and related screens. */
-export function MenuTab({ menu }: { menu: MenuToggles }) {
+export function MenuTab({ menu, onArchive }: { menu: MenuToggles; onArchive(): void }) {
   const act = useChatterActions();
   return (
     <>
-      <div className={styles.profile} onClick={() => act.tapToast(PROFILE_TOAST)}>
+      <div className={`${styles.profile} ${ink.press}`} onClick={() => act.tapToast(PROFILE_TOAST)}>
         <div className={styles.profileAv}>😊</div>
         <div className={styles.grow}>
           <div className={styles.profileName}>Me</div>
@@ -126,8 +174,12 @@ export function MenuTab({ menu }: { menu: MenuToggles }) {
           <button
             type="button"
             key={m.label}
-            className={styles.menuRow}
-            onClick={() => (isToggle ? act.toggleMenu(m.key) : act.tapToast(m.toast))}
+            className={`${styles.menuRow} ${ink.press}`}
+            onClick={() => {
+              if (m.kind === 'toggle') act.toggleMenu(m.key);
+              else if (m.kind === 'archive') onArchive();
+              else act.tapToast(m.toast);
+            }}
             role={isToggle ? 'switch' : undefined}
             aria-label={m.label}
             aria-checked={isToggle ? checked : undefined}

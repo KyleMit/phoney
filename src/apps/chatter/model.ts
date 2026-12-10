@@ -31,6 +31,7 @@ export interface DateMsg {
 export interface TextMsg extends MsgBase {
   type: 'text';
   text: string;
+  wave?: true;
   /** Quick-reaction sends are always shown big. */
   big?: boolean;
   scale?: number;
@@ -98,7 +99,7 @@ export type Threads = Record<ChatId, Thread>;
 
 /** What I just sent, as far as the auto-reply cares. */
 export interface Sent {
-  type: ChatMsg['type'];
+  type: ChatMsg['type'] | 'wave';
   text?: string;
 }
 
@@ -113,6 +114,9 @@ export const textMsg = (from: From, text: string, who: PersonId | null = null) =
 
 export const bigMsg = (from: From, text: string) =>
   ({ ...textMsg(from, text), big: true }) satisfies NewChatMsg;
+
+export const waveMsg = (from: From, who: PersonId | null = null) =>
+  ({ ...textMsg(from, '👋', who), wave: true }) satisfies NewChatMsg;
 
 export const stickerMsg = (from: From, emoji: string, who: PersonId | null = null) =>
   ({ ...messageFrom(from, who), type: 'sticker', emoji }) satisfies NewChatMsg;
@@ -185,7 +189,7 @@ export function preview(m: NewChatMsg | undefined): string {
     case 'gif':
       return pre + 'Sent a GIF';
     case 'text':
-      return pre + m.text;
+      return m.wave ? (m.from === 'me' ? 'You waved 👋' : 'Waved back 👋') : pre + m.text;
     case 'dice':
       return pre + `🎲 Rolled a ${m.value}`;
   }

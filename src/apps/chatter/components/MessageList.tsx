@@ -74,7 +74,12 @@ const MessageRow = memo(function MessageRow(p: RowProps) {
   const { m } = p;
   const me = m.from === 'me';
   const reaction = m.reacts.me ?? Object.values(m.reacts)[0];
-  const sender = !me && m.who && !p.joinPrev ? PEOPLE[m.who].name : '';
+  const sender =
+    !me && m.type === 'text' && m.wave
+      ? `${PEOPLE[m.who ?? p.chat].name} waved back`
+      : !me && m.who && !p.joinPrev
+        ? PEOPLE[m.who].name
+        : '';
   const cls = [
     styles.row,
     me ? styles.rowMe : styles.rowThem,

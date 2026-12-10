@@ -6,10 +6,10 @@ const norm = (q: string) => q.trim().toLowerCase();
 const nameHas = (id: ChatId, q: string) => !q || PEOPLE[id].name.toLowerCase().includes(q);
 
 /** Chats whose name contains `query`: pinned first, then newest first. */
-export function chatOrder(threads: Threads, query: string): ChatId[] {
+export function chatOrder(threads: Threads, query: string, archived = false): ChatId[] {
   const q = norm(query);
   return (Object.keys(threads) as ChatId[])
-    .filter((id) => nameHas(id, q))
+    .filter((id) => threads[id].archived === archived && nameHas(id, q))
     .sort((a, b) => {
       const A = threads[a];
       const B = threads[b];

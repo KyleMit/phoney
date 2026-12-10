@@ -36,6 +36,7 @@ interface Props {
   ref?: Ref<ThreadHandle>;
   chat: ChatId;
   focusNewest: boolean;
+  alertFocusId?: number;
   thread: Thread;
   sb: number;
   /** Whose avatar shows the typing dots, if they're typing. */
@@ -75,7 +76,16 @@ export const ThreadScreen = memo(function ThreadScreen(p: Props) {
   const [mutePicker, setMutePicker] = useState(false);
   const voice = useVoicePlayer();
   const scroll = useThreadScroll(thread.msgs, Boolean(p.typing));
-  const [focusId] = useState(() => (p.focusNewest ? lastChatMsg(thread)?.id : undefined));
+  const [focusId] = useState(
+    () => p.alertFocusId ?? (p.focusNewest ? lastChatMsg(thread)?.id : undefined),
+  );
+
+  useEffect(() => {
+    if (p.alertFocusId === undefined) return;
+    scroll.ref.current
+      ?.querySelector('[data-intent-highlight]')
+      ?.scrollIntoView?.({ block: 'center' });
+  }, [p.alertFocusId, scroll.ref]);
 
   // Hold the tray under the keyboard during its 200 ms slide. If Back closes
   // the keyboard partway through, revealing the tray again has no layout jump.

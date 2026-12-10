@@ -16,6 +16,7 @@ import {
   stickerMsg,
   textMsg,
   voiceMsg,
+  waveMsg,
   type NewChatMsg,
   type Sent,
 } from './model';
@@ -50,6 +51,7 @@ export function planReply(chat: ChatId): ReplyPlan {
  * (toy friends answer in character).
  */
 export function makeReply(chat: ChatId, who: PersonId | null, sent: Sent | null): NewChatMsg {
+  if (sent?.type === 'wave') return waveMsg('them', who);
   const r = Math.random();
   if (sent && emojiOnly(sent.text) && r < 0.55) {
     return textMsg('them', pick([...EMOJI_REPLIES, sent.text! + sent.text!]), who);

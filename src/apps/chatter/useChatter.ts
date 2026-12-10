@@ -7,7 +7,7 @@ import type { PhoneServices } from '@/shell/phone/types';
 import { usePersistentState } from '@/lib/usePersistentState';
 import { useTimeouts } from '@/lib/timers';
 import { lastIds } from './threads';
-import { menuStore, mutedStore, threadsStore } from './store';
+import { menuStore, mutedStore, threadsStore, wavedStore } from './store';
 import {
   CAM_START,
   LIST_START,
@@ -19,7 +19,6 @@ import {
   type Seen,
   type StoryState,
   type Typing,
-  type Waved,
 } from './actions';
 
 /** All of Chatter's state, for the root to hand to its screens. */
@@ -33,13 +32,13 @@ export function useChatter(phone: PhoneServices) {
   const [typing, setTyping] = useState<Typing>({});
   const [story, setStory] = useState<StoryState | null>(null);
   const [seen, setSeen] = useState<Seen>({});
-  const [waved, setWaved] = useState<Waved>({});
+  const [waved, setWaved] = usePersistentState(wavedStore);
   const [alertsRead, setAlertsRead] = useState(false);
   const [effect, setEffect] = useState<EffectState | null>(null);
   const [cam, setCam] = useState<CamState>(CAM_START);
   const timers = useTimeouts();
   const [actions] = useState(() =>
-    createActions(phone, timers, muted, menu, {
+    createActions(phone, timers, muted, menu, waved, {
       setThreads,
       setMuted,
       setMenu,

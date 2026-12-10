@@ -1,17 +1,21 @@
-import { memo, useCallback, useLayoutEffect, useMemo, useRef, type MouseEvent } from 'react';
+import { memo, useCallback, useLayoutEffect, useMemo, useRef } from 'react';
+import type { MouseEvent } from 'react';
 import { phoneRect } from '@/shell/layers/placement';
+import { useDrag } from '@/shell/gestures/useDrag';
 import { usePhone } from '@/shell/phone/context';
 import { Icon } from '@/shell/Icon';
-import { PEOPLE, type ChatId } from '../data/people';
+import { PEOPLE, type ChatId, type PersonId } from '../data/people';
 import type { StoryOwner } from '../data/stories';
-import { rowPreview, type Thread, type Threads } from '../model';
-import { chatOrder } from '../search';
+import { lastChatMsg, rowPreview, type Thread, type Threads } from '../model';
+import { chatOrder, PEOPLE_LIST } from '../search';
 import { storyOrder } from '../stories';
 import { isMutedNow, type Muted } from '../store';
 import type { ListState, Seen } from '../actions';
 import { useChatterActions } from '../context';
 import { Avatar } from './Avatar';
 import styles from './ChatsTab.module.css';
+import ink from './Press.module.css';
+import { MatchText } from './MatchText';
 
 interface Props {
   list: ListState;
@@ -21,13 +25,26 @@ interface Props {
   active: boolean;
   muted: Muted;
   muteNow: number;
+  typing: Partial<Record<ChatId, PersonId>>;
+  archive: boolean;
+  onActions(id: ChatId): void;
 }
 
-/** Chats tab: live search, stories row and the chat list. */
-export function ChatsTab({ list, threads, seen, openingOrder, active, muted, muteNow }: Props) {
+export function ChatsTab({
+  list,
+  threads,
+  seen,
+  openingOrder,
+  active,
+  muted,
+  muteNow,
+  typing,
+  archive,
+  onActions,
+}: Props) {
   const phone = usePhone();
   const act = useChatterActions();
-  const ids = chatOrder(threads, list.q);
+  const ids = chatOrder(threads, list.q, archive);
   const open = useCallback(
     (id: ChatId) => {
       phone.sound('tap');
@@ -35,41 +52,78 @@ export function ChatsTab({ list, threads, seen, openingOrder, active, muted, mut
     },
     [phone, act],
   );
-  const startSearch = () => {
-    if (!(list.searching && list.qFocus)) act.startSearch(list.q);
-  };
-  const stopSearch = (e: MouseEvent) => {
-    e.stopPropagation();
-    act.stopSearch();
-  };
-
+  const people = PEOPLE_LIST.filter((id) =>
+    PEOPLE[id].name.toLowerCase().includes(list.q.trim().toLowerCase()),
+  );
   return (
     <>
-      <div className={styles.search} onClick={startSearch} data-testid="chat-search">
-        <Icon name="search" size={24} />
-        <span className={list.searching ? `${styles.q} ${styles.qOn}` : styles.q}>
-          {list.searching ? list.q : 'Search'}
-        </span>
-        {list.searching && list.qFocus && <span className={styles.caret} />}
-        <div className={styles.grow} />
-        {list.searching && (
-          <span className={styles.searchClose} onClick={stopSearch} aria-label="Close search">
-            <Icon name="close" size={22} />
-          </span>
-        )}
-      </div>
-      {!list.searching && <StoriesRow seen={seen} openingOrder={openingOrder} active={active} />}
-      {ids.map((id) => (
-        <ChatRow
-          key={id}
-          id={id}
-          thread={threads[id]}
-          active={active}
-          muted={isMutedNow(muted, id, muteNow)}
-          onOpen={open}
-        />
-      ))}
-      {!ids.length && <div className={styles.empty}>No chats found</div>}
+      {!list.searching && !archive && (
+        <>
+          <button
+            type="button"
+            className={`${styles.search} ${ink.press}`}
+            onClick={() => act.startSearch('')}
+            data-testid="chat-search"
+          >
+            <Icon name="search" size={24} /> Search
+          </button>
+          <StoriesRow seen={seen} openingOrder={openingOrder} active={active} />
+        </>
+      )}
+      {list.searching && people.length > 0 && (
+        <>
+          <h2 className={styles.resultHeading}>People</h2>
+          <div className={styles.searchPeople}>
+            {people.map((id) => (
+              <button
+                key={id}
+                type="button"
+                className={`${styles.personResult} ${ink.press}`}
+                onClick={() => open(id)}
+              >
+                <Avatar id={id} size={44} />
+                <span>
+                  <MatchText text={PEOPLE[id].name} query={list.q} />
+                </span>
+              </button>
+            ))}
+          </div>
+          <h2 className={styles.resultHeading}>Chats</h2>
+        </>
+      )}
+      {ids.map((id) => {
+        const row = (
+          <ChatRow
+            key={id}
+            id={id}
+            thread={threads[id]}
+            active={active}
+            muted={isMutedNow(muted, id, muteNow)}
+            typing={typing[id]}
+            query={list.q}
+            onOpen={open}
+            onActions={onActions}
+          />
+        );
+        return archive ? (
+          <div className={styles.archivedRow} key={id}>
+            {row}
+            <button
+              type="button"
+              className={`${styles.unarchive} ${ink.press}`}
+              aria-label={`Unarchive ${PEOPLE[id].name}`}
+              onClick={() => act.setChatListState(id, { archived: false })}
+            >
+              <Icon name="unarchive" size={22} />
+            </button>
+          </div>
+        ) : (
+          row
+        );
+      })}
+      {!ids.length && (
+        <div className={styles.empty}>{archive ? 'No archived chats' : 'No chats found'}</div>
+      )}
       <div className={styles.endSpace} />
     </>
   );
@@ -151,17 +205,45 @@ interface RowProps {
   thread: Thread;
   active: boolean;
   muted: boolean;
+  typing?: PersonId;
+  query: string;
   onOpen(id: ChatId): void;
+  onActions(id: ChatId): void;
 }
 
-/** One chat in the list. Memoized: only re-renders when its own thread changes. */
-const ChatRow = memo(function ChatRow({ id, thread, active, muted, onOpen }: RowProps) {
+const ChatRow = memo(function ChatRow({
+  id,
+  thread,
+  active,
+  muted,
+  typing,
+  query,
+  onOpen,
+  onActions,
+}: RowProps) {
   const p = PEOPLE[id];
+  const { bind } = useDrag<HTMLButtonElement>({
+    scale: 1,
+    axis: 'y',
+    slop: 8,
+    longPressMs: 450,
+    onLongPress: () => onActions(id),
+  });
+  const last = lastChatMsg(thread);
+  const sent = last?.from === 'me' ? last.id : 0;
+  const seen = sent > 0 && sent <= thread.seenId;
+  const delivered = sent > 0 && sent <= thread.deliveredId;
   return (
-    <div
-      className={thread.unread ? `${styles.row} ${styles.unread}` : styles.row}
+    <button
+      type="button"
+      className={`${styles.row} ${ink.press} ${thread.unread ? styles.unread : ''}`}
       onClick={() => onOpen(id)}
+      onContextMenu={(event) => {
+        event.preventDefault();
+        if (event.button === 2) onActions(id);
+      }}
       data-testid={`chat-row-${id}`}
+      {...bind}
     >
       <Avatar id={id} size={58}>
         {active && p.online && <div className={styles.rowOnline} />}
@@ -169,21 +251,45 @@ const ChatRow = memo(function ChatRow({ id, thread, active, muted, onOpen }: Row
       </Avatar>
       <div className={styles.rowMain}>
         <div className={styles.rowTop}>
-          <div className={styles.rowName}>{p.name}</div>
+          <div className={styles.rowName}>
+            <MatchText text={p.name} query={query} />
+          </div>
           {muted && (
             <span aria-label="Muted conversation" className={styles.pin}>
               <Icon name="notifications_off" size={17} fill />
             </span>
           )}
           {thread.pinned && <Icon name="keep" size={16} fill className={styles.pin} />}
-          <div className={styles.grow} />
-          <div className={styles.rowTime}>{thread.time}</div>
         </div>
         <div className={styles.rowBottom}>
-          <div className={styles.rowPreview}>{rowPreview(thread)}</div>
-          {thread.unread && <div className={styles.unreadDot} />}
+          {typing ? (
+            <div className={styles.rowPreview}>
+              <span className={styles.typing}>
+                typing<span>•••</span>
+              </span>
+            </div>
+          ) : (
+            <>
+              <div className={styles.rowPreview}>{rowPreview(thread)}</div>
+              <div className={styles.rowTime}>· {thread.time}</div>
+            </>
+          )}
         </div>
       </div>
-    </div>
+      {thread.unread && <span className={styles.unreadDot} aria-label="Unread" />}
+      {!thread.unread &&
+        !typing &&
+        (seen ? (
+          <span aria-label="Seen">
+            <Avatar id={p.group?.[0] ?? id} size={16} />
+          </span>
+        ) : (
+          delivered && (
+            <span aria-label="Delivered">
+              <Icon name="check_circle" size={16} fill />
+            </span>
+          )
+        ))}
+    </button>
   );
 });

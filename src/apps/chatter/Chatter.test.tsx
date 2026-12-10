@@ -291,34 +291,91 @@ describe('Chatter', () => {
     expect(screen.getAllByTestId('msg').at(-1)).toHaveTextContent('🐶⚽');
   });
 
-  it('filters the chat list live and Back ends the search', () => {
+  it('keeps search separate from Chats, highlights matches and clears the query before exiting', () => {
     const { phone, pressBack } = renderApp(Chatter);
     click(screen.getByTestId('chat-search'));
+    expect(screen.getByText('Search')).toBeInTheDocument();
+    expect(screen.queryByRole('navigation', { name: 'Chatter tabs' })).not.toBeInTheDocument();
     act(() => kb(phone).onChange?.('grand'));
     const rows = screen.getAllByTestId(/^chat-row-/).map((r) => r.dataset.testid);
     expect(rows).toEqual(['chat-row-grandma', 'chat-row-grandpa']);
+    expect(screen.getByTestId('chat-row-grandma').querySelector('strong')).toHaveTextContent(
+      'Grand',
+    );
     act(() => kb(phone).onChange?.('zzz'));
     expect(screen.getByText('No chats found')).toBeInTheDocument();
     expect(pressBack('chatter')).toBe(true);
+    expect(screen.getByText('Search')).toBeInTheDocument();
+    expect(screen.queryByRole('navigation', { name: 'Chatter tabs' })).not.toBeInTheDocument();
+    expect(pressBack('chatter')).toBe(true);
+    expect(screen.getByTestId('chat-search')).toBeInTheDocument();
     expect(screen.getAllByTestId(/^chat-row-/)).toHaveLength(11);
   });
 
-  it('starts a new message from "To:"', () => {
+  it('previews the next recipient and opens it with the keyboard', () => {
     const { phone } = renderApp(Chatter);
     click(screen.getByLabelText('New message'));
     tick(50);
+    expect(screen.getByText('Name or group')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Groups' })).toBeInTheDocument();
+    expect(kb(phone).enter).toBe('next');
     act(() => kb(phone).onChange?.('kit'));
-    expect(screen.getByText('Kitty')).toBeInTheDocument();
+    expect(
+      within(screen.getByRole('button', { name: /kitty/i })).getByText('↵ Open'),
+    ).toBeInTheDocument();
     act(() => void kb(phone).onSubmit?.('kit'));
     expect(within(thread()).getByText('Purrrr 😺 time for a nap')).toBeInTheDocument();
   });
 
-  it('waves from the People tab', () => {
-    const { phone } = renderApp(Chatter);
+  it('waves back and remembers the wave for the current day', () => {
+    vi.setSystemTime(new Date(2026, 11, 10, 11));
+    const { phone, unmount } = renderApp(Chatter);
     click(screen.getByLabelText('people'));
-    click(screen.getAllByText('👋 Wave')[0]!);
-    expect(phone.toast).toHaveBeenCalledWith('You waved at Mommy 👋');
-    expect(screen.getByText('Waved ✓')).toBeInTheDocument();
+    click(screen.getAllByRole('button', { name: '👋 Wave' })[0]!);
+    expect(phone.vibrate).toHaveBeenLastCalledWith(15);
+    expect(phone.toast).not.toHaveBeenCalled();
+    tick(600);
+    expect(screen.getByText('✓ Waved')).toBeInTheDocument();
+    tick(5000);
+    click(screen.getByRole('button', { name: 'Mommy' }));
+    expect(screen.getByText('Mommy waved back')).toBeInTheDocument();
+    unmount();
+    const reopened = renderApp(Chatter);
+    click(screen.getByLabelText('people'));
+    expect(screen.getByText('✓ Waved')).toBeInTheDocument();
+    reopened.unmount();
+    vi.setSystemTime(new Date(2026, 11, 11, 11));
+    renderApp(Chatter);
+    click(screen.getByLabelText('people'));
+    expect(screen.queryByText('✓ Waved')).not.toBeInTheDocument();
+  });
+
+  it('archives conversations and restores them from Menu', () => {
+    renderApp(Chatter);
+    fireEvent.contextMenu(screen.getByTestId('chat-row-dad'), { button: 2 });
+    expect(screen.getByRole('dialog', { name: 'Chat actions' })).toBeInTheDocument();
+    click(screen.getByRole('button', { name: 'Archive' }));
+    expect(screen.queryByTestId('chat-row-dad')).not.toBeInTheDocument();
+    click(screen.getByLabelText('menu'));
+    click(screen.getByRole('button', { name: 'Archived chats' }));
+    expect(screen.getByTestId('chat-row-dad')).toBeInTheDocument();
+    click(screen.getByRole('button', { name: 'Unarchive Daddy' }));
+    expect(screen.getByText('No archived chats')).toBeInTheDocument();
+    click(screen.getByLabelText('Back from archived chats'));
+    click(screen.getByLabelText('chats'));
+    expect(screen.getByTestId('chat-row-dad')).toBeInTheDocument();
+  });
+
+  it('keeps new alerts highlighted until you leave and anchors a reaction alert', () => {
+    const { pressBack } = renderApp(Chatter);
+    click(screen.getByLabelText('alerts'));
+    expect(screen.getAllByLabelText('New')).toHaveLength(2);
+    click(screen.getByRole('button', { name: /Daddy reacted/ }));
+    expect(
+      within(thread()).getByText('Bubbles!!').closest('[data-intent-highlight]'),
+    ).not.toBeNull();
+    expect(pressBack('chatter')).toBe(true);
+    expect(screen.queryByLabelText('New')).not.toBeInTheDocument();
   });
 
   it('opens a chat from an intent, adding their message', () => {

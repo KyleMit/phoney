@@ -1,0 +1,31 @@
+.press {
+  --press-ink: rgba(5, 5, 5, 0.08);
+  position: relative;
+  isolation: isolate;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.press::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--press-ink);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 150ms linear;
+}
+
+.round {
+  --press-ink: rgba(5, 5, 5, 0.12);
+}
+
+.press:active::after {
+  opacity: 1;
+  transition: none;
+}
+
+.press:focus-visible {
+  outline: 2px solid #2f6fed;
+  outline-offset: -2px;
+}

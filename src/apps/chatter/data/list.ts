@@ -6,25 +6,37 @@ import type { StoryOwner } from './stories';
 
 export type Tab = 'chats' | 'people' | 'alerts' | 'menu';
 
-export const TABS: readonly { tab: Tab; icon: IconName }[] = [
-  { tab: 'chats', icon: 'chat_bubble' },
-  { tab: 'people', icon: 'group' },
-  { tab: 'alerts', icon: 'notifications' },
-  { tab: 'menu', icon: 'menu' },
+export const TABS: readonly { tab: Tab; label: string; icon: IconName }[] = [
+  { tab: 'chats', label: 'Chats', icon: 'chat_bubble' },
+  { tab: 'people', label: 'People', icon: 'group' },
+  { tab: 'alerts', label: 'Alerts', icon: 'notifications' },
+  { tab: 'menu', label: 'Menu', icon: 'menu' },
 ];
 
 export type Alert =
-  | { id: StoryOwner; text: string; time: string; story: true }
-  | { id: ChatId; text: string; time: string; story?: false };
+  | { id: StoryOwner; kind: 'story'; text: string; time: string }
+  | {
+      id: ChatId;
+      kind: 'reaction' | 'mention' | 'photo';
+      msgId: number;
+      text: string;
+      time: string;
+    };
 
 export const ALERTS: readonly Alert[] = [
-  { id: 'grandma', text: 'Grandma added to her story 🌻', time: '1h ago', story: true },
-  { id: 'dad', text: 'Daddy reacted ❤️ to your message', time: '3h ago' },
-  { id: 'playgroup', text: 'Bunny mentioned you in Playgroup', time: 'Tuesday' },
-  { id: 'auntie', text: 'Auntie sent you a photo 🐚', time: 'Sunday' },
+  { id: 'grandma', kind: 'story', text: 'added to her story 🌻', time: '1h ago' },
+  { id: 'dad', kind: 'reaction', msgId: 4, text: 'reacted ❤️ to your message', time: '3h ago' },
+  {
+    id: 'playgroup',
+    kind: 'mention',
+    msgId: 2,
+    text: 'mentioned you in Playgroup',
+    time: 'Tuesday',
+  },
+  { id: 'auntie', kind: 'photo', msgId: 3, text: 'sent you a photo 🐚', time: 'Sunday' },
 ];
 
-/** The first this-many alerts are highlighted until the Alerts tab is opened. */
+/** The first two alerts keep their new treatment until the tab is left. */
 export const NEW_ALERTS = 2;
 
 export interface MenuToggles {
@@ -37,13 +49,14 @@ export const DEFAULT_MENU: MenuToggles = { active: true, notif: true, vanish: fa
 
 export type MenuRow =
   | { kind: 'toggle'; key: keyof MenuToggles; icon: IconName; label: string }
+  | { kind: 'archive'; icon: IconName; label: string }
   | { kind: 'link'; icon: IconName; label: string; toast: string };
 
 export const MENU_ROWS: readonly MenuRow[] = [
   { kind: 'toggle', key: 'active', icon: 'circle', label: 'Active status' },
   { kind: 'toggle', key: 'notif', icon: 'notifications', label: 'Notification sounds' },
   { kind: 'link', icon: 'chat', label: 'Message requests', toast: 'No new requests' },
-  { kind: 'link', icon: 'inventory_2', label: 'Archived chats', toast: 'No archived chats' },
+  { kind: 'archive', icon: 'inventory_2', label: 'Archived chats' },
   {
     kind: 'link',
     icon: 'palette',
