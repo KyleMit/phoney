@@ -1,6 +1,7 @@
-import { memo, useRef, type PointerEvent } from 'react';
+import { memo, useRef } from 'react';
 import type { AppId } from '../phone/types';
 import { AppIcon } from '../AppIcon';
+import { useDrag } from '../gestures/useDrag';
 import { NAV_H, RECENTS } from '../layout';
 import { APPS } from '@/apps/registry';
 import { recentsStride } from './placement';
@@ -31,55 +32,43 @@ export function RecentsScrim() {
  * close it, tap a card to open it, tap the background to leave.
  */
 export const Recents = memo(function Recents(p: Props) {
-  const start = useRef<{ x: number; y: number } | null>(null);
+  const start = useRef({ x: 0, y: 0 });
   const W = p.phoneWidth;
   const H = p.phoneHeight - NAV_H;
   const stride = recentsStride(W);
 
-  const onPointerDown = (e: PointerEvent) => {
-    start.current = { x: e.clientX, y: e.clientY };
-  };
-
-  const onPointerUp = (e: PointerEvent<HTMLDivElement>) => {
-    const g = start.current;
-    start.current = null;
-    if (!g) return;
-    const n = p.running.length;
-    if (!n) {
-      p.onClose();
-      return;
-    }
-    const rect = e.currentTarget.getBoundingClientRect();
-    const sc = p.scale || 1;
-    const dx = (e.clientX - g.x) / sc;
-    const dy = (e.clientY - g.y) / sc;
-    const rel = (g.x - rect.left) / sc - W / 2;
-    const idx = p.focus + Math.round(-rel / stride);
-    const card = idx >= 0 && idx < n ? p.running[idx] : undefined;
-    if (dy < -50 && Math.abs(dy) > Math.abs(dx)) {
-      if (card) p.onDismiss(card);
-      return;
-    }
-    if (Math.abs(dx) > 40) {
-      p.onStep(dx > 0 ? 1 : -1);
-      return;
-    }
-    const y = (g.y - rect.top) / sc;
-    if (card && y > H * 0.1 && y < H * 0.82) {
-      p.onOpen(card);
-      return;
-    }
-    p.onClose();
-  };
+  const { bind } = useDrag({
+    scale: p.scale,
+    axis: 'both',
+    onStart(e) {
+      const rect = e.currentTarget.getBoundingClientRect();
+      start.current = {
+        x: (e.clientX - rect.left) / p.scale,
+        y: (e.clientY - rect.top) / p.scale,
+      };
+    },
+    onEnd({ dx, dy, isTap }) {
+      if (!p.running.length) {
+        if (isTap) p.onClose();
+        return;
+      }
+      const { x, y } = start.current;
+      const idx = p.focus + Math.round((W / 2 - x) / stride);
+      const card = p.running[idx];
+      if (dy < -50 && Math.abs(dy) > Math.abs(dx)) {
+        if (card) p.onDismiss(card);
+      } else if (Math.abs(dx) > 40) {
+        p.onStep(dx > 0 ? 1 : -1);
+      } else if (isTap) {
+        if (card && y > H * 0.1 && y < H * 0.82) p.onOpen(card);
+        else p.onClose();
+      }
+    },
+  });
 
   const cardW = Math.round(W * RECENTS.scale);
   return (
-    <div
-      className={styles.touch}
-      onPointerDown={onPointerDown}
-      onPointerUp={onPointerUp}
-      data-testid="recents"
-    >
+    <div className={styles.touch} {...bind} data-testid="recents">
       {p.running.map((id, i) => {
         const offset = i - p.focus;
         const gone = Math.abs(offset) > 2 || p.dismissing === id || p.dismissing === '*';
@@ -106,7 +95,6 @@ export const Recents = memo(function Recents(p: Props) {
             className={styles.closeAll}
             onClick={p.onCloseAll}
             onPointerDown={(e) => e.stopPropagation()}
-            onPointerUp={(e) => e.stopPropagation()}
           >
             Close all
           </div>

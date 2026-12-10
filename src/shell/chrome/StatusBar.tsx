@@ -1,7 +1,8 @@
-import { memo, useState, type PointerEvent } from 'react';
+import { memo, useState } from 'react';
 import type { StatusTone } from '../phone/types';
 import type { QuickSettings } from '../hooks/useQuickSettings';
 import { Icon } from '../Icon';
+import { useDrag } from '../gestures/useDrag';
 import { useNow } from '@/lib/useNow';
 import { fmtClock, fmtDuration } from '@/lib/time';
 import { useInterval } from '@/lib/timers';
@@ -28,6 +29,7 @@ function CallPill({ t0, onRestore }: { t0: number; onRestore(): void }) {
 
 interface Props {
   tone: StatusTone;
+  scale: number;
   quick: QuickSettings;
   muted: boolean;
   /** Minimized call: connection time (0 while ringing), or null for no call. */
@@ -39,6 +41,7 @@ interface Props {
 
 export const StatusBar = memo(function StatusBar({
   tone,
+  scale,
   quick: q,
   muted,
   callT0,
@@ -52,24 +55,16 @@ export const StatusBar = memo(function StatusBar({
   const light = tone === 'light';
   const fg = light ? '#ffffff' : '#1f1f1f';
 
-  const onPointerDown = (e: PointerEvent) => {
-    const y0 = e.clientY;
-    const up = (ev: globalThis.PointerEvent) => {
-      window.removeEventListener('pointerup', up);
-      window.removeEventListener('pointercancel', up);
-      if (ev.clientY - y0 > 20) onPullDown();
-    };
-    window.addEventListener('pointerup', up);
-    window.addEventListener('pointercancel', up);
-  };
+  const { bind } = useDrag({
+    scale,
+    axis: 'both',
+    onEnd({ dy }) {
+      if (dy > 20) onPullDown();
+    },
+  });
 
   return (
-    <div
-      className={styles.bar}
-      style={{ color: fg }}
-      onPointerDown={onPointerDown}
-      data-testid="status-bar"
-    >
+    <div className={styles.bar} style={{ color: fg }} {...bind} data-testid="status-bar">
       <div className={styles.left}>
         <span>{fmtClock(now)}</span>
         {callT0 !== null && <CallPill t0={callT0} onRestore={onRestoreCall} />}

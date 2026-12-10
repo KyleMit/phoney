@@ -1,10 +1,11 @@
-import { memo, useRef, type PointerEvent } from 'react';
+import { memo, useRef } from 'react';
 import type { IconName } from '../iconNames';
 import type { QuickSettings as Quick, QuickToggle } from '../hooks/useQuickSettings';
 import { MIN_BRIGHTNESS } from '../hooks/useQuickSettings';
 import type { PhoneNotification } from '../hooks/useNotifications';
 import { AppIcon } from '../AppIcon';
 import { Icon } from '../Icon';
+import { useDrag } from '../gestures/useDrag';
 import { useNow } from '@/lib/useNow';
 import { fmtClock, fmtLongDate } from '@/lib/time';
 import { APPS } from '@/apps/registry';
@@ -29,6 +30,7 @@ function tileIcon(key: QuickToggle, icon: IconName, q: Quick): IconName {
 
 interface Props {
   open: boolean;
+  scale: number;
   quick: Quick;
   notifications: readonly PhoneNotification[];
   onToggle(key: QuickToggle): void;
@@ -51,17 +53,36 @@ function ShadeClock() {
 
 export const QuickSettings = memo(function QuickSettings(p: Props) {
   const q = p.quick;
-  const swipeY = useRef<number | null>(null);
-  const sliderRef = useRef<HTMLDivElement>(null);
-  const dragging = useRef(false);
+  const { bind: shadeDrag } = useDrag({
+    scale: p.scale,
+    axis: 'both',
+    shouldStart: () => p.open,
+    onEnd({ dy }) {
+      if (p.open && dy < -50) p.onClose();
+    },
+  });
 
-  const setFromPointer = (e: PointerEvent) => {
-    const el = sliderRef.current;
-    if (!el) return;
-    const r = el.getBoundingClientRect();
-    const f = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+  const sliderStart = useRef({ x: 0, width: 1 });
+  const setFromSlider = (dx: number) => {
+    if (!p.open) return;
+    const { x, width } = sliderStart.current;
+    const f = Math.max(0, Math.min(1, (x + dx) / width));
     p.onBrightness(MIN_BRIGHTNESS + f * (1 - MIN_BRIGHTNESS));
   };
+  const { bind: brightnessDrag } = useDrag({
+    scale: p.scale,
+    axis: 'both',
+    slop: 0,
+    onStart(e) {
+      const bounds = e.currentTarget.getBoundingClientRect();
+      sliderStart.current = {
+        x: (e.clientX - bounds.left) / p.scale,
+        width: bounds.width / p.scale,
+      };
+      setFromSlider(0);
+    },
+    onMove: ({ dx }) => setFromSlider(dx),
+  });
 
   const pct = Math.round(((q.brightness - MIN_BRIGHTNESS) / (1 - MIN_BRIGHTNESS)) * 100);
 
@@ -73,14 +94,7 @@ export const QuickSettings = memo(function QuickSettings(p: Props) {
       />
       <div
         className={p.open ? `${styles.shade} ${styles.open}` : styles.shade}
-        onPointerDown={(e) => {
-          swipeY.current = e.clientY;
-        }}
-        onPointerUp={(e) => {
-          const y0 = swipeY.current;
-          swipeY.current = null;
-          if (y0 !== null && e.clientY - y0 < -50) p.onClose();
-        }}
+        {...shadeDrag}
         aria-hidden={!p.open}
         data-testid="shade"
       >
@@ -101,27 +115,11 @@ export const QuickSettings = memo(function QuickSettings(p: Props) {
           ))}
         </div>
         <div
-          ref={sliderRef}
           className={styles.brightness}
+          {...brightnessDrag}
           onPointerDown={(e) => {
             e.stopPropagation();
-            try {
-              e.currentTarget.setPointerCapture(e.pointerId);
-            } catch {
-              /* ignore */
-            }
-            dragging.current = true;
-            setFromPointer(e);
-          }}
-          onPointerMove={(e) => {
-            if (dragging.current) setFromPointer(e);
-          }}
-          onPointerUp={(e) => {
-            e.stopPropagation();
-            dragging.current = false;
-          }}
-          onPointerCancel={() => {
-            dragging.current = false;
+            brightnessDrag.onPointerDown(e);
           }}
         >
           <div className={styles.brightnessFill} style={{ width: `${pct}%` }} />
