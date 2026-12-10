@@ -10,7 +10,34 @@
   padding-top: var(--sb-h);
   display: flex;
   flex-direction: column;
-  animation: pop 0.2s ease-out;
+  clip-path: var(--search-pill-clip);
+  transition: clip-path 0.38s var(--ease-phone);
+}
+
+.expanded {
+  clip-path: inset(0 round 0);
+}
+
+.closing {
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    clip-path 0.38s var(--ease-phone),
+    opacity 0.15s ease 0.38s;
+}
+
+.content {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  opacity: 0;
+  transition: opacity 0.1s;
+}
+
+.expanded .content {
+  opacity: 1;
+  transition: opacity 0.22s ease 0.14s;
 }
 
 .bar {
@@ -21,6 +48,10 @@
 }
 
 .btn {
+  appearance: none;
+  border: 0;
+  background: none;
+  padding: 0;
   width: 44px;
   height: 44px;
   flex: none;

@@ -61,6 +61,10 @@ const SNOW_MS = 7500;
 const RECENTS_DISMISS_MS = 260;
 const CLOSE_ALL_MS = 300;
 
+interface PositionedSearch extends SearchRequest {
+  origin: PhoneRect;
+}
+
 interface SheetMotion extends SheetPosition {
   sheet: SheetName;
   context: string;
@@ -112,7 +116,7 @@ export function PhoneShell({ config }: { config: ShellConfig }) {
   const notes = useNotifications();
   const [tones, setTones] = useState<Partial<Record<AppId, StatusTone>>>({});
   const [snow, setSnow] = useState(0);
-  const [search, setSearch] = useState<SearchRequest | null>(null);
+  const [search, setSearch] = useState<PositionedSearch | null>(null);
   const [sheetMotion, setSheetMotion] = useState<SheetMotion | null>(null);
   const [recentDrag, setRecentDrag] = useState<RecentDrag | null>(null);
   const [savedWallpaper, setSavedWallpaper] = usePersistentState(wallpaperStore);
@@ -152,6 +156,21 @@ export function PhoneShell({ config }: { config: ShellConfig }) {
     if (isCallOpen(call.call)) call.minimize();
   };
 
+  const measureSearchPill = () => {
+    const phone = phoneRef.current;
+    const pill = launcherRef.current?.searchPill();
+    return phone && pill ? phoneRect(pill, phone, frame.scale) : undefined;
+  };
+
+  const updateSearchOrigin = () => {
+    const origin = measureSearchPill();
+    if (origin) setSearch((current) => current && { ...current, origin });
+  };
+
+  const finishSearch = useCallback((seq: number) => {
+    setSearch((current) => (current?.seq === seq ? null : current));
+  }, []);
+
   const actions = {
     openApp(id: LauncherId, intent?: object, origin?: PhoneRect) {
       if (id === 'drawer') return actions.openOverlay('drawer');
@@ -167,6 +186,7 @@ export function PhoneShell({ config }: { config: ShellConfig }) {
       actions.openApp(id, intent, icon && phone ? phoneRect(icon, phone, frame.scale) : undefined);
     },
     goHome() {
+      if (nav.overlay === 'search' && nav.view === 'home') updateSearchOrigin();
       kb.close();
       minimizeOpenCall();
       const id = nav.active;
@@ -214,7 +234,7 @@ export function PhoneShell({ config }: { config: ShellConfig }) {
         case 'closeShade':
         case 'closeSearch':
         case 'closeOverlay':
-          dispatch({ type: 'overlay', overlay: null });
+          actions.closeOverlay();
           return;
         case 'app': {
           const handler = nav.active ? backFns.current[nav.active] : undefined;
@@ -240,6 +260,10 @@ export function PhoneShell({ config }: { config: ShellConfig }) {
       dispatch({ type: 'overlay', overlay });
     },
     closeOverlay() {
+      if (nav.overlay === 'search') {
+        updateSearchOrigin();
+        kb.close();
+      }
       dispatch({ type: 'overlay', overlay: null });
     },
     openWallpaper() {
@@ -297,10 +321,17 @@ export function PhoneShell({ config }: { config: ShellConfig }) {
       };
     },
     openSearch(kind: SearchRequest['kind']) {
+      const origin = measureSearchPill();
+      if (!origin) return;
       if (kind === 'type') sound('tap');
       if (kind === 'word') sound('swipe');
       if (kind !== 'type') kb.close();
-      setSearch({ kind, word: kind === 'word' ? pick(PICS).word : undefined, seq: ++seq.current });
+      setSearch({
+        kind,
+        word: kind === 'word' ? pick(PICS).word : undefined,
+        seq: ++seq.current,
+        origin,
+      });
       dispatch({ type: 'overlay', overlay: 'search' });
     },
     letItSnow() {
@@ -460,6 +491,9 @@ export function PhoneShell({ config }: { config: ShellConfig }) {
   const kbOpen = kb.state.open;
   const ov = nav.overlay;
   const wallpaperOpen = ov === 'wallpaper' && !callShown;
+  const keepSearch = ov === 'search' || (!ov && nav.view === 'home' && !callShown);
+  // Only a return to Home has a visible pill to animate back into.
+  if (search && !keepSearch) setSearch(null);
 
   let tone: StatusTone = 'light';
   if (!callShown && ov === 'search') tone = 'dark';
@@ -576,13 +610,16 @@ export function PhoneShell({ config }: { config: ShellConfig }) {
             onOpen={on.openDrawerApp}
             startSwipe={on.startDrawerClose}
           />
-          {ov === 'search' && search && (
+          {search && keepSearch && (
             <SearchScreen
               key={search.seq}
               request={search}
-              bottom={NAV_H + (kbOpen ? kbH : 0)}
-              keyboardOpen={kbOpen}
+              origin={search.origin}
+              closing={ov !== 'search'}
+              bottom={NAV_H + (ov === 'search' && kbOpen ? kbH : 0)}
+              keyboardOpen={ov === 'search' && kbOpen}
               onClose={on.closeOverlay}
+              onExited={finishSearch}
             />
           )}
           <div
