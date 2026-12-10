@@ -15,7 +15,6 @@ import {
   hasMine,
   markRead,
   newMessage,
-  seedUnread,
   toggleId,
   toggleMine,
 } from './model';
@@ -27,8 +26,9 @@ import {
   sectionsStore,
   sentStore,
   starredStore,
+  unreadStore,
 } from './store';
-import type { CrewIntent, LinkCard, SectionKey, SheetId, Tab } from './types';
+import type { CrewIntent, LinkCard, MessageAnchor, SectionKey, SheetId, Tab } from './types';
 
 type Timer = ReturnType<typeof setTimeout>;
 
@@ -50,7 +50,9 @@ export function useCrew(phone: PhoneServices, intent: Intent<CrewIntent> | undef
   const [q, setQ] = useState('');
   const [status, setStatusE] = useState(STATUSES[0]!.e);
   const [notif, setNotif] = useState(true);
-  const [unread, setUnread] = useState(() => seedUnread(SEED_CHANNELS));
+  const [unread, setUnread] = usePersistentState(unreadStore);
+  const [highlight, setHighlight] = useState<MessageAnchor | null>(null);
+  const anchorSeq = useRef(0);
   const [sent, setSent] = usePersistentState(sentStore);
   const [mine, setMine] = usePersistentState(reactionsStore);
   const [added, setAdded] = usePersistentState(addedStore);
@@ -64,27 +66,36 @@ export function useCrew(phone: PhoneServices, intent: Intent<CrewIntent> | undef
   useEffect(() => {
     live.current = { chan, dir, mine, muted, notif, starred };
   });
-  const pending = useRef<{ react?: Timer; reply?: Timer }>({});
+  const pending = useRef(new Map<string, { react: Timer; reply: Timer }>());
 
   const actions = useMemo(() => {
     const viewing = (cid: string) => live.current.chan === cid && phone.isActive('crew');
 
     /** Opens a channel without a sound (notifications, intents). */
-    const show = (id: string, focus = false) => {
+    const show = (id: string, focus = false, msg?: string) => {
+      if (!live.current.dir.byId[id]) return;
       phone.closeKeyboard();
+      live.current.chan = id;
       setUnread((u) => markRead(u, id));
       setChan(id);
       setSheet(null);
       setPicking(null);
       setAutoFocus(focus);
+      setHighlight(msg ? { chan: id, msg, seq: ++anchorSeq.current } : null);
     };
     const openChan = (id: string, focus = false) => {
       phone.sound('tap');
       show(id, focus);
     };
+    const openMessage = (id: string, msg: string) => {
+      phone.sound('tap');
+      show(id, false, msg);
+    };
     const leave = () => {
       phone.closeKeyboard();
+      live.current.chan = null;
       setChan(null);
+      setHighlight(null);
       setPicking(null);
       setAutoFocus(false);
     };
@@ -105,35 +116,40 @@ export function useCrew(phone: PhoneServices, intent: Intent<CrewIntent> | undef
       const m = newMessage('me', t);
       setSent((s) => appendSent(s, cid, m));
       phone.sound('pop');
-      // Only the latest message gets answered (a burst of sends gets one reply).
+      // A burst of sends gets one reply in each conversation.
       const plan = planReply(ch);
-      timers.clear(pending.current.react);
-      timers.clear(pending.current.reply);
-      pending.current.react = timers.set(() => {
+      const previous = pending.current.get(cid);
+      timers.clear(previous?.react);
+      timers.clear(previous?.reply);
+      const react = timers.set(() => {
         setSent((s) => addReaction(s, cid, m.id, plan.react));
         if (viewing(cid)) phone.sound('tap');
       }, REACT_MS);
-      pending.current.reply = timers.set(() => {
-        setSent((s) => appendSent(s, cid, newMessage(plan.who, plan.text)));
+      const reply = timers.set(() => {
+        pending.current.delete(cid);
+        const message = newMessage(plan.who, plan.text);
+        setSent((s) => appendSent(s, cid, message));
         if (viewing(cid)) {
           phone.sound('recv');
           return;
         }
         const v = live.current;
-        if (v.chan !== cid) setUnread((u) => bumpUnread(u, cid));
+        setUnread((u) => bumpUnread(u, cid));
         if (v.notif && !v.muted.includes(cid)) {
           phone.notify({
             app: 'crew',
             ...replyNotice(ch, plan.who, plan.text),
-            intent: { chan: cid } satisfies CrewIntent,
+            intent: { chan: cid, msg: message.id } satisfies CrewIntent,
           });
         }
       }, REPLY_MS);
+      pending.current.set(cid, { react, reply });
     };
 
     return {
       show,
       openChan,
+      openMessage,
       leave,
       setTab,
       closeSheet,
@@ -219,7 +235,7 @@ export function useCrew(phone: PhoneServices, intent: Intent<CrewIntent> | undef
         setNotif((n) => !n);
       },
     };
-  }, [phone, timers, setSent, setMine, setAdded, setStarred, setMuted, setOpen]);
+  }, [phone, timers, setSent, setMine, setAdded, setStarred, setMuted, setOpen, setUnread]);
 
   useBackHandler('crew', () => {
     if (sheet) actions.closeSheet();
@@ -231,7 +247,10 @@ export function useCrew(phone: PhoneServices, intent: Intent<CrewIntent> | undef
   });
 
   useIntent(intent, (it) => {
-    if (it.chan && dir.byId[it.chan]) actions.show(it.chan);
+    if (it.chan && dir.byId[it.chan]) {
+      actions.setTab('home');
+      actions.show(it.chan, false, it.msg);
+    }
   });
 
   useStatusTone('crew', chan || tab !== 'home' ? 'dark' : 'light');
@@ -242,6 +261,7 @@ export function useCrew(phone: PhoneServices, intent: Intent<CrewIntent> | undef
     sheet,
     picking,
     autoFocus,
+    highlight,
     q,
     setQ,
     status,

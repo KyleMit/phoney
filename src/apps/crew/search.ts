@@ -4,6 +4,7 @@ import { MEMBERS } from './data/members';
 import {
   allIds,
   channelEntries,
+  sentMessages,
   channelName,
   channelTitle,
   dmMember,
@@ -57,7 +58,7 @@ export function searchResults(query: string, dir: Directory, sent: SentMap): Sea
   }
   for (const id of ids) {
     const ch = dir.byId[id]!;
-    for (const e of channelEntries(ch, sent[id])) {
+    for (const e of channelEntries(ch, sentMessages(sent, id))) {
       if (messages.length >= MAX_MESSAGE_HITS) break;
       if (isDivider(e) || !e.text.toLowerCase().includes(q)) continue;
       const w = MEMBERS[e.who];

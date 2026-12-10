@@ -1,6 +1,6 @@
 /** Crew's channel and message logic (no React): directory, sidebar, sent log, reactions, unread. */
 import { fmtClock } from '@/lib/time';
-import { CREATED_TEXT } from './data/channels';
+import { CREATED_TEXT, DEFAULT_CHANNEL_LOOK } from './data/channels';
 import { MEMBERS } from './data/members';
 import type {
   AddedChannel,
@@ -34,8 +34,9 @@ let seq = 0;
 
 /** A new message stamped with the current time; its id is unique across reloads. */
 export function newMessage(who: MemberId, text: string, now = new Date()): Message {
-  const id = `m${now.getTime().toString(36)}${(seq++).toString(36)}`;
-  return { id, who, text, time: fmtTime(now) };
+  const at = now.getTime();
+  const id = `m${at.toString(36)}${(seq++).toString(36)}`;
+  return { id, who, text, time: fmtTime(now), at };
 }
 
 /* ---------- channels ---------- */
@@ -52,7 +53,9 @@ export interface Directory {
 export function createdChannel(a: AddedChannel): Channel {
   return {
     id: a.id,
-    members: 1,
+    e: a.e ?? DEFAULT_CHANNEL_LOOK.e,
+    bg: a.bg ?? DEFAULT_CHANNEL_LOOK.bg,
+    memberIds: ['me'],
     msgs: [
       { id: `${a.id}:0`, div: 'Today' },
       { id: `${a.id}:1`, who: 'me', text: CREATED_TEXT, time: a.created },
@@ -64,7 +67,7 @@ export function buildDirectory(
   seed: readonly Channel[],
   added: readonly AddedChannel[],
 ): Directory {
-  const byId: Record<string, Channel> = {};
+  const byId: Record<string, Channel> = Object.create(null);
   const channels: string[] = [];
   const dms: string[] = [];
   for (const c of [...seed, ...added.map(createdChannel)]) {
@@ -96,12 +99,14 @@ export function channelTitle(ch: Channel): string {
 }
 
 export function memberCount(ch: Channel): number {
-  return ch.members ?? 2;
+  return ch.memberIds.length;
 }
 
 /** The line under the channel name in its header. */
 export function channelMeta(ch: Channel): string {
-  return ch.dm ? 'Active now' : `${memberCount(ch).toLocaleString()} members • 3 tabs`;
+  if (ch.dm) return 'Active now';
+  const count = memberCount(ch);
+  return count === 1 ? '1 member' : `${count} members`;
 }
 
 /** What the user typed as a channel name, as shown while typing: lower case, dashes for spaces. */
@@ -145,7 +150,7 @@ export function homeSections(
   const isStarred = new Set(starred);
   const item = (id: string): SidebarItem => {
     const ch = dir.byId[id]!;
-    return { id, name: channelName(ch), member: dmMember(ch), unread: unread[id] ?? 0 };
+    return { id, name: channelName(ch), member: dmMember(ch), unread: unreadCount(unread, id) };
   };
   const section = (key: SectionKey, title: string, ids: readonly string[], canAdd = false) => ({
     key,
@@ -187,35 +192,84 @@ export function toggleId(list: readonly string[], id: string): string[] {
 
 /* ---------- messages ---------- */
 
-/** A channel's seed messages followed by the ones sent in it. */
+function dayKey(date: Date): string {
+  return [date.getFullYear(), date.getMonth() + 1, date.getDate()]
+    .map((part) => String(part).padStart(2, '0'))
+    .join('');
+}
+
+/** Calendar days in local time, including weekends and daylight-saving changes. */
+export function daysAgo(date: Date, now: Date): number {
+  const day = (d: Date) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
+  return (day(now) - day(date)) / 86_400_000;
+}
+
+export function dayLabel(date: Date, now: Date, ordinal = false): string {
+  const days = daysAgo(date, now);
+  if (days === 0) return 'Today';
+  if (days === 1) return 'Yesterday';
+  if (days > 1 && days < 7) return date.toLocaleDateString('en-US', { weekday: 'long' });
+  const label = date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  if (!ordinal) return label;
+  const day = date.getDate();
+  const ending = day >= 11 && day <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' }[day % 10] ?? 'th');
+  return label + ending;
+}
+
+/** Seed entries, then the sent log with local-date separators. */
 export function channelEntries(
   ch: Channel,
   sent: readonly Message[] | undefined,
+  now = new Date(),
 ): readonly Entry[] {
-  return sent?.length ? [...ch.msgs, ...sent] : ch.msgs;
+  if (!sent?.length) return ch.msgs;
+  const entries = [...ch.msgs];
+  const usedDays = new Set<string>();
+  let previousDay = '';
+  for (const message of sent) {
+    const date = message.at === undefined ? now : new Date(message.at);
+    const day = dayKey(date);
+    if (day !== previousDay) {
+      const id = `${ch.id}:d:${day}`;
+      // Clock changes can revisit a day already in the log.
+      entries.push({
+        id: usedDays.has(day) ? `${id}:${message.id}` : id,
+        div: dayLabel(date, now, true),
+      });
+      usedDays.add(day);
+      previousDay = day;
+    }
+    entries.push(message);
+  }
+  return entries;
 }
 
 export function lastMessage(
   ch: Channel,
   sent: readonly Message[] | undefined,
 ): Message | undefined {
-  const all = channelEntries(ch, sent);
-  for (let i = all.length - 1; i >= 0; i--) {
-    const e = all[i]!;
-    if (!isDivider(e)) return e;
+  const last = sent?.at(-1);
+  if (last) return last;
+  for (let i = ch.msgs.length - 1; i >= 0; i--) {
+    const entry = ch.msgs[i]!;
+    if (!isDivider(entry)) return entry;
   }
   return undefined;
 }
 
+export function sentMessages(map: SentMap, id: string): readonly Message[] | undefined {
+  return Object.hasOwn(map, id) ? map[id] : undefined;
+}
+
 /** Adds a message to a channel's sent log, keeping the newest MAX_SENT. */
 export function appendSent(map: SentMap, cid: string, m: Message, cap = MAX_SENT): SentMap {
-  const list = [...(map[cid] ?? []), m];
+  const list = [...(sentMessages(map, cid) ?? []), m];
   return { ...map, [cid]: list.length > cap ? list.slice(-cap) : list };
 }
 
 /** Someone else's reaction on a sent message (prototype: the reaction lands with a count of 1). */
 export function addReaction(map: SentMap, cid: string, mid: string, e: string): SentMap {
-  const list = map[cid];
+  const list = sentMessages(map, cid);
   if (!list?.some((m) => m.id === mid)) return map;
   return {
     ...map,
@@ -272,16 +326,20 @@ export function seedUnread(seed: readonly Channel[]): UnreadMap {
   return u;
 }
 
+export function unreadCount(map: UnreadMap, id: string): number {
+  return Object.hasOwn(map, id) ? (map[id] ?? 0) : 0;
+}
+
 /** Opening a channel reads it (same object back if it was already read). */
 export function markRead(u: UnreadMap, id: string): UnreadMap {
-  if (!u[id]) return u;
+  if (!unreadCount(u, id)) return u;
   const next = { ...u };
   delete next[id];
   return next;
 }
 
 export function bumpUnread(u: UnreadMap, id: string): UnreadMap {
-  return { ...u, [id]: (u[id] ?? 0) + 1 };
+  return { ...u, [id]: unreadCount(u, id) + 1 };
 }
 
 /* ---------- DMs tab ---------- */
@@ -298,13 +356,13 @@ export interface DmRow {
 export function dmRows(dir: Directory, sent: SentMap, unread: UnreadMap): DmRow[] {
   return dir.dms.map((id) => {
     const ch = dir.byId[id]!;
-    const last = lastMessage(ch, sent[id]);
+    const last = lastMessage(ch, sentMessages(sent, id));
     return {
       id,
       member: dmMember(ch)!,
       sub: last ? (last.who === 'me' ? 'You: ' : '') + last.text : '',
       time: last?.time ?? '',
-      unread: !!unread[id],
+      unread: unreadCount(unread, id) > 0,
     };
   });
 }

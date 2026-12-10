@@ -12,14 +12,22 @@ export const REPLY_MS = 3200;
 
 export interface ReplyPlan {
   who: MemberId;
+  reactWho: MemberId;
   text: string;
   /** The reaction your message gets first. */
   react: string;
 }
 
-/** A DM is answered by its member; a channel by any of the crew. */
+/** Use the people in the conversation. A new solo channel can still get a friendly reply. */
 export function planReply(ch: Channel): ReplyPlan {
-  return { who: ch.dm ?? pick(REPLIERS), text: pick(REPLIES), react: pick(AUTO_REACTS) };
+  const members = ch.memberIds.filter((id) => id !== 'me');
+  const friends = members.length ? members : REPLIERS;
+  return {
+    who: pick(friends),
+    reactWho: pick(friends),
+    text: pick(REPLIES),
+    react: pick(AUTO_REACTS),
+  };
 }
 
 /** The heads-up for a reply that lands while you're elsewhere. */

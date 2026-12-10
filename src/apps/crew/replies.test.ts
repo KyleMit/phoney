@@ -13,7 +13,7 @@ afterEach(() => {
 
 describe('planReply', () => {
   it('has the DM’s member answer a DM', () => {
-    for (let i = 0; i < 20; i++) expect(planReply(dir.byId['dm-bunny']!).who).toBe('bunny');
+    expect(planReply(dir.byId['dm-bunny']!)).toMatchObject({ who: 'bunny', reactWho: 'bunny' });
   });
 
   it('has one of the crew answer a channel, never “me”', () => {
@@ -21,15 +21,25 @@ describe('planReply', () => {
       const p = planReply(dir.byId.general!);
       expect(REPLIERS).toContain(p.who);
       expect(p.who).not.toBe('me');
+      expect(REPLIERS).toContain(p.reactWho);
       expect(REPLIES).toContain(p.text);
       expect(AUTO_REACTS).toContain(p.react);
+    }
+  });
+
+  it('uses only friends who appear in smaller channels', () => {
+    for (let i = 0; i < 40; i++) {
+      const p = planReply(dir.byId['art-club']!);
+      expect(['bunny', 'fox']).toContain(p.who);
+      expect(['bunny', 'fox']).toContain(p.reactWho);
     }
   });
 
   it('picks from the lists', () => {
     vi.spyOn(Math, 'random').mockReturnValue(0);
     expect(planReply(dir.byId.random!)).toEqual({
-      who: REPLIERS[0],
+      who: 'frog',
+      reactWho: 'frog',
       text: REPLIES[0],
       react: AUTO_REACTS[0],
     });

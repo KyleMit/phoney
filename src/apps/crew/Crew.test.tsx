@@ -40,7 +40,7 @@ describe('Crew', () => {
     click('general');
     expect(phone.sound).toHaveBeenLastCalledWith('tap');
     expect(phone.setTone).toHaveBeenLastCalledWith('crew', 'dark');
-    expect(screen.getByText('24 members • 3 tabs')).toBeInTheDocument();
+    expect(screen.getByText('7 members')).toBeInTheDocument();
     expect(screen.getByTestId('crew-composer')).toHaveTextContent('Message #general');
 
     fireEvent.click(screen.getByTestId('crew-composer'));
@@ -83,7 +83,7 @@ describe('Crew', () => {
       app: 'crew',
       title: '#art-club',
       text: expect.stringMatching(/^\w+: /),
-      intent: { chan: 'art-club' },
+      intent: { chan: 'art-club', msg: expect.any(String) },
     });
     expect(phone.sound).not.toHaveBeenCalledWith('recv');
 
@@ -123,14 +123,48 @@ describe('Crew', () => {
     expect(within(section('starred')).getByText('random').parentElement).not.toHaveClass('unread');
     act(() => vi.advanceTimersByTime(3200));
     expect(phone.notify).toHaveBeenCalledWith(
-      expect.objectContaining({ title: '#random', intent: { chan: 'random' } }),
+      expect.objectContaining({
+        title: '#random',
+        intent: { chan: 'random', msg: expect.any(String) },
+      }),
     );
     expect(within(section('starred')).getByText('random').parentElement).toHaveClass('unread');
 
-    sendIntent({ chan: 'random', seq: 1 });
-    expect(screen.getByText('22 members • 3 tabs')).toBeInTheDocument();
+    const reply = saved('sent').random.at(-1);
+    click('DMs');
+    sendIntent({ chan: 'random', msg: reply.id, seq: 1 });
+    const target = msgRow(reply.text);
+    const flash = within(target).getByTestId('crew-message-flash');
+    sendIntent({ chan: 'random', msg: reply.id, seq: 2 });
+    expect(within(target).getByTestId('crew-message-flash')).not.toBe(flash);
+    expect(screen.getByText('5 members')).toBeInTheDocument();
     pressBack('crew');
     expect(within(section('starred')).getByText('random').parentElement).not.toHaveClass('unread');
+  });
+
+  it('keeps independent reply timers and remembers read channels on a new mount', () => {
+    vi.useFakeTimers();
+    const { phone, pressBack, unmount } = renderApp(Crew);
+    click('art-club');
+    pressBack('crew');
+    click('general');
+    post(phone, 'First');
+    act(() => vi.advanceTimersByTime(1000));
+    pressBack('crew');
+    click('random');
+    post(phone, 'Second');
+    act(() => vi.advanceTimersByTime(3200));
+    const sent = saved('sent');
+    expect(sent.general).toHaveLength(2);
+    expect(sent.random).toHaveLength(2);
+    expect(sent.general[0].reacts).toBeDefined();
+    expect(sent.random[0].reacts).toBeDefined();
+    unmount();
+
+    renderApp(Crew);
+    expect(within(section('channels')).getByText('art-club').parentElement).not.toHaveClass(
+      'unread',
+    );
   });
 
   it('adds, counts and removes reactions, and remembers them', () => {
@@ -201,7 +235,7 @@ describe('Crew', () => {
     expect(screen.queryByTestId('crew-sheet')).toBeNull();
     act(() => vi.advanceTimersByTime(50));
     expect(screen.getByText('created this channel 🎉')).toBeInTheDocument();
-    expect(screen.getByText('1 members • 3 tabs')).toBeInTheDocument();
+    expect(screen.getByText('1 member')).toBeInTheDocument();
     expect(saved('channels')).toEqual([{ id: 'toy-box', created: expect.any(String) }]);
 
     pressBack('crew');
@@ -212,7 +246,7 @@ describe('Crew', () => {
     act(() => vi.advanceTimersByTime(40));
     act(() => keyboard(phone).onChange!('Art Club'));
     click('Create');
-    expect(screen.getByText('15 members • 3 tabs')).toBeInTheDocument();
+    expect(screen.getByText('3 members')).toBeInTheDocument();
     expect(saved('channels')).toHaveLength(1);
   });
 

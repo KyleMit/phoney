@@ -1,13 +1,13 @@
 /**
  * Crew's persisted state, and the shape checks that make old or corrupt data
- * fall back to the defaults. Drafts, sheets, unread counts, the status and
- * the Notifications toggle stay in memory.
+ * fall back to the defaults. Drafts, sheets, status and the Notifications
+ * toggle still live in memory.
  */
-import { createStore } from '@/lib/storage';
-import { DEFAULT_STARRED } from './data/channels';
+import { createStore, type Store } from '@/lib/storage';
+import { DEFAULT_STARRED, SEED_CHANNELS } from './data/channels';
 import { MEMBERS } from './data/members';
-import { channelSlug } from './model';
-import type { AddedChannel, Message, MineMap, SectionsOpen, SentMap } from './types';
+import { channelSlug, seedUnread } from './model';
+import type { AddedChannel, Message, MineMap, SectionsOpen, SentMap, UnreadMap } from './types';
 
 const isRecord = (x: unknown): x is Record<string, unknown> =>
   typeof x === 'object' && x !== null && !Array.isArray(x);
@@ -27,6 +27,7 @@ export function isMessage(x: unknown): x is Message {
     Object.hasOwn(MEMBERS, x.who) &&
     typeof x.text === 'string' &&
     typeof x.time === 'string' &&
+    (x.at === undefined || (typeof x.at === 'number' && Math.abs(x.at) <= 8.64e15)) &&
     (x.reacts === undefined || isReactions(x.reacts))
   );
 }
@@ -48,7 +49,9 @@ export function isAddedList(x: unknown): x is AddedChannel[] {
         typeof a.id === 'string' &&
         a.id !== '' &&
         a.id === channelSlug(a.id) &&
-        typeof a.created === 'string',
+        typeof a.created === 'string' &&
+        (a.e === undefined || typeof a.e === 'string') &&
+        (a.bg === undefined || (typeof a.bg === 'string' && /^#[0-9a-f]{6}$/i.test(a.bg))),
     )
   );
 }
@@ -58,11 +61,44 @@ export function isSectionsOpen(x: unknown): x is Partial<SectionsOpen> {
 }
 
 /** Messages sent in each channel: the user's and the replies (last MAX_SENT each). */
-export const sentStore = createStore<SentMap>('crew.sent', {
+const sentStorage = createStore<SentMap>('crew.sent', {
   version: 1,
   defaults: {},
   validate: isSentMap,
 });
+
+export const sentStore = {
+  ...sentStorage,
+  get(): SentMap {
+    const sent = sentStorage.get();
+    const at = Date.now();
+    let updated: Record<string, readonly Message[]> | undefined;
+    for (const [id, messages] of Object.entries(sent)) {
+      if (!messages.some((message) => message.at === undefined)) continue;
+      updated ??= { ...sent };
+      updated[id] = messages.map((message) =>
+        message.at === undefined ? { ...message, at } : message,
+      );
+    }
+    // Keep the v1 envelope readable by an older app after a rollback.
+    if (updated) sentStorage.set(updated);
+    return updated ?? sent;
+  },
+};
+
+const initialUnread = seedUnread(SEED_CHANNELS);
+const unreadStorage = createStore<UnreadMap | null>('crew.unread', {
+  version: 1,
+  defaults: null,
+  validate: (value) =>
+    isRecord(value) &&
+    Object.values(value).every((n) => typeof n === 'number' && Number.isSafeInteger(n) && n >= 0),
+});
+
+export const unreadStore: Store<UnreadMap> = {
+  ...unreadStorage,
+  get: () => unreadStorage.get() ?? initialUnread,
+};
 
 /** Reactions the user added, by message id. */
 export const reactionsStore = createStore<MineMap>('crew.reactions', {
