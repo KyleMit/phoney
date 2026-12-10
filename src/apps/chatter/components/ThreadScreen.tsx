@@ -191,8 +191,14 @@ export const ThreadScreen = memo(function ThreadScreen(p: Props) {
       if (msg.type === 'date' || msg.from === 'me' || !msg.vanishing || msg.id < unreadVanish)
         return false;
       const row = viewport.querySelector(`[data-msg-id="${msg.id}"] [data-msg-anchor]`);
-      const bounds = row?.getBoundingClientRect();
-      return bounds && bounds.top < bottom && bounds.bottom > top;
+      if (!row) return false;
+      const bounds = row.getBoundingClientRect();
+      if (bounds.top >= bottom || bounds.bottom <= top) return false;
+      // The shell can cover an active app with a full-screen call.
+      if (typeof document.elementFromPoint !== 'function') return true;
+      const x = (bounds.left + bounds.right) / 2;
+      const y = (Math.max(bounds.top, top) + Math.min(bounds.bottom, bottom)) / 2;
+      return row.contains(document.elementFromPoint(x, y));
     });
     if (seen) act.readVanish(chat, seen.id);
   }, [act, canReadVanish, chat, hasUnreadVanish, phone, scroll.ref, thread.msgs, unreadVanish]);
