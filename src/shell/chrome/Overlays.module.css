@@ -12,7 +12,21 @@
   gap: 12px;
   align-items: center;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.28);
+  touch-action: none;
+  transform: translateY(var(--heads-up-y, 0px));
+  transition:
+    transform 0.3s var(--ease-phone),
+    opacity 0.3s var(--ease-phone);
   animation: drop 0.38s var(--ease-phone);
+}
+
+.headsUpDragging {
+  transition: none;
+}
+
+.headsUpLeaving {
+  transform: translateY(-130%);
+  opacity: 0;
 }
 
 .huBody {
@@ -63,6 +77,14 @@
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
   text-align: center;
   animation: pop 0.2s ease-out;
+  transition:
+    transform 0.22s ease-in,
+    opacity 0.22s ease-in;
+}
+
+.toastLeaving {
+  transform: translateY(10px) scale(0.96);
+  opacity: 0;
 }
 
 .flash,
@@ -97,10 +119,10 @@
 
 @keyframes drop {
   from {
-    transform: translateY(-130%);
+    translate: 0 -130%;
   }
   to {
-    transform: translateY(0);
+    translate: 0 0;
   }
 }
 

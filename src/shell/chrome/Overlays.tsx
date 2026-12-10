@@ -1,4 +1,5 @@
-import { memo } from 'react';
+import { memo, useRef, useState, type CSSProperties } from 'react';
+import { useDrag } from '../gestures/useDrag';
 import type { PhoneNotification } from '../hooks/useNotifications';
 import type { ToastState } from '../hooks/useToast';
 import { AppIcon } from '../AppIcon';
@@ -8,14 +9,61 @@ import styles from './Overlays.module.css';
 export const HeadsUp = memo(function HeadsUp({
   n,
   top,
+  scale,
+  leaving,
   onOpen,
+  onDismiss,
 }: {
   n: PhoneNotification;
   top: number;
-  onOpen(): void;
+  scale: number;
+  leaving: boolean;
+  onOpen(n: PhoneNotification): void;
+  onDismiss(id: number): void;
 }) {
+  const [offset, setOffset] = useState<number | null>(null);
+  const tapReady = useRef(false);
+  const { bind } = useDrag<HTMLDivElement>({
+    scale,
+    axis: 'y',
+    shouldStart: () => !leaving,
+    onStart() {
+      tapReady.current = false;
+    },
+    onMove({ dy }) {
+      if (!leaving) setOffset(Math.min(0, dy));
+    },
+    onEnd({ dy, vy, isTap }) {
+      tapReady.current = isTap;
+      setOffset(null);
+      if (!leaving && !isTap && (dy < -30 || (dy < 0 && vy < -0.3))) {
+        onDismiss(n.id);
+      }
+    },
+    onCancel() {
+      setOffset(null);
+    },
+  });
+
+  const style = {
+    top,
+    '--heads-up-y': offset === null ? undefined : `${offset}px`,
+  } as CSSProperties;
+  const motion = leaving ? styles.headsUpLeaving : offset !== null ? styles.headsUpDragging : '';
   return (
-    <div className={styles.headsUp} style={{ top }} onClick={onOpen} data-testid="heads-up">
+    <div
+      {...bind}
+      className={`${styles.headsUp} ${motion}`}
+      style={style}
+      onClick={(e) => {
+        // Replacing the card during a touch can retarget the old release here.
+        const canOpen = !leaving && (tapReady.current || e.detail === 0);
+        tapReady.current = false;
+        if (canOpen) onOpen(n);
+      }}
+      aria-hidden={leaving}
+      data-testid="heads-up"
+    >
       <AppIcon app={n.app} size={40} />
       <div className={styles.huBody}>
         <div className={styles.huMeta}>{APPS[n.app].name} · now</div>
@@ -29,7 +77,11 @@ export const HeadsUp = memo(function HeadsUp({
 export const Toast = memo(function Toast({ toast, bottom }: { toast: ToastState; bottom: number }) {
   return (
     <div className={styles.toastWrap} style={{ bottom }}>
-      <div key={toast.key} className={styles.toast} role="status">
+      <div
+        key={toast.key}
+        className={`${styles.toast} ${toast.leaving ? styles.toastLeaving : ''}`}
+        role="status"
+      >
         {toast.text}
       </div>
     </div>
