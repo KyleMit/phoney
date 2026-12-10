@@ -30,6 +30,7 @@ import styles from './Story.module.css';
 const STORY_MOTION_MS = 320;
 const DISMISS_PX = 120;
 const PAGE_SWIPE_PX = 56;
+const cardKey = ({ owner, idx }: StoryPos) => `${owner}:${idx}`;
 
 export interface StoryViewerHandle {
   back(): void;
@@ -62,6 +63,7 @@ export function StoryViewer({ owner, sb, order = STORY_ORDER, origin, ref }: Pro
   const [viewersOpen, setViewersOpen] = useState(false);
   const [hearts, setHearts] = useState<Heart[]>([]);
   const [draft, setDraft] = useState('');
+  const drafts = useRef(new Map<string, string>());
   const root = useRef<HTMLDivElement>(null);
   const gesture = useRef<{ scale: number; axis: 'x' | 'y' | null }>({ scale: 1, axis: null });
   // Keyboard and animation callbacks can outlive the render that created them.
@@ -98,15 +100,23 @@ export function StoryViewer({ owner, sb, order = STORY_ORDER, origin, ref }: Pro
   }));
 
   const updateDraft = (value: string) => {
+    const key = cardKey(latest.current.pos);
+    if (value) drafts.current.set(key, value);
+    else drafts.current.delete(key);
     latest.current.draft = value;
     setDraft(value);
   };
 
   const go = (next: StoryPos) => {
     if (latest.current.closing) return;
+    if (keyboard) {
+      phone.closeKeyboard();
+      setKeyboard(false);
+    }
     if (next.owner !== latest.current.pos.owner) act.markSeen(next.owner);
     latest.current.pos = next;
-    updateDraft('');
+    latest.current.draft = drafts.current.get(cardKey(next)) ?? '';
+    setDraft(latest.current.draft);
     setHearts([]);
     setPos(next);
     setRun((r) => r + 1);

@@ -86,6 +86,27 @@ describe('StoryViewer', () => {
     expect(screen.queryByRole('button', { name: 'Send' })).toBeNull();
   });
 
+  it('restores an unsent draft when you return to its card after auto-advance', () => {
+    const { phone, sendStoryReply } = openStory({ owner: 'dad' });
+    fireEvent.click(screen.getByRole('button', { name: 'Send message…' }));
+    const keyboard = phone.openKeyboard.mock.lastCall![0];
+    act(() => {
+      keyboard.onChange?.('Nice hike');
+      keyboard.onClose?.();
+    });
+    expect(progress()).not.toHaveClass('paused');
+    const bar = progress();
+    fireEvent.animationEnd(bar);
+    fireEvent(bar, new Event('webkitAnimationEnd', { bubbles: true }));
+    expect(screen.getByText('Handstand!')).toBeInTheDocument();
+    expect(screen.queryByText('Nice hike')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Previous' }));
+    expect(screen.getByText('Nice hike')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    expect(sendStoryReply).toHaveBeenCalledWith({ owner: 'dad', idx: 0 }, 'Nice hike');
+  });
+
   it('sends a quick reaction for the current card and floats it without closing the story', () => {
     const { phone, closeStory, sendStoryReply } = openStory({ owner: 'dad' });
     fireEvent.click(screen.getByRole('button', { name: 'Next' }));
