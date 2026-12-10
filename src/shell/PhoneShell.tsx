@@ -28,7 +28,7 @@ import { useCall } from './hooks/useCall';
 import { useKeyboardHost } from './hooks/useKeyboardHost';
 import { useQuickSettings, type QuickToggle } from './hooks/useQuickSettings';
 import { useFrame, useSystemBack } from './hooks/useFrame';
-import { Launcher, Snowfall, WallpaperView } from './launcher/Launcher';
+import { Launcher, Snowfall, WallpaperView, type LauncherHandle } from './launcher/Launcher';
 import { AppDrawer } from './launcher/AppDrawer';
 import { SearchScreen, type SearchRequest } from './launcher/SearchScreen';
 import { WALLPAPERS } from './launcher/wallpapers';
@@ -109,6 +109,7 @@ export function PhoneShell({ config }: { config: ShellConfig }) {
   const call = useCall({ sound, vibrate });
 
   const backFns = useRef<Partial<Record<AppId, () => boolean>>>({});
+  const launcherRef = useRef<LauncherHandle>(null);
   const [swipeGuard] = useState(() => new SwipeGuard(SWIPE_CLICK_GUARD_MS));
   const seq = useRef(0);
   const snowTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -138,11 +139,13 @@ export function PhoneShell({ config }: { config: ShellConfig }) {
     home() {
       sound('nav');
       vibrate(10);
+      if (launcherRef.current?.dismissCustomization()) return;
       actions.goHome();
     },
     back() {
       sound('nav');
       vibrate(10);
+      if (launcherRef.current?.dismissCustomization()) return;
       const step = backStep(nav, { callOpen: isCallOpen(call.call), keyboardOpen: kb.isOpen() });
       switch (step) {
         case 'minimizeCall':
@@ -391,8 +394,9 @@ export function PhoneShell({ config }: { config: ShellConfig }) {
         >
           <WallpaperView wp={wp} />
           <Launcher
+            ref={launcherRef}
             shown={nav.view === 'home'}
-            interactive={nav.view === 'home' && !ov}
+            interactive={nav.view === 'home' && !ov && !callShown}
             scale={frame.scale}
             onOpen={on.openApp}
             onSearch={on.searchType}

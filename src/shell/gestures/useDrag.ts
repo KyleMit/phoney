@@ -23,6 +23,7 @@ export interface DragOptions<T extends HTMLElement> {
   axis: 'x' | 'y' | 'both';
   slop?: number;
   longPressMs?: number;
+  shouldLongPress?(e: ReactPointerEvent<T>): boolean;
   shouldStart?(e: ReactPointerEvent<T>): boolean;
   onStart?(e: ReactPointerEvent<T>): void;
   onMove?(delta: DragDelta): void;
@@ -106,11 +107,18 @@ export function useDrag<T extends HTMLElement = HTMLElement>(opts: DragOptions<T
   }, []);
   const cancel = useCallback(() => cancelGesture(true), [cancelGesture]);
 
+  const onPointerDownCapture = (e: ReactPointerEvent<T>) => {
+    // A new press clears suppression even if a nested control stops propagation.
+    if (!active.current && !cancelledStarts.has(e.nativeEvent) && e.isPrimary !== false) {
+      blockedClick.current = null;
+    }
+  };
+
   const onPointerDown = (e: ReactPointerEvent<T>) => {
-    const { axis, scale, slop = 10, longPressMs, shouldStart } = latest.current;
+    const { axis, scale, slop = 10, shouldLongPress, shouldStart } = latest.current;
     if (active.current || cancelledStarts.has(e.nativeEvent) || e.isPrimary === false) return;
-    blockedClick.current = null;
     if (e.button !== 0 || shouldStart?.(e) === false) return;
+    const longPressMs = shouldLongPress?.(e) === false ? undefined : latest.current.longPressMs;
 
     const id = e.pointerId;
     // Capturing on the surface would retarget a click away from its nested control.
@@ -207,13 +215,13 @@ export function useDrag<T extends HTMLElement = HTMLElement>(opts: DragOptions<T
 
   const onClickCapture = (e: ReactMouseEvent<T>) => {
     const blocked = blockedClick.current;
-    if (!blocked || e.detail === 0 || !(e.target instanceof Element)) return;
+    if (!blocked || e.detail === 0) return;
     if ('pointerId' in e.nativeEvent && e.nativeEvent.pointerId !== blocked.id) return;
-    if (!e.target.contains(blocked.target)) return;
+    // A touch release can click an overlay that appeared above the captured target.
     blockedClick.current = null;
     e.preventDefault();
     e.stopPropagation();
   };
 
-  return { bind: { onPointerDown, onClickCapture }, cancel };
+  return { bind: { onPointerDownCapture, onPointerDown, onClickCapture }, cancel };
 }

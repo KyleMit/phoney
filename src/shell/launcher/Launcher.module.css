@@ -156,6 +156,10 @@
 }
 
 .app {
+  position: relative;
+}
+
+.appFace {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -163,8 +167,37 @@
   transition: transform 0.12s;
 }
 
-.app:active {
+.app:active .appFace {
   transform: scale(0.9);
+}
+
+.appMoving,
+.appMoving .appFace {
+  transition: transform 0.25s var(--ease-phone);
+}
+
+.appHeld {
+  z-index: 3;
+  transition: none;
+}
+
+.app.appHeld .appFace {
+  transform: scale(1.15);
+  transform-origin: center 29px;
+}
+
+.appHeld .appIcon {
+  border-radius: 50%;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+}
+
+.appHeld .label {
+  visibility: hidden;
+}
+
+.homeSettling .grid,
+.homeSettling .dock {
+  pointer-events: none;
 }
 
 .label {
@@ -195,6 +228,62 @@
 .gapFill {
   flex: 1 1 0;
   min-height: 8px;
+}
+
+.shortcutBackdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+}
+
+.shortcutMenu {
+  position: absolute;
+  z-index: 5;
+  box-sizing: border-box;
+  width: 226px;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  border-radius: 24px;
+  background: #2b3236;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
+  animation: shortcutEnter 0.18s var(--ease-phone);
+}
+
+.shortcut {
+  box-sizing: border-box;
+  height: 52px;
+  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  border: 0;
+  border-radius: 16px;
+  background: transparent;
+  color: #e8eaed;
+  font: inherit;
+  font-size: 16px;
+  text-align: left;
+}
+
+.shortcut svg {
+  color: #8ab4f8;
+}
+
+.shortcut:active {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+@keyframes shortcutEnter {
+  from {
+    transform: scale(0.9);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
 }
 
 /* ---------- snow ---------- */

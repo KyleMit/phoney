@@ -10,6 +10,9 @@ function Probe({ onClick, ...options }: DragOptions<HTMLDivElement> & { onClick?
         <button onClick={onClick}>
           <span>Icon</span>
         </button>
+        <button onPointerDown={(e) => e.stopPropagation()} onClick={onClick}>
+          Sibling
+        </button>
       </div>
       <button onClick={cancel}>Outside</button>
     </>
@@ -175,6 +178,28 @@ describe('useDrag', () => {
 
     fireEvent.click(icon);
     pointer(icon, 'click', { detail: 1 });
+    expect(onClick).toHaveBeenCalledOnce();
+  });
+
+  it('suppresses a retargeted click without pointer identity but allows a fresh sibling press', () => {
+    const onClick = vi.fn();
+    render(<Probe axis="both" scale={1} onClick={onClick} />);
+    const icon = screen.getByText('Icon');
+    const sibling = screen.getByText('Sibling');
+
+    const drag = () => {
+      pointer(icon, 'pointerdown');
+      pointer(icon, 'pointerup', { clientX: 20, at: 50 });
+    };
+
+    drag();
+    fireEvent.click(sibling, { detail: 1 });
+    expect(onClick).not.toHaveBeenCalled();
+
+    drag();
+    pointer(sibling, 'pointerdown');
+    pointer(sibling, 'pointerup');
+    fireEvent.click(sibling, { detail: 1 });
     expect(onClick).toHaveBeenCalledOnce();
   });
 });

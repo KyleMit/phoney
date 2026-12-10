@@ -5,6 +5,7 @@
  */
 export const icons = [
   // launcher, search, shade, status bar
+  'alarm',
   'arrow_back',
   'auto_awesome',
   'battery_saver',
@@ -16,6 +17,7 @@ export const icons = [
   'flashlight_off',
   'flashlight_on',
   'flight',
+  'hourglass_top',
   'light_mode',
   'location_on',
   'lock',
@@ -24,6 +26,7 @@ export const icons = [
   'search',
   'settings',
   'signal_cellular_alt',
+  'timer',
   'visibility',
   'volume_off',
   'volume_up',
