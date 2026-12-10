@@ -467,6 +467,7 @@ export function PhoneShell({ config }: { config: ShellConfig }) {
             onToggle={on.toggleQuick}
             onBrightness={setBrightness}
             onOpenNotification={on.openNotification}
+            onDismissNotification={notes.remove}
             onClearNotifications={on.clearNotifications}
             onSettings={on.shadeSettings}
             onClose={on.closeOverlay}

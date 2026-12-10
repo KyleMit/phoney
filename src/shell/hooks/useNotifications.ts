@@ -27,7 +27,7 @@ export function useNotifications() {
 
   const remove = useCallback((id: number) => {
     setList((l) => l.filter((x) => x.id !== id));
-    setHeadsUp(null);
+    setHeadsUp((current) => (current?.id === id ? null : current));
   }, []);
 
   const clear = useCallback(() => setList([]), []);
