@@ -14,14 +14,14 @@ import { usePhone } from '@/shell/phone/context';
 import { Icon } from '@/shell/Icon';
 import { PEOPLE, type ChatId, type PersonId } from '../data/people';
 import { THEMES, type ChatTheme, type ThemeId } from '../data/themes';
-import { MAX_RECORDING_SECS } from '../data/media';
 import type { TrayKind } from '../data/effects';
 import { chatStatus, lastChatMsg, type ChatMsg, type Thread } from '../model';
 import type { CamState } from '../actions';
 import type { MuteUntil } from '../store';
 import { MuteSheet } from './MuteSheet';
 import { useChatterActions } from '../context';
-import { useVoicePlayer } from '../hooks';
+import { useChatterVoicePlayer } from '../voicePlayback';
+import { useVoiceRecorder } from '../voiceRecorder';
 import { useThreadScroll } from '../useThreadScroll';
 import { useTimelineLayout } from '../useTimelineLayout';
 import { firstEmoji, localScale } from '../timeline';
@@ -89,10 +89,10 @@ export const ThreadScreen = memo(function ThreadScreen(p: Props) {
   const [flight, setFlight] = useState<Flight | null>(null);
   const [bounce, setBounce] = useState<number>();
   const [replyId, setReplyId] = useState<number>();
-  const [rec, setRec] = useState<number | null>(null);
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const [mutePicker, setMutePicker] = useState(false);
-  const voice = useVoicePlayer();
+  const voice = useChatterVoicePlayer();
+  const { recording, start, stop, discard, take } = useVoiceRecorder();
   const scroll = useThreadScroll(thread.msgs, Boolean(p.typing));
   const [focusId] = useState(
     () => p.alertFocusId ?? (p.focusNewest ? lastChatMsg(thread)?.id : undefined),
@@ -129,8 +129,9 @@ export const ThreadScreen = memo(function ThreadScreen(p: Props) {
 
   const cancelRec = useCallback(() => {
     phone.sound('error');
-    setRec(null);
-  }, [phone]);
+    voice.clearPreview();
+    discard();
+  }, [phone, voice, discard]);
 
   const dismissReaction = useCallback(() => {
     setOverlay(null);
@@ -145,10 +146,10 @@ export const ThreadScreen = memo(function ThreadScreen(p: Props) {
     else if (overlay) dismissReaction();
     else if (tray !== 'closed') setTray('closed');
     else if (replyId !== undefined) setReplyId(undefined);
-    else if (rec !== null) cancelRec();
+    else if (recording) cancelRec();
     else return false;
     return true;
-  }, [mutePicker, sheet, overlay, dismissReaction, tray, replyId, rec, cancelRec]);
+  }, [mutePicker, sheet, overlay, dismissReaction, tray, replyId, recording, cancelRec]);
   useImperativeHandle(p.ref, () => ({ back }), [back]);
 
   const onTap = useCallback(
@@ -269,16 +270,27 @@ export const ThreadScreen = memo(function ThreadScreen(p: Props) {
     phone.closeKeyboard();
     phone.sound('pop');
     phone.vibrate(30);
-    setRec(Date.now());
+    voice.pause();
+    voice.clearPreview();
+    start();
     setTray('closed');
-  }, [phone]);
-  const sendRec = useCallback(() => {
-    if (rec === null) return;
-    const secs = Math.floor((Date.now() - rec) / 1000);
-    setRec(null);
-    act.sendVoice(chat, Math.min(MAX_RECORDING_SECS, Math.max(1, secs)), replyId);
-    clearReply();
-  }, [rec, act, chat, replyId, clearReply]);
+  }, [phone, voice, start]);
+  const sendRec = () => {
+    const secs = take();
+    voice.clearPreview();
+    if (secs !== null) {
+      act.sendVoice(chat, secs, replyId);
+      clearReply();
+    }
+  };
+  const call = useCallback(
+    (video: boolean) => {
+      stop();
+      voice.pause();
+      act.call(chat, video);
+    },
+    [act, chat, stop, voice],
+  );
 
   const sendPhoto = (i: number) => {
     setSheet(null);
@@ -301,6 +313,7 @@ export const ThreadScreen = memo(function ThreadScreen(p: Props) {
         sb={p.sb}
         active={p.active}
         onInfo={openInfo}
+        onCall={call}
         onBack={() => {
           if (!back()) act.goBack();
         }}
@@ -331,12 +344,11 @@ export const ThreadScreen = memo(function ThreadScreen(p: Props) {
               bouncingId={bounce}
               flyingId={flight?.id}
               typing={p.typing}
-              playingId={voice.playingId}
+              voice={voice}
               onTap={onTap}
               onReactOverlay={onReactOverlay}
               onReply={onReply}
               onQuote={onQuote}
-              onPlay={voice.toggle}
             />
           </div>
         </div>
@@ -351,7 +363,8 @@ export const ThreadScreen = memo(function ThreadScreen(p: Props) {
         chat={chat}
         quick={thread.quick}
         tray={tray === 'open'}
-        rec={rec}
+        recording={recording}
+        voice={voice}
         reply={reply}
         onClearReply={clearReply}
         onFocus={onFocus}
@@ -359,6 +372,7 @@ export const ThreadScreen = memo(function ThreadScreen(p: Props) {
         onToggleTray={toggleTray}
         onSheet={openSheet}
         onStartRec={startRec}
+        onStopRec={stop}
         onCancelRec={cancelRec}
         onSendRec={sendRec}
       />
@@ -367,6 +381,7 @@ export const ThreadScreen = memo(function ThreadScreen(p: Props) {
         <ReactionOverlay
           anchor={overlay}
           message={picked}
+          voice={voice}
           host={threadRef}
           scroller={scroll.ref}
           onDismiss={dismissReaction}
@@ -387,6 +402,7 @@ export const ThreadScreen = memo(function ThreadScreen(p: Props) {
           quick={thread.quick}
           muted={p.muted}
           onMute={() => setMutePicker(true)}
+          onCall={call}
           vanish={p.vanish}
           active={p.active}
           sb={p.sb}
@@ -416,10 +432,17 @@ interface HeaderProps {
   active: boolean;
   onInfo(): void;
   onBack(): void;
+  onCall(video: boolean): void;
 }
 
-const ThreadHeader = memo(function ThreadHeader({ chat, sb, active, onInfo, onBack }: HeaderProps) {
-  const act = useChatterActions();
+const ThreadHeader = memo(function ThreadHeader({
+  chat,
+  sb,
+  active,
+  onInfo,
+  onBack,
+  onCall,
+}: HeaderProps) {
   const p = PEOPLE[chat];
   const status = chatStatus(chat, active);
   return (
@@ -437,10 +460,10 @@ const ThreadHeader = memo(function ThreadHeader({ chat, sb, active, onInfo, onBa
             {status && <div className={styles.status}>{status}</div>}
           </div>
         </div>
-        <div className={styles.headBtn} onClick={() => act.call(chat, false)} aria-label="Call">
+        <div className={styles.headBtn} onClick={() => onCall(false)} aria-label="Call">
           <Icon name="call" size={27} fill />
         </div>
-        <div className={styles.headBtn} onClick={() => act.call(chat, true)} aria-label="Video">
+        <div className={styles.headBtn} onClick={() => onCall(true)} aria-label="Video">
           <Icon name="videocam" size={30} fill />
         </div>
         <div className={styles.headBtn} onClick={onInfo} aria-label="Info">

@@ -1,0 +1,152 @@
+.note {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  box-sizing: border-box;
+  width: 252px;
+  max-width: 100%;
+  min-height: 48px;
+  padding: 7px 10px 7px 7px;
+  border-radius: 22px;
+  color: var(--ch-text, #050505);
+  --voice-unplayed: #bcc0c4;
+  --voice-played: var(--ch-accent);
+  --voice-play-btn: var(--ch-accent);
+  --voice-speed-bg: #e1e4e8;
+  --voice-speed-ink: #4b4f56;
+}
+
+.outgoing {
+  width: 200px;
+  color: #ffffff;
+  --voice-unplayed: rgba(255, 255, 255, 0.45);
+  --voice-played: #ffffff;
+  --voice-play-btn: rgba(255, 255, 255, 0.25);
+  --voice-speed-bg: rgba(255, 255, 255, 0.2);
+  --voice-speed-ink: #ffffff;
+}
+
+.note:not([data-bubble-gradient]) {
+  background: var(--ch-in);
+}
+
+.outgoing:not([data-bubble-gradient]) {
+  background: var(--ch-out);
+}
+
+.play,
+.speed {
+  appearance: none;
+  border: 0;
+  font: inherit;
+  cursor: pointer;
+}
+
+.play {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  place-items: center;
+  background: transparent;
+  padding: 0;
+  margin: -5px;
+  color: #ffffff;
+  border-radius: 50%;
+}
+
+.playIcon {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--voice-play-btn);
+}
+
+.track {
+  position: relative;
+  flex: 1;
+  height: 28px;
+  min-width: 0;
+}
+
+.track:focus-within {
+  outline: 2px solid currentColor;
+  border-radius: 3px;
+  outline-offset: 2px;
+}
+
+.waveLayer {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  fill: none;
+  stroke-width: 3px;
+  stroke-linecap: round;
+  stroke: currentColor;
+}
+
+.waveLayer path {
+  vector-effect: non-scaling-stroke;
+}
+
+.unplayed {
+  color: var(--voice-unplayed);
+}
+
+.played {
+  color: var(--voice-played);
+}
+
+.sweep {
+  animation: sweep linear both;
+}
+
+@keyframes sweep {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+.seek {
+  position: absolute;
+  inset: 0;
+  touch-action: pan-y;
+  cursor: pointer;
+}
+
+.seek:focus {
+  outline: none;
+}
+
+.details {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  flex: none;
+}
+
+.duration {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  line-height: 15px;
+}
+
+.speed {
+  background: var(--voice-speed-bg);
+  color: var(--voice-speed-ink);
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 700;
+  min-width: 21px;
+  padding: 1px 4px;
+}

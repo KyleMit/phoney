@@ -4,6 +4,7 @@ import { phoneRect } from '@/shell/layers/placement';
 import { REACTS } from '../data/replies';
 import { PEOPLE, isPersonId } from '../data/people';
 import type { ChatMsg } from '../model';
+import type { VoicePlayer } from '../voicePlayback';
 import { localScale } from '../timeline';
 import { LiftedBubble, type ReactionSurface } from './MessageList';
 import { Avatar } from './Avatar';
@@ -18,6 +19,7 @@ export interface ReactionAnchor {
 interface Props {
   anchor: ReactionAnchor;
   message: ChatMsg;
+  voice: VoicePlayer;
   host: RefObject<HTMLDivElement | null>;
   scroller: RefObject<HTMLDivElement | null>;
   onDismiss(): void;
@@ -109,7 +111,7 @@ export function ReactionOverlay(p: Props) {
       />
       {mode === 'picker' && (
         <div ref={lift} className={styles.lift} aria-hidden="true" inert>
-          <LiftedBubble message={p.message} />
+          <LiftedBubble message={p.message} voice={p.voice} />
         </div>
       )}
       {mode === 'picker' ? (

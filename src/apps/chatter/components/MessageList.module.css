@@ -240,7 +240,7 @@
 }
 
 .big {
-  font-size: 48px;
+  font-size: calc(48px * var(--emoji-scale, 1));
   line-height: 1.12;
   padding: 2px 4px;
 }
@@ -300,59 +300,8 @@
   line-height: 1;
 }
 
-/* ---------- voice note ---------- */
-
 .voice {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 7px 14px 7px 7px;
   --corner: 20px;
-  width: 190px;
-  box-sizing: border-box;
-}
-
-.play {
-  width: 34px;
-  height: 34px;
-  flex: none;
-  border-radius: 17px;
-  color: #ffffff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.playMe {
-  background: rgba(255, 255, 255, 0.25);
-}
-
-.playThem {
-  background: var(--ch-accent);
-}
-
-.wave {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  height: 26px;
-}
-
-/* Bars take the bubble's text colour (the prototype's bubbleFg). */
-
-.waveBar {
-  width: 3px;
-  border-radius: 2px;
-  background: currentColor;
-  opacity: 0.75;
-}
-
-/* Playing: unplayed bars dim, then each lights at its inline animation-delay. */
-
-.waveBarLit {
-  opacity: 0.4;
-  animation: ch-lit 0.01s linear forwards;
 }
 
 .text,
@@ -370,11 +319,6 @@
 .rowMe :is(.text, .photo, .gif, .voice) {
   border-top-right-radius: var(--corner-top, var(--corner));
   border-bottom-right-radius: var(--corner-bottom, var(--corner));
-}
-
-.dur {
-  font-size: 13px;
-  flex: none;
 }
 
 /* ---------- reaction badge ---------- */
@@ -525,14 +469,6 @@
   .dot,
   .bounce {
     animation: none;
-  }
-}
-
-/* Not in the prototype: lights a voice-note bar (CSS-timed progress). */
-
-@keyframes ch-lit {
-  to {
-    opacity: 1;
   }
 }
 

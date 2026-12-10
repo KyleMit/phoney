@@ -1,15 +1,16 @@
 import { memo, useLayoutEffect, useRef, useState } from 'react';
 import type { KeyboardMode } from '@/shell/phone/types';
-import { useAppVisible, usePhone } from '@/shell/phone/context';
+import { usePhone } from '@/shell/phone/context';
 import { Icon } from '@/shell/Icon';
-import { useInterval } from '@/lib/timers';
-import { fmtDuration } from '@/lib/time';
 import type { ChatId } from '../data/people';
 import type { ChatMsg } from '../model';
 import { messageAuthor, quotedText } from '../timeline';
-import { MAX_RECORDING_SECS } from '../data/media';
 import { TRAY, type TrayKind } from '../data/effects';
 import { useChatterActions } from '../context';
+import type { VoicePlayer } from '../voicePlayback';
+import type { Recording } from '../voiceRecorder';
+import { ComposerSend } from './ComposerSend';
+import { VoiceRecording } from './VoiceRecording';
 import styles from './Composer.module.css';
 
 export type Sheet = 'info' | 'gallery' | 'camera';
@@ -18,8 +19,8 @@ interface Props {
   chat: ChatId;
   quick: string;
   tray: boolean;
-  /** Recording start time (ms), or null. */
-  rec: number | null;
+  recording: Recording | null;
+  voice: VoicePlayer;
   reply?: ChatMsg;
   onClearReply(): void;
   /** The field took focus: close the tray / picker and scroll down. */
@@ -28,6 +29,7 @@ interface Props {
   onToggleTray(): void;
   onSheet(s: Sheet): void;
   onStartRec(): void;
+  onStopRec(): void;
   onCancelRec(): void;
   onSendRec(): void;
 }
@@ -52,6 +54,7 @@ export const Composer = memo(function Composer(p: Props) {
     clearReplyRef.current = p.onClearReply;
   }, [p.reply?.id, p.onClearReply]);
   const setDraft = (v: string) => {
+    if (draftRef.current !== v) setIconsOpen(false);
     draftRef.current = v;
     setDraftState(v);
     act.setDraft(p.chat, v);
@@ -90,13 +93,13 @@ export const Composer = memo(function Composer(p: Props) {
   };
 
   const send = () => {
-    if (draft.trim()) {
-      sendDraft(draft);
-      phone.setKbValue('');
-    } else {
-      act.sendQuick(p.chat, p.quick, replyRef.current);
-      clearReplyRef.current();
-    }
+    sendDraft(draft);
+    phone.setKbValue('');
+  };
+
+  const sendQuick = (scale?: number) => {
+    act.sendQuick(p.chat, p.quick, replyRef.current, scale);
+    clearReplyRef.current();
   };
 
   const expandIcons = () => {
@@ -122,17 +125,24 @@ export const Composer = memo(function Composer(p: Props) {
         </div>
       )}
       <div className={styles.composer} data-testid="composer">
-        {p.rec !== null ? (
-          <RecordingBar start={p.rec} onCancel={p.onCancelRec} onSend={p.onSendRec} />
+        {p.recording ? (
+          <VoiceRecording
+            recording={p.recording}
+            player={p.voice}
+            onStop={p.onStopRec}
+            onDiscard={p.onCancelRec}
+            onSend={p.onSendRec}
+          />
         ) : (
           <>
-            {collapsed ? (
-              <div className={styles.tool} onClick={expandIcons} aria-label="More">
-                <Icon name="chevron_right" size={30} />
-              </div>
-            ) : (
-              <>
-                <div className={styles.tool} onClick={p.onToggleTray} aria-label="Effects">
+            <div className={`${styles.tools} ${collapsed ? styles.toolsCollapsed : ''}`}>
+              <div className={styles.toolStrip} inert={collapsed}>
+                <button
+                  type="button"
+                  className={styles.tool}
+                  onClick={p.onToggleTray}
+                  aria-label="Effects"
+                >
                   <Icon
                     name="add_circle"
                     size={30}
@@ -141,26 +151,42 @@ export const Composer = memo(function Composer(p: Props) {
                       p.tray ? `${styles.trayIcon} ${styles.trayIconOpen}` : styles.trayIcon
                     }
                   />
-                </div>
-                <div
+                </button>
+                <button
+                  type="button"
                   className={styles.tool}
                   onClick={() => p.onSheet('camera')}
                   aria-label="Camera"
                 >
                   <Icon name="photo_camera" size={28} fill />
-                </div>
-                <div
+                </button>
+                <button
+                  type="button"
                   className={styles.tool}
                   onClick={() => p.onSheet('gallery')}
                   aria-label="Gallery"
                 >
                   <Icon name="image" size={28} fill />
-                </div>
-                <div className={styles.tool} onClick={p.onStartRec} aria-label="Record">
+                </button>
+                <button
+                  type="button"
+                  className={styles.tool}
+                  onClick={p.onStartRec}
+                  aria-label="Record"
+                >
                   <Icon name="mic" size={28} fill />
-                </div>
-              </>
-            )}
+                </button>
+              </div>
+              <button
+                type="button"
+                className={`${styles.tool} ${styles.more}`}
+                inert={!collapsed}
+                onClick={expandIcons}
+                aria-label="More"
+              >
+                <Icon name="chevron_right" size={30} />
+              </button>
+            </div>
             <div className={styles.field}>
               <div
                 className={styles.fieldText}
@@ -176,59 +202,13 @@ export const Composer = memo(function Composer(p: Props) {
                 <Icon name="mood" size={28} fill />
               </div>
             </div>
-            <div
-              className={styles.send}
-              onClick={send}
-              aria-label={hasDraft ? 'Send' : 'Quick reaction'}
-            >
-              {hasDraft ? (
-                <Icon name="send" size={30} fill />
-              ) : (
-                <span className={styles.quick}>{p.quick}</span>
-              )}
-            </div>
+            <ComposerSend quick={p.quick} hasDraft={hasDraft} onSend={send} onQuick={sendQuick} />
           </>
         )}
       </div>
     </>
   );
 });
-
-interface RecProps {
-  start: number;
-  onCancel(): void;
-  onSend(): void;
-}
-
-/** "● Recording 0:07" — sends itself at 30 s. Ticks only while the app is visible. */
-function RecordingBar({ start, onCancel, onSend }: RecProps) {
-  const visible = useAppVisible();
-  const [secs, setSecs] = useState(0);
-  useInterval(
-    () => {
-      const s = Math.floor((Date.now() - start) / 1000);
-      if (s >= MAX_RECORDING_SECS) onSend();
-      else setSecs(s);
-    },
-    visible ? 400 : null,
-  );
-  return (
-    <>
-      <div className={styles.recDelete} onClick={onCancel} aria-label="Delete recording">
-        <Icon name="delete" size={27} fill />
-      </div>
-      <div className={styles.recPill}>
-        <span className={styles.recDot} />
-        <span>Recording</span>
-        <div className={styles.grow} />
-        <span>{fmtDuration(secs)}</span>
-      </div>
-      <div className={styles.recSend} onClick={onSend} aria-label="Send recording">
-        <Icon name="send" size={30} fill />
-      </div>
-    </>
-  );
-}
 
 /** The ⊕ tray: balloons, confetti, dice, hug. */
 export const EffectsTray = memo(function EffectsTray({

@@ -112,8 +112,12 @@ const messageFrom = (from: From, who: PersonId | null) => ({ from, who, reacts: 
 export const textMsg = (from: From, text: string, who: PersonId | null = null) =>
   ({ ...messageFrom(from, who), type: 'text', text }) satisfies NewChatMsg;
 
-export const bigMsg = (from: From, text: string) =>
-  ({ ...textMsg(from, text), big: true }) satisfies NewChatMsg;
+export const bigMsg = (from: From, text: string, scale?: number) =>
+  ({
+    ...textMsg(from, text),
+    big: true,
+    ...(scale === undefined ? {} : { scale }),
+  }) satisfies NewChatMsg;
 
 export const waveMsg = (from: From, who: PersonId | null = null) =>
   ({ ...textMsg(from, '👋', who), wave: true }) satisfies NewChatMsg;

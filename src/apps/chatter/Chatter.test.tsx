@@ -376,23 +376,61 @@ describe('Chatter', () => {
     expect(screen.queryByTestId('effect')).toBeNull();
   });
 
+  it('re-folds the revealed tools on the next keystroke', () => {
+    const { phone } = renderApp(Chatter);
+    openChat('puppy');
+    click(screen.getByTestId('composer-field'));
+    const keyboard = kb(phone);
+    act(() => keyboard.onChange?.('H'));
+    const effects = screen.getByLabelText('Effects');
+    expect(effects.closest('[inert]')).not.toBeNull();
+    click(screen.getByLabelText('More'));
+    expect(effects.closest('[inert]')).toBeNull();
+    act(() => keyboard.onChange?.('Hi'));
+    expect(effects.closest('[inert]')).not.toBeNull();
+  });
+
   it('records and sends a voice note', () => {
     const { phone } = renderApp(Chatter);
     openChat('puppy');
     click(screen.getByLabelText('Record'));
-    expect(screen.getByText('Recording')).toBeInTheDocument();
+    expect(screen.getByTestId('voice-recording')).toBeInTheDocument();
     tick(3200);
     expect(screen.getByText('0:03')).toBeInTheDocument();
     click(screen.getByLabelText('Send recording'));
-    expect(screen.queryByText('Recording')).toBeNull();
+    expect(screen.queryByTestId('voice-recording')).toBeNull();
     expect(phone.sound).toHaveBeenLastCalledWith('pop');
     const last = screen.getAllByTestId('msg').at(-1)!;
     expect(last).toHaveTextContent('0:03');
-    click(within(last).getByLabelText('Play'));
+    click(within(last).getByLabelText('Play voice message'));
     expect(phone.sound).toHaveBeenLastCalledWith('babble');
-    expect(within(last).getByLabelText('Pause')).toBeInTheDocument();
+    expect(within(last).getByLabelText('Pause voice message')).toBeInTheDocument();
     tick(3200);
-    expect(within(last).getByLabelText('Play')).toBeInTheDocument();
+    expect(within(last).getByLabelText('Play voice message')).toBeInTheDocument();
+  });
+
+  it('stops recording and pauses playback on calls made from Info', () => {
+    const { phone } = renderApp(Chatter);
+    openChat('dad');
+    click(screen.getByLabelText('Record'));
+    tick(2000);
+    click(screen.getByLabelText('Info'));
+    click(screen.getByText('Audio', { exact: true }));
+    tick(5000);
+    const preview = screen.getByTestId('voice-recording');
+    expect(within(preview).queryByLabelText('Stop recording')).toBeNull();
+    expect(preview).toHaveTextContent('0:02');
+    expect(within(thread()).queryByLabelText('Play voice message')).toBeNull();
+
+    click(screen.getByLabelText('Close'));
+    click(within(preview).getByLabelText('Play voice message'));
+    expect(within(preview).getByLabelText('Pause voice message')).toBeInTheDocument();
+    click(screen.getByLabelText('Info'));
+    click(screen.getByText('Video', { exact: true }));
+    expect(within(preview).getByLabelText('Play voice message')).toBeInTheDocument();
+    phone.sound.mockClear();
+    tick(5000);
+    expect(phone.sound).not.toHaveBeenCalledWith('babble');
   });
 
   it('takes a photo with the camera and sends it', () => {
@@ -606,7 +644,7 @@ describe('Chatter', () => {
     expect(reply).toHaveTextContent('🔥');
   });
 
-  it('in the background: the recording clock pauses, but replies still arrive and notify', () => {
+  it('stops voice recording into a preview while background replies still notify', () => {
     const { phone } = fakePhone();
     const ui = (visible: boolean) => (
       <PhoneContext.Provider value={phone}>
@@ -623,12 +661,14 @@ describe('Chatter', () => {
     phone.isActive.mockReturnValue(false);
     rerender(ui(false));
     tick(5000);
-    expect(screen.getByText('0:00')).toBeInTheDocument();
+    const recording = within(screen.getByTestId('voice-recording'));
+    expect(recording.getByText('0:01')).toBeInTheDocument();
     expect(phone.notify).toHaveBeenCalledWith(expect.objectContaining({ title: 'Kitty' }));
 
     phone.isActive.mockReturnValue(true);
     rerender(ui(true));
     tick(400);
-    expect(screen.getByText('0:05')).toBeInTheDocument();
+    expect(recording.getByText('0:01')).toBeInTheDocument();
+    expect(recording.getByLabelText('Play voice message')).toBeInTheDocument();
   });
 });

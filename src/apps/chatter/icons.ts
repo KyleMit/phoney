@@ -41,6 +41,7 @@ export const icons = [
   'info',
   'play_arrow',
   'pause',
+  'stop',
   'delete',
   'send',
   'add_circle',
