@@ -21,9 +21,3 @@ export const EFFECT_TEXT: Record<EffectKind, string> = {
   balloons: '🎈🎈🎈',
   confetti: '🎊🎉🎊',
 };
-
-export const BALLOON_EMOJI: readonly string[] = ['🎈', '🎈', '🎈', '🎉'];
-export const CONFETTI_EMOJI: readonly string[] = ['🎊', '✨', '⭐', '💖', '🎉', '🟡', '🟣'];
-
-/** The overlay is removed after this long. */
-export const EFFECT_MS = 4800;

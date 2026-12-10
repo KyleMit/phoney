@@ -1,32 +1,37 @@
 import { describe, expect, it } from 'vitest';
-import { BALLOON_EMOJI, CONFETTI_EMOJI } from './data/effects';
-import { makeParticles, rollDie } from './effects';
+import { EFFECT_MS, makeParticles, rollDie, standaloneEffect } from './effects';
 
 describe('makeParticles', () => {
-  it('releases 16 balloons from the bottom', () => {
-    const b = makeParticles('balloons');
-    expect(b).toHaveLength(16);
-    for (const p of b) {
-      expect(BALLOON_EMOJI).toContain(p.e);
-      expect(p.x).toBeGreaterThanOrEqual(0);
-      expect(p.x).toBeLessThanOrEqual(90);
-      expect(p.s).toBeGreaterThanOrEqual(34);
-      expect(p.s).toBeLessThanOrEqual(60);
-      expect(p.dur).toBeGreaterThanOrEqual(2.6);
-      expect(p.dur).toBeLessThanOrEqual(4.2);
-      expect(p.delay).toBeLessThanOrEqual(0.9);
+  it('rises in five hues, with the larger balloons moving faster', () => {
+    const balloons = makeParticles('balloons').filter((p) => p.kind === 'balloon');
+    expect(balloons).toHaveLength(18);
+    expect(new Set(balloons.map((p) => p.hue))).toEqual(new Set([0, 35, 140, 200, 275]));
+    const sizes = [...balloons].sort((a, b) => a.size - b.size);
+    expect(sizes[0]!.dur).toBeGreaterThan(sizes.at(-1)!.dur);
+    for (const p of balloons) {
+      expect(Math.abs(p.sway)).toBeGreaterThanOrEqual(10);
+      expect(p.dur + p.delay).toBeLessThan(EFFECT_MS);
     }
   });
 
-  it('drops 34 bits of confetti', () => {
-    const c = makeParticles('confetti');
-    expect(c).toHaveLength(34);
-    for (const p of c) {
-      expect(CONFETTI_EMOJI).toContain(p.e);
-      expect(p.s).toBeGreaterThanOrEqual(18);
-      expect(p.s).toBeLessThanOrEqual(34);
-      expect(p.dur).toBeLessThanOrEqual(3.8);
+  it('launches eighty pieces above the origin before falling off the bottom', () => {
+    const confetti = makeParticles('confetti').filter((p) => p.kind === 'confetto');
+    expect(confetti).toHaveLength(80);
+    for (const p of confetti) {
+      expect(p.peak).toBeLessThan(-180);
+      expect(p.tail).toBeGreaterThan(0);
+      expect(p.rx).toBeGreaterThanOrEqual(360);
+      expect(p.dur + p.delay).toBeLessThan(EFFECT_MS);
     }
+  });
+});
+
+describe('standalone effects', () => {
+  it('recognizes only the two standalone celebration emoji', () => {
+    expect(standaloneEffect('🎈')).toBe('balloons');
+    expect(standaloneEffect('🎉')).toBe('confetti');
+    expect(standaloneEffect('🎈🎈')).toBeUndefined();
+    expect(standaloneEffect('Happy birthday 🎉')).toBeUndefined();
   });
 });
 

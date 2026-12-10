@@ -482,3 +482,27 @@
     opacity: 0;
   }
 }
+
+.replay {
+  display: block;
+  border: 0;
+  padding: 3px 0 0;
+  background: none;
+  color: var(--ch-sub);
+  font: inherit;
+  font-size: 12px;
+  text-align: inherit;
+}
+
+.rowMe .replay {
+  margin-inline-start: auto;
+}
+
+.reacted .replay {
+  margin-top: 9px;
+}
+
+.replay span {
+  font-weight: 650;
+  color: var(--ch-accent);
+}

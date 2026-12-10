@@ -11,7 +11,7 @@ import type { useTimeouts } from '@/lib/timers';
 import { PEOPLE, isChatId, type ChatId, type PersonId } from './data/people';
 import type { ThemeId } from './data/themes';
 import { SCENES } from './data/media';
-import { EFFECT_MS, EFFECT_TEXT, type EffectKind, type TrayKind } from './data/effects';
+import { EFFECT_TEXT, type EffectKind, type TrayKind } from './data/effects';
 import { STORIES, type StoryOwner } from './data/stories';
 import { storyOrder, type StoryPos } from './stories';
 import type { MenuToggles, Tab } from './data/list';
@@ -32,7 +32,14 @@ import {
 } from './model';
 import { threadsReducer, type ThreadAction } from './threads';
 import { makeReply, pickAutoReact, planReply, replyTitle } from './replies';
-import { makeParticles, rollDie, type Particle } from './effects';
+import {
+  EFFECT_MS,
+  STATIC_EFFECT_MS,
+  makeParticles,
+  rollDie,
+  standaloneEffect,
+  type Particle,
+} from './effects';
 import { draftsStore, isMutedNow, type Muted, type MuteUntil } from './store';
 import { waveDay, type Waved } from './waves';
 
@@ -61,6 +68,7 @@ export interface CamState {
 
 export interface EffectState {
   kind: EffectKind;
+  chat: ChatId;
   items: Particle[];
   key: number;
 }
@@ -143,8 +151,14 @@ export function createActions(
   const leaveAlerts = () => {
     if (tab === 'alerts') s.setAlertsRead(true);
   };
+  const clearEffect = () => {
+    timers.clear(effectTimer);
+    s.setEffect(null);
+  };
   const leaveConversation = () => {
-    if (route.screen === 'thread') dispatch({ type: 'leave', chat: route.chat });
+    if (route.screen !== 'thread') return;
+    dispatch({ type: 'leave', chat: route.chat });
+    clearEffect();
   };
   const go = (r: Route) => {
     if (r.screen !== 'list') leaveAlerts();
@@ -234,10 +248,11 @@ export function createActions(
     if (sent) reply(chat, sent);
   };
 
-  const showEffect = (kind: EffectKind) => {
+  const showEffect = (chat: ChatId, kind: EffectKind) => {
     timers.clear(effectTimer);
-    s.setEffect({ kind, items: makeParticles(kind), key: ++effectKey });
-    effectTimer = timers.set(() => s.setEffect(null), EFFECT_MS);
+    const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    s.setEffect({ chat, kind, items: reducedMotion ? [] : makeParticles(kind), key: ++effectKey });
+    effectTimer = timers.set(() => s.setEffect(null), reducedMotion ? STATIC_EFFECT_MS : EFFECT_MS);
   };
 
   const openThread = (
@@ -372,7 +387,9 @@ export function createActions(
     sendText(chat: ChatId, text: string, replyTo?: number) {
       const t = text.trim();
       if (!t) return;
-      send(chat, { ...textMsg('me', t), replyTo }, { type: 'text', text: t });
+      const effect = standaloneEffect(t);
+      send(chat, { ...textMsg('me', t), replyTo, effect }, { type: 'text', text: t });
+      if (effect) showEffect(chat, effect);
       phone.sound('pop');
       phone.vibrate(15);
     },
@@ -385,7 +402,9 @@ export function createActions(
       phone.sound('pop');
     },
     sendQuick(chat: ChatId, quick: string, replyTo?: number, scale?: number) {
-      send(chat, { ...bigMsg('me', quick, scale), replyTo }, { type: 'text', text: quick });
+      const effect = standaloneEffect(quick);
+      send(chat, { ...bigMsg('me', quick, scale), replyTo, effect }, { type: 'text', text: quick });
+      if (effect) showEffect(chat, effect);
       phone.sound('pop');
       phone.vibrate(20);
     },
@@ -406,12 +425,13 @@ export function createActions(
         send(chat, { ...stickerMsg('me', '🤗'), replyTo }, { type: 'sticker', text: '🤗' });
         phone.sound('pop');
       } else {
-        addMsg(chat, { ...textMsg('me', EFFECT_TEXT[kind]), replyTo });
+        addMsg(chat, { ...textMsg('me', EFFECT_TEXT[kind]), replyTo, effect: kind });
         phone.sound('success');
-        showEffect(kind);
+        showEffect(chat, kind);
         reply(chat, { type: 'text', text: '🎉' });
       }
     },
+    replayEffect: showEffect,
     react(chat: ChatId, id: number, emoji: string) {
       dispatch({ type: 'react', chat, id, emoji });
       phone.sound('pop');
@@ -485,8 +505,7 @@ export function createActions(
     applyIntent(it: Intent<ChatterIntent>) {
       if (!isChatId(it.chat)) return;
       s.setStory(null);
-      timers.clear(effectTimer);
-      s.setEffect(null);
+      clearEffect();
       s.setList((list) => ({ ...list, archive: false }));
       openThread(it.chat, { intentSeq: it.seq });
       if (typeof it.msg === 'string' && it.msg) addMsg(it.chat, textMsg('them', it.msg), true);

@@ -154,8 +154,8 @@ export const photoMsg = (from: From, s: Scene, who: PersonId | null = null) =>
 export const voiceMsg = (from: From, dur: number, who: PersonId | null = null) =>
   ({ ...messageFrom(from, who), type: 'voice', dur }) satisfies NewChatMsg;
 
-export const diceMsg = (from: From, value: DieValue) =>
-  ({ ...messageFrom(from, null), type: 'dice', value }) satisfies NewChatMsg;
+export const diceMsg = (from: From, value: DieValue, who: PersonId | null = null) =>
+  ({ ...messageFrom(from, who), type: 'dice', value }) satisfies NewChatMsg;
 
 /* ---------- helpers ---------- */
 
@@ -208,7 +208,7 @@ export function preview(m: NewChatMsg | undefined): string {
     case 'text':
       return m.wave ? (m.from === 'me' ? 'You waved 👋' : 'Waved back 👋') : pre + m.text;
     case 'dice':
-      return pre + `🎲 Rolled a ${m.value}`;
+      return m.from === 'me' ? `🎲 You rolled ${m.value}` : `🎲 Rolled ${m.value}`;
   }
 }
 
