@@ -81,3 +81,15 @@ it('uses the first drag direction to page without grabbing a card', () => {
   expect(onDrag.mock.calls).toEqual([[null]]);
   expect(onDismiss).not.toHaveBeenCalled();
 });
+
+it('keeps a card when a fast upward release is still below the starting position', () => {
+  const { onDrag, onDismiss, pointer } = recentsFixture();
+  // At half scale, these positions are 300, 420, and 330 in phone pixels.
+  pointer('pointerdown', 100, 150, 0);
+  pointer('pointermove', 100, 210, 100);
+  expect(onDrag).toHaveBeenLastCalledWith({ id: 'clock', dy: 0 });
+  pointer('pointermove', 100, 210, 220);
+  pointer('pointerup', 100, 165, 230);
+  expect(onDrag).toHaveBeenLastCalledWith(null);
+  expect(onDismiss).not.toHaveBeenCalled();
+});

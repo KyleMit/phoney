@@ -19,7 +19,7 @@ export function sheetProgress(height: number, dy: number, direction: number) {
 }
 
 export function completesSheetSwipe(progress: number, vy: number, direction: number) {
-  return progress > 0.35 || vy * direction > 0.5;
+  return progress > 0.35 || (progress > 0 && vy * direction > 0.5);
 }
 
 /** A vertical drag that starts tracking only after passing the shared gesture slop. */

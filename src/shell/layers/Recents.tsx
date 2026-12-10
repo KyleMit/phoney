@@ -97,7 +97,7 @@ export const Recents = memo(function Recents(p: Props) {
       }
       if ((gesture.axis ?? dominantAxis(dx, dy)) === 'x') {
         if (p.running.length && Math.abs(dx) > 40) p.onStep(dx > 0 ? 1 : -1);
-      } else if (card && p.running.includes(card) && (dy < -50 || vy < -0.5)) {
+      } else if (card && p.running.includes(card) && dy < 0 && (dy < -50 || vy < -0.5)) {
         p.onDismiss(card);
       }
     },
