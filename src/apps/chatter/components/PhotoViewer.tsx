@@ -13,6 +13,7 @@ import { PEOPLE, type ChatId } from '../data/people';
 import { useLightStatusBar } from '../hooks';
 import { fmtTime, type PhotoMsg } from '../model';
 import { Avatar } from './Avatar';
+import { containDialogFocus } from './dialogFocus';
 import { useMediaScale } from './useMediaScale';
 import styles from './PhotoViewer.module.css';
 
@@ -64,6 +65,7 @@ export function PhotoViewer({ ref, photo, source, chat, sb, onClose }: Props) {
   const root = useRef<HTMLElement>(null);
   const frame = useRef<HTMLDivElement>(null);
   const picture = useRef<HTMLButtonElement>(null);
+  const closeButton = useRef<HTMLButtonElement>(null);
   const backdrop = useRef<HTMLDivElement>(null);
   const activeMotion = useRef<Animation | undefined>(undefined);
   const touchOnPhoto = useRef(false);
@@ -79,6 +81,7 @@ export function PhotoViewer({ ref, photo, source, chat, sb, onClose }: Props) {
     const container = frame.current;
     const scrim = backdrop.current;
     if (!image || !container || !scrim) return;
+    closeButton.current?.focus({ preventScroll: true });
     const quiet = reducedMotion();
     const origin = quiet ? undefined : thumbnailOrigin(source, container);
     const duration = quiet ? 120 : OPEN_MS;
@@ -203,6 +206,7 @@ export function PhotoViewer({ ref, photo, source, chat, sb, onClose }: Props) {
       role="dialog"
       aria-label="Photo viewer"
       aria-modal="true"
+      onKeyDown={containDialogFocus}
       data-testid="photo-viewer"
       data-zoomed={zoomed || undefined}
     >
@@ -230,6 +234,7 @@ export function PhotoViewer({ ref, photo, source, chat, sb, onClose }: Props) {
       </div>
       <header className={`${styles.top} ${closing ? styles.hide : ''}`} inert={closing}>
         <button
+          ref={closeButton}
           type="button"
           className={styles.close}
           aria-label="Close photo"

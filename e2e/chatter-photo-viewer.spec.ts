@@ -18,7 +18,7 @@ test('a photo expands, zooms, closes by swipe, and opens the shared react and re
 
   const size = (await thumb.boundingBox())!;
   await thumb.tap();
-  await expect(viewer).toBeVisible();
+  await expect(viewer.getByRole('button', { name: 'Close photo' })).toBeFocused();
   await settle();
   const open = (await picture.boundingBox())!;
   expect(open.width).toBeGreaterThan(size.width + 100);
@@ -36,6 +36,7 @@ test('a photo expands, zooms, closes by swipe, and opens the shared react and re
   await page.mouse.move(centerX, centerY + 164, { steps: 8 });
   await page.mouse.up();
   await expect(viewer).toHaveCount(0);
+  await expect(thumb).toBeFocused();
 
   await thumb.tap();
   await settle();

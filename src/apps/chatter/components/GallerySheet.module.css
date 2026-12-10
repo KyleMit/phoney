@@ -45,18 +45,20 @@
   }
 }
 
-.closing .scrim {
+.closing .scrim,
+.settled .scrim {
   transition: opacity 260ms linear;
   animation: none;
 }
 
-.closing .sheet {
+.closing .sheet,
+.dragging .sheet,
+.settled .sheet {
   animation: none;
 }
 
-.dragging {
+.dragging .sheet {
   transition: none;
-  animation: none;
 }
 
 .grip {

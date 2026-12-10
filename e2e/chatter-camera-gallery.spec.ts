@@ -19,15 +19,47 @@ test('camera preview is unsent until confirmation and Back retakes', async ({ pa
   await expect(camera.getByTestId('camera-scene')).toHaveText('🏖️🐚');
   await take.tap();
   await expect(camera.getByRole('button', { name: 'Retake' })).toBeVisible();
+  await expect(camera.getByRole('button', { name: 'Send to Daddy' })).toBeFocused();
   await expect(rows).toHaveCount(count);
 
   await pressNav(page, 'Back');
-  await expect(take).toBeVisible();
+  await expect(take).toBeFocused();
   await expect(rows).toHaveCount(count);
   await take.tap();
   await camera.getByRole('button', { name: 'Send to Daddy' }).tap();
   await expect(camera).toHaveCount(0);
   await expect(rows.nth(count)).toHaveText(/🏖️🐚/);
+});
+
+test('a short gallery drag settles with focus still inside the gallery', async ({ page }) => {
+  await openDad(page);
+  const open = page.getByRole('button', { name: 'Gallery' });
+  const gallery = page.getByTestId('gallery');
+  await open.focus();
+  await open.press('Enter');
+  await expect(gallery).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(gallery.getByRole('button', { name: 'Photo 9' })).toBeFocused();
+  await gallery.evaluate(async (panel) => {
+    await Promise.all(panel.getAnimations().map((animation) => animation.finished));
+  });
+  const bounds = (await gallery.boundingBox())!;
+  const x = bounds.x + bounds.width / 2;
+  const y = bounds.y + 18;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x, y + 30, { steps: 10 });
+  await expect.poll(async () => (await gallery.boundingBox())!.y).toBeGreaterThan(bounds.y + 24);
+  // Release after the gesture's 100 ms velocity window has elapsed.
+  await page.waitForTimeout(120);
+  await page.mouse.up();
+  const replay = await gallery.evaluate((panel) =>
+    panel.getAnimations().some((animation) => 'animationName' in animation),
+  );
+  expect(replay).toBe(false);
+  await expect.poll(async () => (await gallery.boundingBox())!.y).toBeCloseTo(bounds.y, 0);
+  await pressNav(page, 'Back');
+  await expect(open).toBeFocused();
 });
 
 test('gallery selects in order and can be swiped closed without sending', async ({ page }) => {

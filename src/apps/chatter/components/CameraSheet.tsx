@@ -1,4 +1,4 @@
-import { useImperativeHandle, useRef, useState, type Ref } from 'react';
+import { useImperativeHandle, useLayoutEffect, useRef, useState, type Ref } from 'react';
 import { Icon } from '@/shell/Icon';
 import { usePhone } from '@/shell/phone/context';
 import { useTimeouts } from '@/lib/timers';
@@ -7,6 +7,7 @@ import { useChatterActions } from '../context';
 import { SCENES } from '../data/media';
 import { PEOPLE, type ChatId } from '../data/people';
 import { useLightStatusBar } from '../hooks';
+import { containDialogFocus } from './dialogFocus';
 import styles from './CameraSheet.module.css';
 
 export interface CameraHandle {
@@ -34,6 +35,9 @@ export function CameraSheet({ ref, sb, chat, cam, onSend, onGallery, onClose }: 
   const act = useChatterActions();
   const timers = useTimeouts();
   const captureTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const closeButton = useRef<HTMLButtonElement>(null);
+  const shutterButton = useRef<HTMLButtonElement>(null);
+  const sendButton = useRef<HTMLButtonElement>(null);
   const sent = useRef(false);
   const [shot, setShot] = useState<number | null>(null);
   const [shutter, setShutter] = useState<'flash' | 'blink' | null>(null);
@@ -41,6 +45,12 @@ export function CameraSheet({ ref, sb, chat, cam, onSend, onGallery, onClose }: 
   const scene = SCENES[shot ?? cam.i]!;
   const last = cam.last !== null ? SCENES[cam.last] : undefined;
   const ready = shot !== null && shutter === null;
+  useLayoutEffect(() => {
+    const focus = ready
+      ? sendButton.current
+      : (shot === null ? shutterButton : closeButton).current;
+    focus?.focus({ preventScroll: true });
+  }, [ready, shot]);
 
   const retake = () => {
     if (shot === null) return false;
@@ -84,10 +94,12 @@ export function CameraSheet({ ref, sb, chat, cam, onSend, onGallery, onClose }: 
       role="dialog"
       aria-label="Camera"
       aria-modal="true"
+      onKeyDown={containDialogFocus}
       data-testid="camera"
     >
       <div className={styles.top}>
         <button
+          ref={closeButton}
           type="button"
           className={styles.camButton}
           onClick={onClose}
@@ -126,7 +138,7 @@ export function CameraSheet({ ref, sb, chat, cam, onSend, onGallery, onClose }: 
               <Icon name="refresh" size={22} />
               Retake
             </button>
-            <button type="button" className={styles.send} onClick={send}>
+            <button ref={sendButton} type="button" className={styles.send} onClick={send}>
               Send to {PEOPLE[chat].name}
               <span className={styles.sendGlyph}>
                 <Icon name="send" size={22} fill />
@@ -146,6 +158,7 @@ export function CameraSheet({ ref, sb, chat, cam, onSend, onGallery, onClose }: 
               {last?.e}
             </button>
             <button
+              ref={shutterButton}
               type="button"
               className={`${styles.shutter} ${shutter ? styles.shutterPressed : ''}`}
               onClick={takePhoto}

@@ -3,6 +3,7 @@ import {
   useCallback,
   useEffect,
   useImperativeHandle,
+  useLayoutEffect,
   useRef,
   useState,
   type CSSProperties,
@@ -99,6 +100,14 @@ export const ThreadScreen = memo(function ThreadScreen(p: Props) {
   const { recording, start, stop, discard, take } = useVoiceRecorder();
   const [photo, setPhoto] = useState<{ message: PhotoMsg; source: HTMLElement } | null>(null);
   const viewer = useRef<PhotoViewerHandle>(null);
+  const mediaOpener = useRef<HTMLElement | null>(null);
+  const mediaShown = photo !== null || sheet === 'camera' || sheet === 'gallery';
+  useLayoutEffect(() => {
+    if (mediaShown || !mediaOpener.current) return;
+    const opener = mediaOpener.current;
+    mediaOpener.current = null;
+    if (opener.isConnected) opener.focus({ preventScroll: true });
+  }, [mediaShown]);
   const scroll = useThreadScroll(thread.msgs, Boolean(p.typing));
   const [focusId] = useState(
     () => p.alertFocusId ?? (p.focusNewest ? lastChatMsg(thread)?.id : undefined),
@@ -186,6 +195,7 @@ export const ThreadScreen = memo(function ThreadScreen(p: Props) {
   );
   const openPhoto = useCallback(
     (message: PhotoMsg, source: HTMLElement) => {
+      mediaOpener.current = source;
       phone.closeKeyboard();
       phone.sound('open');
       setOverlay(null);
@@ -206,8 +216,6 @@ export const ThreadScreen = memo(function ThreadScreen(p: Props) {
       );
     } else if (action === 'reply') {
       onReply(message.id);
-    } else {
-      source.focus({ preventScroll: true });
     }
   };
 
@@ -292,6 +300,15 @@ export const ThreadScreen = memo(function ThreadScreen(p: Props) {
   }, [phone]);
   const openSheet = useCallback(
     (s: Sheet) => {
+      const opener = document.activeElement;
+      if (
+        s !== 'info' &&
+        !mediaOpener.current &&
+        opener instanceof HTMLElement &&
+        threadRef.current?.contains(opener)
+      ) {
+        mediaOpener.current = opener;
+      }
       phone.closeKeyboard();
       phone.sound('tap');
       setOverlay(null);
@@ -351,94 +368,96 @@ export const ThreadScreen = memo(function ThreadScreen(p: Props) {
 
   return (
     <div ref={threadRef} className={styles.thread} style={THEME_VARS[thread.theme]}>
-      <ThreadHeader
-        chat={chat}
-        sb={p.sb}
-        active={p.active}
-        onInfo={openInfo}
-        onCall={call}
-        onBack={() => {
-          if (!back()) act.goBack();
-        }}
-      />
-      <div className={styles.messages}>
-        <div
-          ref={scroll.ref}
-          className={styles.scroll}
-          onScroll={() => {
-            onTimelineScroll();
-            scroll.onScroll();
-            // The reversed history can scroll as WebKit fits the emoji keyboard.
-            // Its scrim still dismisses on deliberate touch, wheel, or click.
-            if (overlay && reactionKeyboard.current === null) dismissReaction();
-          }}
-          onTouchStart={scroll.cancelJump}
-          onWheel={scroll.cancelJump}
-          data-testid="thread"
-        >
-          <div className={styles.history}>
-            <MessageList
-              thread={thread}
-              chat={chat}
-              now={now}
-              freshAfter={freshAfter}
-              focusId={focusId}
-              timeId={timeId}
-              bouncingId={bounce}
-              flyingId={flight?.id}
-              typing={p.typing}
-              voice={voice}
-              onTap={onTap}
-              onReactOverlay={onReactOverlay}
-              onReply={onReply}
-              onQuote={onQuote}
-              onPhoto={openPhoto}
-            />
-          </div>
-        </div>
-        {scroll.hasNewMessage && (
-          <button type="button" className={styles.newMessage} onClick={scroll.jump}>
-            <Icon name="arrow_downward" size={18} />
-            New message
-          </button>
-        )}
-      </div>
-      <Composer
-        chat={chat}
-        quick={thread.quick}
-        tray={tray === 'open'}
-        recording={recording}
-        voice={voice}
-        reply={reply}
-        onClearReply={clearReply}
-        onFocus={onFocus}
-        onKeyboardClose={onKeyboardClose}
-        onToggleTray={toggleTray}
-        onSheet={openSheet}
-        onStartRec={startRec}
-        onStopRec={stop}
-        onCancelRec={cancelRec}
-        onSendRec={sendRec}
-      />
-      {tray !== 'closed' && <EffectsTray onPick={onTray} covering={tray === 'covering'} />}
-      {overlay && picked && (
-        <ReactionOverlay
-          anchor={overlay}
-          message={picked}
-          voice={voice}
-          host={threadRef}
-          scroller={scroll.ref}
-          onDismiss={dismissReaction}
-          onChoose={chooseReaction}
-          onMore={chooseAnyEmoji}
-          onReply={() => onReply(picked.id)}
-          onCopy={() => {
-            phone.toast('Copy is unavailable on this phone');
-            dismissReaction();
+      <div className={styles.threadBody} inert={mediaShown}>
+        <ThreadHeader
+          chat={chat}
+          sb={p.sb}
+          active={p.active}
+          onInfo={openInfo}
+          onCall={call}
+          onBack={() => {
+            if (!back()) act.goBack();
           }}
         />
-      )}
-      {flight && <ReactionFlight flight={flight} onLand={landReaction} />}
+        <div className={styles.messages}>
+          <div
+            ref={scroll.ref}
+            className={styles.scroll}
+            onScroll={() => {
+              onTimelineScroll();
+              scroll.onScroll();
+              // The reversed history can scroll as WebKit fits the emoji keyboard.
+              // Its scrim still dismisses on deliberate touch, wheel, or click.
+              if (overlay && reactionKeyboard.current === null) dismissReaction();
+            }}
+            onTouchStart={scroll.cancelJump}
+            onWheel={scroll.cancelJump}
+            data-testid="thread"
+          >
+            <div className={styles.history}>
+              <MessageList
+                thread={thread}
+                chat={chat}
+                now={now}
+                freshAfter={freshAfter}
+                focusId={focusId}
+                timeId={timeId}
+                bouncingId={bounce}
+                flyingId={flight?.id}
+                typing={p.typing}
+                voice={voice}
+                onTap={onTap}
+                onReactOverlay={onReactOverlay}
+                onReply={onReply}
+                onQuote={onQuote}
+                onPhoto={openPhoto}
+              />
+            </div>
+          </div>
+          {scroll.hasNewMessage && (
+            <button type="button" className={styles.newMessage} onClick={scroll.jump}>
+              <Icon name="arrow_downward" size={18} />
+              New message
+            </button>
+          )}
+        </div>
+        <Composer
+          chat={chat}
+          quick={thread.quick}
+          tray={tray === 'open'}
+          recording={recording}
+          voice={voice}
+          reply={reply}
+          onClearReply={clearReply}
+          onFocus={onFocus}
+          onKeyboardClose={onKeyboardClose}
+          onToggleTray={toggleTray}
+          onSheet={openSheet}
+          onStartRec={startRec}
+          onStopRec={stop}
+          onCancelRec={cancelRec}
+          onSendRec={sendRec}
+        />
+        {tray !== 'closed' && <EffectsTray onPick={onTray} covering={tray === 'covering'} />}
+        {overlay && picked && (
+          <ReactionOverlay
+            anchor={overlay}
+            message={picked}
+            voice={voice}
+            host={threadRef}
+            scroller={scroll.ref}
+            onDismiss={dismissReaction}
+            onChoose={chooseReaction}
+            onMore={chooseAnyEmoji}
+            onReply={() => onReply(picked.id)}
+            onCopy={() => {
+              phone.toast('Copy is unavailable on this phone');
+              dismissReaction();
+            }}
+          />
+        )}
+        {flight && <ReactionFlight flight={flight} onLand={landReaction} />}
+      </div>
       {photo && (
         <PhotoViewer
           ref={viewer}
