@@ -1,0 +1,66 @@
+import { useEffect, useState, type ReactNode } from 'react';
+import styles from './ScreenStack.module.css';
+
+export type ScreenMotion = 'push' | 'pop';
+
+interface Screen<T> {
+  key: string;
+  value: T;
+}
+
+interface Props<T> {
+  screen: T;
+  screenKey(screen: T): string;
+  motion(from: T, to: T): ScreenMotion | null;
+  blocked?: boolean;
+  children(screen: T, active: boolean): ReactNode;
+}
+
+/** Retain the outgoing screen only while it moves, without leaving interactive controls behind. */
+export function ScreenStack<T>({ screen, screenKey, motion, blocked = false, children }: Props<T>) {
+  const key = screenKey(screen);
+  const [stack, setStack] = useState<{
+    current: Screen<T>;
+    leaving?: Screen<T>;
+    motion?: ScreenMotion;
+  }>(() => ({ current: { key, value: screen } }));
+
+  if (key !== stack.current.key) {
+    const direction = motion(stack.current.value, screen);
+    setStack({
+      current: { key, value: screen },
+      ...(direction ? { leaving: stack.current, motion: direction } : {}),
+    });
+  }
+
+  useEffect(() => {
+    if (!stack.leaving) return;
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const timer = window.setTimeout(
+      () => setStack((current) => (current === stack ? { current: stack.current } : current)),
+      reduced ? 160 : 320,
+    );
+    return () => window.clearTimeout(timer);
+  }, [stack]);
+
+  const frames = stack.leaving ? [stack.leaving, { key, value: screen }] : [{ key, value: screen }];
+  return (
+    <div className={styles.stack} data-motion={stack.motion}>
+      {frames.map((frame) => {
+        const active = frame.key === key;
+        return (
+          <div
+            key={frame.key}
+            className={styles.frame}
+            inert={!active || blocked}
+            aria-hidden={!active || blocked || undefined}
+            data-screen={frame.key}
+            data-leaving={!active || undefined}
+          >
+            {children(frame.value, active)}
+          </div>
+        );
+      })}
+    </div>
+  );
+}

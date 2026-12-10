@@ -12,6 +12,11 @@ export async function pressNav(page: Page, button: 'Back' | 'Home' | 'Recents') 
   await page.getByTestId('nav').getByLabel(button).click();
 }
 
+/** Wait before capturing Chatter coordinates so they refer to the settled route. */
+export async function finishChatterMotion(page: Page) {
+  await expect(page.locator('[data-app-layer="chatter"] [data-motion]')).toHaveCount(0);
+}
+
 /** Fails the test on uncaught page errors and console errors. */
 export function failOnPageErrors(page: Page) {
   const errors: string[] = [];

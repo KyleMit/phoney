@@ -1,11 +1,12 @@
 /// <reference lib="dom" />
 import { expect, test, type Page } from '@playwright/test';
-import { openApp, pressNav } from './helpers';
+import { finishChatterMotion, openApp, pressNav } from './helpers';
 
 async function openMom(page: Page) {
   await page.goto('/?lock=0');
   await openApp(page, 'Chatter');
   await page.getByTestId('chat-row-mom').click();
+  await finishChatterMotion(page);
 }
 
 async function sampleFrames(page: Page, action: () => Promise<void>) {

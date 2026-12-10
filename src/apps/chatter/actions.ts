@@ -9,7 +9,7 @@ import type { PhoneRect } from '@/shell/layers/placement';
 import type { Intent, PhoneServices, RichAction } from '@/shell/phone/types';
 import type { useTimeouts } from '@/lib/timers';
 import { PEOPLE, isChatId, type ChatId, type PersonId } from './data/people';
-import { QUICKS, THEME_ORDER, type ThemeId } from './data/themes';
+import type { ThemeId } from './data/themes';
 import { SCENES } from './data/media';
 import { EFFECT_MS, EFFECT_TEXT, type EffectKind, type TrayKind } from './data/effects';
 import { STORIES, type StoryOwner } from './data/stories';
@@ -18,6 +18,7 @@ import type { MenuToggles, Tab } from './data/list';
 import {
   bigMsg,
   diceMsg,
+  emojiOnly,
   gifMsg,
   photoMsg,
   preview,
@@ -38,7 +39,7 @@ import { waveDay, type Waved } from './waves';
 export type Route =
   | { screen: 'list' }
   | { screen: 'compose' }
-  | { screen: 'thread'; chat: ChatId; intentSeq?: number; focusId?: number };
+  | { screen: 'thread'; chat: ChatId; intentSeq?: number; focusId?: number; editTheme?: true };
 
 export interface ListState {
   tab: Tab;
@@ -95,8 +96,6 @@ export const LIST_START: ListState = {
 };
 export const CAM_START: CamState = { i: 0, last: null, flash: false };
 
-const after = <T>(list: readonly T[], x: T) => list[(list.indexOf(x) + 1) % list.length]!;
-
 export interface Setters {
   setThreads: Dispatch<SetStateAction<Threads>>;
   setMuted: Dispatch<SetStateAction<Muted>>;
@@ -123,6 +122,7 @@ export function createActions(
   // Synchronous mirrors of state that async callbacks (auto-replies) must see.
   let route: Route = LIST;
   let tab: Tab = 'chats';
+  let lastChat: ChatId | undefined;
   let muted = initialMuted;
   let menu = initialMenu;
   let waved = initialWaves;
@@ -226,9 +226,13 @@ export function createActions(
     effectTimer = timers.set(() => s.setEffect(null), EFFECT_MS);
   };
 
-  const openThread = (chat: ChatId, options: { intentSeq?: number; focusId?: number } = {}) => {
+  const openThread = (
+    chat: ChatId,
+    options: { intentSeq?: number; focusId?: number; editTheme?: true } = {},
+  ) => {
     phone.closeKeyboard();
     dispatch({ type: 'read', chat });
+    lastChat = chat;
     go({ screen: 'thread', chat, ...options });
     s.setList((l) => ({ ...l, searching: false, q: '', qFocus: false }));
   };
@@ -395,13 +399,22 @@ export function createActions(
       const c = { id: chat, name: p.name, bg: p.bg, emoji: p.emoji, initial: p.initial };
       phone.call(video ? { ...c, video: true } : c);
     },
-    cycleTheme(chat: ChatId, theme: ThemeId) {
-      phone.sound('pop');
-      dispatch({ type: 'set', chat, patch: { theme: after(THEME_ORDER, theme) } });
+    openLastTheme() {
+      if (lastChat) {
+        phone.sound('tap');
+        openThread(lastChat, { editTheme: true });
+      } else {
+        phone.toast('Open a chat first to change its theme');
+      }
     },
-    cycleQuick(chat: ChatId, quick: string) {
+    setTheme(chat: ChatId, theme: ThemeId) {
       phone.sound('pop');
-      dispatch({ type: 'set', chat, patch: { quick: after(QUICKS, quick) } });
+      dispatch({ type: 'set', chat, patch: { theme } });
+    },
+    setQuick(chat: ChatId, quick: string) {
+      if (!emojiOnly(quick)) return;
+      phone.sound('pop');
+      dispatch({ type: 'set', chat, patch: { quick } });
     },
     setMute(chat: ChatId, duration?: MuteUntil) {
       phone.sound('toggle');

@@ -50,6 +50,7 @@ export const DEFAULT_MENU: MenuToggles = { active: true, notif: true, vanish: fa
 export type MenuRow =
   | { kind: 'toggle'; key: keyof MenuToggles; icon: IconName; label: string }
   | { kind: 'archive'; icon: IconName; label: string }
+  | { kind: 'theme'; icon: IconName; label: string }
   | { kind: 'link'; icon: IconName; label: string; toast: string };
 
 export const MENU_ROWS: readonly MenuRow[] = [
@@ -58,10 +59,9 @@ export const MENU_ROWS: readonly MenuRow[] = [
   { kind: 'link', icon: 'chat', label: 'Message requests', toast: 'No new requests' },
   { kind: 'archive', icon: 'inventory_2', label: 'Archived chats' },
   {
-    kind: 'link',
+    kind: 'theme',
     icon: 'palette',
     label: 'Chat themes',
-    toast: 'Open a chat and tap ⓘ to pick a theme',
   },
 ];
 

@@ -1,0 +1,136 @@
+.stack {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+}
+
+.frame {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: #ffffff;
+}
+
+.frame[data-leaving] {
+  pointer-events: none;
+}
+
+.stack[data-motion] > .frame {
+  animation-duration: 300ms;
+  animation-timing-function: var(--ease-phone);
+  animation-fill-mode: both;
+}
+
+.stack[data-motion='push'] > .frame:not([data-leaving]) {
+  z-index: 1;
+  animation-name: screen-slide-in;
+}
+
+.stack[data-motion='push'] > .frame[data-leaving] {
+  animation-name: screen-under-out;
+}
+
+.stack[data-motion='pop'] > .frame[data-leaving] {
+  z-index: 1;
+  animation-name: screen-slide-out;
+}
+
+.stack[data-motion='pop'] > .frame:not([data-leaving]) {
+  animation-name: screen-under-in;
+}
+
+.stack[data-motion='push'] > .frame[data-leaving]::after,
+.stack[data-motion='pop'] > .frame:not([data-leaving])::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #000000;
+  pointer-events: none;
+  animation: screen-scrim-in 300ms var(--ease-phone) both;
+}
+
+.stack[data-motion='pop'] > .frame:not([data-leaving])::after {
+  animation-direction: reverse;
+}
+
+@keyframes screen-slide-in {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes screen-slide-out {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes screen-under-out {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-25%);
+  }
+}
+
+@keyframes screen-under-in {
+  from {
+    transform: translateX(-25%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes screen-scrim-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 0.12;
+  }
+}
+
+@keyframes screen-fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes screen-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stack[data-motion] > .frame {
+    animation-duration: 150ms;
+  }
+
+  .stack[data-motion] > .frame[data-leaving] {
+    animation-name: screen-fade-out;
+  }
+
+  .stack[data-motion] > .frame:not([data-leaving]) {
+    animation-name: screen-fade-in;
+  }
+
+  .stack[data-motion] > .frame::after {
+    display: none;
+  }
+}

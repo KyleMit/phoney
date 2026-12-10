@@ -12,10 +12,6 @@
   flex-direction: column;
 }
 
-.threadBody {
-  display: contents;
-}
-
 /* ---------- header ---------- */
 
 .head {
@@ -107,6 +103,10 @@
 .history {
   flex: none;
   padding: 8px 0 14px;
+}
+
+.thread[data-theme-preview] .history {
+  padding-bottom: min(224px, 35dvh);
 }
 
 .newMessage {

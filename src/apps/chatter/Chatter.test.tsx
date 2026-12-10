@@ -58,7 +58,9 @@ describe('Chatter', () => {
     openChat('mom');
     expect(phone.sound).toHaveBeenLastCalledWith('tap');
     expect(within(thread()).getByText('Good morning sunshine ☀️')).toBeInTheDocument();
-    expect(screen.getByText('Mommy')).toBeInTheDocument();
+    expect(
+      within(thread().closest('[data-screen="thread-mom-chat"]')!).getByText('Mommy'),
+    ).toBeInTheDocument();
     fireEvent.click(screen.getByLabelText('Back'));
     expect(screen.getByTestId('chat-row-mom')).not.toHaveClass('unread');
   });
@@ -213,15 +215,73 @@ describe('Chatter', () => {
     expect(phone.sound).toHaveBeenLastCalledWith('recv');
   });
 
-  it('cycles the chat theme from the info sheet and remembers it', () => {
-    renderApp(Chatter);
+  it('previews a theme on the thread, lets Back discard it, and persists Select', () => {
+    const { pressBack } = renderApp(Chatter);
     openChat('dad');
     click(screen.getByLabelText('Info'));
     click(screen.getByText('Theme'));
-    expect(screen.getByText('Lavender')).toBeInTheDocument();
+    const pass = screen.getByRole('dialog', { name: 'Chat theme' });
+    click(within(pass).getByRole('button', { name: 'Mint' }));
+    expect(thread().closest('[style*="--ch-bg"]')).toHaveStyle('--ch-accent: #127a53');
+    expect(pressBack('chatter')).toBe(true);
+    expect(thread().closest('[style*="--ch-bg"]')).toHaveStyle('--ch-accent: #2f6fed');
+
+    tick(320);
+    click(screen.getByLabelText('Info'));
+    click(screen.getByText('Theme'));
+    const pick = screen.getByRole('dialog', { name: 'Chat theme' });
+    click(within(pick).getByRole('button', { name: 'Lavender' }));
+    click(within(pick).getByRole('button', { name: 'Select' }));
     expect(JSON.parse(localStorage.getItem('phoney:chatter.threads')!).d.dad.theme).toBe(
       'lavender',
     );
+  });
+
+  it('keeps both routes briefly while only the active route can interact', () => {
+    const { pressBack } = renderApp(Chatter);
+    const search = screen.getByTestId('chat-search');
+    openChat('dad');
+    expect(search.closest('[data-screen="list"]')).toHaveAttribute('inert');
+    expect(thread().closest('[data-screen="thread-dad-chat"]')).not.toHaveAttribute('inert');
+    tick(320);
+    expect(search).not.toBeInTheDocument();
+    expect(pressBack('chatter')).toBe(true);
+    const leaving = thread().closest('[data-screen="thread-dad-chat"]');
+    expect(leaving).toHaveAttribute('inert');
+    tick(320);
+    expect(leaving).not.toBeInTheDocument();
+  });
+
+  it('picks one full custom emoji while preserving the original quick reaction until a pick', () => {
+    const { phone } = renderApp(Chatter);
+    openChat('bunny');
+    click(screen.getByLabelText('Info'));
+    click(screen.getByText('Quick reaction'));
+    const dialog = screen.getByRole('dialog', { name: 'Quick reaction' });
+    expect(within(dialog).getByRole('button', { name: '🥕' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    click(within(dialog).getByRole('button', { name: 'More emoji' }));
+    expect(kb(phone).mode).toBe('emoji');
+    act(() => kb(phone).onChange?.('not an emoji'));
+    expect(dialog).toBeInTheDocument();
+    act(() => kb(phone).onChange?.('👍🏽🐶'));
+    expect(dialog).not.toBeInTheDocument();
+    click(screen.getByLabelText('Close'));
+    expect(screen.getByLabelText('Quick reaction')).toHaveTextContent('👍🏽');
+    expect(JSON.parse(localStorage.getItem('phoney:chatter.threads')!).d.bunny.quick).toBe('👍🏽');
+  });
+
+  it('opens individual conversations from group members', () => {
+    renderApp(Chatter);
+    openChat('family');
+    click(screen.getByLabelText('Info'));
+    const info = screen.getByTestId('info-sheet');
+    expect(within(info).queryByText('Profile')).toBeNull();
+    expect(within(info).getByText('Chat members · 6')).toBeInTheDocument();
+    click(within(info).getByRole('button', { name: /^Grandpa/ }));
+    expect(thread().closest('[data-screen="thread-grandpa-chat"]')).toBeInTheDocument();
   });
 
   it('a tap shows time, while holding lifts the bubble and offers reactions', () => {
@@ -415,22 +475,31 @@ describe('Chatter', () => {
     click(screen.getByLabelText('Record'));
     tick(2000);
     click(screen.getByLabelText('Info'));
-    click(screen.getByText('Audio', { exact: true }));
+    click(screen.getByRole('button', { name: 'Audio' }));
+    expect(phone.call).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'dad' }));
     tick(5000);
+    click(screen.getByRole('button', { name: 'Close' }));
+    tick(320);
     const preview = screen.getByTestId('voice-recording');
     expect(within(preview).queryByLabelText('Stop recording')).toBeNull();
     expect(preview).toHaveTextContent('0:02');
     expect(within(thread()).queryByLabelText('Play voice message')).toBeNull();
 
-    click(screen.getByLabelText('Close'));
     click(within(preview).getByLabelText('Play voice message'));
     expect(within(preview).getByLabelText('Pause voice message')).toBeInTheDocument();
     click(screen.getByLabelText('Info'));
-    click(screen.getByText('Video', { exact: true }));
-    expect(within(preview).getByLabelText('Play voice message')).toBeInTheDocument();
+    click(screen.getByRole('button', { name: 'Video' }));
+    expect(phone.call).toHaveBeenLastCalledWith(
+      expect.objectContaining({ id: 'dad', video: true }),
+    );
     phone.sound.mockClear();
     tick(5000);
     expect(phone.sound).not.toHaveBeenCalledWith('babble');
+    click(screen.getByRole('button', { name: 'Close' }));
+    tick(320);
+    expect(
+      within(screen.getByTestId('voice-recording')).getByLabelText('Play voice message'),
+    ).toBeInTheDocument();
   });
 
   it('previews camera captures and sends only after explicit confirmation', () => {
@@ -497,21 +566,25 @@ describe('Chatter', () => {
   it('keeps search separate from Chats, highlights matches and clears the query before exiting', () => {
     const { phone, pressBack } = renderApp(Chatter);
     click(screen.getByTestId('chat-search'));
-    expect(screen.getByText('Search')).toBeInTheDocument();
+    const searchFrame = document.querySelector<HTMLElement>('[data-screen="search"]')!;
+    expect(within(searchFrame).getByText('Search')).toBeInTheDocument();
     expect(screen.queryByRole('navigation', { name: 'Chatter tabs' })).not.toBeInTheDocument();
     act(() => kb(phone).onChange?.('grand'));
-    const rows = screen.getAllByTestId(/^chat-row-/).map((r) => r.dataset.testid);
+    const rows = within(searchFrame)
+      .getAllByTestId(/^chat-row-/)
+      .map((r) => r.dataset.testid);
     expect(rows).toEqual(['chat-row-grandma', 'chat-row-grandpa']);
-    expect(screen.getByTestId('chat-row-grandma').querySelector('strong')).toHaveTextContent(
-      'Grand',
-    );
+    expect(
+      within(searchFrame).getByTestId('chat-row-grandma').querySelector('strong'),
+    ).toHaveTextContent('Grand');
     act(() => kb(phone).onChange?.('zzz'));
-    expect(screen.getByText('No chats found')).toBeInTheDocument();
+    expect(within(searchFrame).getByText('No chats found')).toBeInTheDocument();
     expect(pressBack('chatter')).toBe(true);
-    expect(screen.getByText('Search')).toBeInTheDocument();
+    expect(within(searchFrame).getByText('Search')).toBeInTheDocument();
     expect(screen.queryByRole('navigation', { name: 'Chatter tabs' })).not.toBeInTheDocument();
     expect(pressBack('chatter')).toBe(true);
     expect(screen.getByTestId('chat-search')).toBeInTheDocument();
+    tick(320);
     expect(screen.getAllByTestId(/^chat-row-/)).toHaveLength(11);
   });
 
@@ -576,7 +649,8 @@ describe('Chatter', () => {
     const { phone, pressBack } = renderApp(Chatter);
     click(screen.getByTestId('chat-search'));
     act(() => kb(phone).onChange?.('grand'));
-    const row = screen.getByTestId('chat-row-grandma');
+    const search = within(document.querySelector<HTMLElement>('[data-screen="search"]')!);
+    const row = search.getByTestId('chat-row-grandma');
     row.focus();
     fireEvent.keyDown(row, { key: 'F10', shiftKey: true });
     const dialog = screen.getByRole('dialog', { name: 'Chat actions' });
@@ -584,7 +658,7 @@ describe('Chatter', () => {
     expect(pressBack('chatter')).toBe(true);
     expect(dialog).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Clear search' })).toBeInTheDocument();
-    expect(screen.queryByTestId('chat-row-mom')).not.toBeInTheDocument();
+    expect(search.queryByTestId('chat-row-mom')).not.toBeInTheDocument();
   });
 
   it('keeps new alerts highlighted until you leave and anchors a reaction alert', () => {
