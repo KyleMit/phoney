@@ -56,10 +56,15 @@
   pointer-events: none;
 }
 
-.searchPill {
+.searchPillSlot {
   margin: 0 14px;
   height: 54px;
   flex: none;
+}
+
+.searchPill {
+  position: relative;
+  height: 100%;
   border-radius: 27px;
   background: var(--search-pill-bg);
   display: flex;
@@ -67,6 +72,30 @@
   padding: 0 6px 0 16px;
   gap: 2px;
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12);
+  transition: transform 0.15s;
+}
+
+.searchPill::after,
+.widget::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s;
+}
+
+.searchPill::after {
+  background: rgba(255, 255, 255, 0.13);
+}
+
+.searchPill:active {
+  transform: scale(0.985);
+}
+
+.searchPill:active::after {
+  opacity: 1;
 }
 
 .searchHit,
@@ -100,9 +129,15 @@
   align-items: center;
   justify-content: center;
   color: #e8eaed;
+  transition: background-color 0.15s;
+}
+
+.pillBtn:active {
+  background-color: rgba(255, 255, 255, 0.16);
 }
 
 .widget {
+  position: relative;
   margin: 0 14px;
   height: 122px;
   flex: none;
@@ -113,6 +148,19 @@
   justify-content: space-between;
   padding: 0 20px 0 16px;
   box-shadow: 0 4px 18px rgba(0, 0, 0, 0.1);
+  transition: transform 0.15s;
+}
+
+.widget::after {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.widget:has(.weather:active, .clock:active) {
+  transform: scale(0.975);
+}
+
+.widget:has(.weather:active, .clock:active)::after {
+  opacity: 1;
 }
 
 .weather {
@@ -186,7 +234,7 @@
   flex-direction: column;
   align-items: center;
   gap: 7px;
-  transition: transform 0.12s;
+  transition: transform 0.15s;
 }
 
 .app:active .appFace {
